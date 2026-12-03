@@ -1,0 +1,179 @@
+{
+  "source": "Great American Cross Country Road Race, The (1985).xex",
+  "source_bytes": 40037,
+  "source_sha256": "be5dccdb4b55d6943f2c8ff90f73f0897892c924c82743b97601b3c017c3b6ed",
+  "segments": [
+    {
+      "index": 0,
+      "start": "$0600",
+      "end": "$0695",
+      "length": 150,
+      "file_offset": "0x0006",
+      "sha256": "c55d1fd5a8f22e1d44e430e1c08703f80e8e957814a8067f1ac41a981bb27abf"
+    },
+    {
+      "index": 1,
+      "start": "$02E2",
+      "end": "$02E3",
+      "length": 2,
+      "file_offset": "0x00A0",
+      "sha256": "40d88127d4d31a3891f41598eeed41174e5bc89b1eb9bbd66a8cbfc09956a3fd"
+    },
+    {
+      "index": 2,
+      "start": "$4000",
+      "end": "$BFFF",
+      "length": 32768,
+      "file_offset": "0x00A8",
+      "sha256": "f7baafc3e8f55086405e61b1ac01402eb8e2adb48bc514109f354a9220d75cfb"
+    },
+    {
+      "index": 3,
+      "start": "$2450",
+      "end": "$4000",
+      "length": 7089,
+      "file_offset": "0x80AE",
+      "sha256": "9d619de0c18bdb0adab541d2737c305ecd4b9d841316bad81c6dfe82ca04a910"
+    },
+    {
+      "index": 4,
+      "start": "$02E2",
+      "end": "$02E3",
+      "length": 2,
+      "file_offset": "0x9C63",
+      "sha256": "c997c5ac1863b38e0b1f65b722eaa27a822919ca0ede89796c9a13d80dde9846"
+    }
+  ],
+  "load_events": [
+    {
+      "event": "load",
+      "segment": 0,
+      "range": "$0600-$0695"
+    },
+    {
+      "event": "load",
+      "segment": 1,
+      "range": "$02E2-$02E3"
+    },
+    {
+      "event": "init",
+      "after_segment": 1,
+      "jsr": "$0600",
+      "note": "DOS JSRs (INITAD) here before reading the next segment"
+    },
+    {
+      "event": "load",
+      "segment": 2,
+      "range": "$4000-$BFFF"
+    },
+    {
+      "event": "load",
+      "segment": 3,
+      "range": "$2450-$4000"
+    },
+    {
+      "event": "load",
+      "segment": 4,
+      "range": "$02E2-$02E3"
+    },
+    {
+      "event": "init",
+      "after_segment": 4,
+      "jsr": "$2450",
+      "note": "DOS JSRs (INITAD) here before reading the next segment"
+    },
+    {
+      "event": "end_of_file",
+      "note": "no RUNAD segment: control must stay in an INIT routine (it never returns to DOS) or go via a vector it sets"
+    },
+    {
+      "event": "relocate",
+      "by": "INIT $2450",
+      "copy": "$2400-$3FFF -> $0400-$1FFF"
+    },
+    {
+      "event": "entry",
+      "jmp": "$A010",
+      "note": "INIT $2450 never returns to DOS"
+    }
+  ],
+  "overlaps": [
+    {
+      "addr": "$4000",
+      "earlier_segment": 2,
+      "earlier_value": "$00",
+      "later_segment": 3,
+      "later_value": "$00",
+      "equal": true,
+      "file_order_keeps": "$00"
+    },
+    {
+      "addr": "$02E2",
+      "earlier_segment": 1,
+      "earlier_value": "$00",
+      "later_segment": 4,
+      "later_value": "$50",
+      "equal": false,
+      "file_order_keeps": "$50"
+    },
+    {
+      "addr": "$02E3",
+      "earlier_segment": 1,
+      "earlier_value": "$06",
+      "later_segment": 4,
+      "later_value": "$24",
+      "equal": false,
+      "file_order_keeps": "$24"
+    }
+  ],
+  "image_covered_ranges": [
+    "$02E2-$02E3",
+    "$0600-$0695",
+    "$2450-$BFFF"
+  ],
+  "image_note": "mem_*: file-order image when INIT $2450 is called; bytes outside image_covered_ranges are not loaded (zero in the .bin)",
+  "entry_covered_ranges": [
+    "$02E2-$02E3",
+    "$0450-$1FFF",
+    "$2450-$BFFF"
+  ],
+  "entry_note": "entry_*: image at JMP $A010, after the $2400-$3FFF -> $0400-$1FFF copy; $0400-$044F comes from the unloaded $2400-$244F (whatever RAM held)",
+  "outputs": {
+    "road_race_seg0_0600_0695.bin": {
+      "bytes": 150,
+      "sha256": "c55d1fd5a8f22e1d44e430e1c08703f80e8e957814a8067f1ac41a981bb27abf"
+    },
+    "road_race_seg1_02e2_02e3.bin": {
+      "bytes": 2,
+      "sha256": "40d88127d4d31a3891f41598eeed41174e5bc89b1eb9bbd66a8cbfc09956a3fd"
+    },
+    "road_race_seg2_4000_bfff.bin": {
+      "bytes": 32768,
+      "sha256": "f7baafc3e8f55086405e61b1ac01402eb8e2adb48bc514109f354a9220d75cfb"
+    },
+    "road_race_seg3_2450_4000.bin": {
+      "bytes": 7089,
+      "sha256": "9d619de0c18bdb0adab541d2737c305ecd4b9d841316bad81c6dfe82ca04a910"
+    },
+    "road_race_seg4_02e2_02e3.bin": {
+      "bytes": 2,
+      "sha256": "c997c5ac1863b38e0b1f65b722eaa27a822919ca0ede89796c9a13d80dde9846"
+    },
+    "road_race_mem_0000_bfff.bin": {
+      "bytes": 49152,
+      "sha256": "09473379723d46e0d5bb3e8fca320ff50482d0c258f494371b00fb20da7e8e42"
+    },
+    "road_race_mem_0000_bfff.mask": {
+      "bytes": 49152,
+      "sha256": "86b5d8d14e490bd649b7cf7557ef36d3b47870045402828bd090ce7e85b84816"
+    },
+    "road_race_entry_0000_bfff.bin": {
+      "bytes": 49152,
+      "sha256": "240f8c589504c97be5c9aea0f44aec827f9da6993ed0950474526c3c13ea08d5"
+    },
+    "road_race_entry_0000_bfff.mask": {
+      "bytes": 49152,
+      "sha256": "42bf030430112074bb47d4ffd49937ecb5389abd1f11422a8ca36c8f9637275b"
+    }
+  }
+}

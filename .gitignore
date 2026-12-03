@@ -1,0 +1,17 @@
+gbdk/
+MesenCE-MCP/
+gearboy/
+xex/
+assets/atari/runtime/
+
+# build artifacts
+build/
+roms/
+shots/
+*.ihx
+*.rom
+*.map
+*.o
+tools/__pycache__
+__pycache__/
+*.pyc

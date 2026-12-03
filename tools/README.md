@@ -1,0 +1,48 @@
+# Tools
+
+All scripts run from the repository root with the workspace Python (`python -I` for scripts that read untrusted files).
+The AltirraBridge SDK lives at `F:\Emu\Atari800\Altirra\AlitrraBridge\sdk\python`.
+
+Add each new tool to the table below with a one-line purpose.
+
+## Road Race tools
+
+| Tool | Purpose |
+|---|---|
+| `tools/atari_profile.py` | Stage 0: starts its own AltirraBridgeServer, replays an input timeline (attract / map / drive, optional weave) and records per frame the logic start/end and DLI beam lines, a callgraph profile and the DMA-free logic cycles from CPU history (`ucycle`). JSON to `tests/data/` |
+| `tools/atari_screen_writes.py` | Stage 0: bytes changed per frame in each Atari display region (road bitmap, horizon, PMG, DL, dashboard, message) while driving |
+| `tools/dump_xex.py` | Stage 1: XEX segments, load events (INITs, relocation, entry `$A010`), overlaps, file-order image and runtime-at-entry image (+ coverage masks) in `assets/atari/extracted/`; checks the XEX SHA-256. `python -I` |
+| `tools/check_load.py` | Stage 1: boots in Altirra, breaks at `$2450` and `$A010`, diffs live RAM against both images (`tests/data/atari_load_check.json`) |
+| `tools/disasm6502.py` | Linear 6502 disassembler with Atari register/OS labels over the extracted image: `python -I tools/disasm6502.py 2450 2477` |
+| `tools/atari_snapshot.py` | Stage 1: deterministic boot + timeline (`wait`, `start`/`select`/`option`, `fire`, `joy`/`joyfire`, `rawkey`, `shot`) -> PNG, RAM dump, decoded DL, vectors, chip state; scenarios `survey`, `consol`, `blown` |
+| `tools/profile_report.py` | Buckets `atari_profile.py` JSON by speed and road spread, prints peaks |
+| `tests/feasibility/build.ps1` | Builds the Stage 0 NES scroll-kernel test ROM (`build/feasibility/kernel_test.nes`) with overlap/alignment checks |
+| `tests/feasibility/measure.mjs` | Mesen Lua probe: NMI / windows / band cycles, hit line, hblank write dots over N frames |
+| `tests/feasibility/check_image.py` | Pixel diff of a kernel screenshot against the picture expected from the tables |
+| `tests/feasibility/dump_nmi.mjs` | Disassembles GBDK's NMI / `vsync` from the built ROM (no crt0 source ships with this GBDK) |
+| `tests/mcp_client.mjs` | MesenCE-MCP client (from River Raid; `stepFrames()` replaces `startGame()`) |
+
+## Reusable from River Raid (adapt, do not copy blindly)
+
+Source: `C:\dev\AI\!ATARI_PORTS\river-raid-port`. Each hard-codes River Raid's XEX path, addresses or names; adapt them when copied.
+
+| Script | Purpose | What to change |
+|---|---|---|
+| `tools/altirra_probe.py` | AltirraBridge CLI: disassemble, capture, dump RAM, profile, search, input | `DEFAULT_XEX`, example ranges |
+| `tools/disasm_stats.py` | Summarise a disassembly listing | `$A000-$BFFF` range |
+| `tools/render_mode_e.py`, `render_full_frame.py` | Render an Atari frame from RAM dumps (validation) | Display modes used by the game |
+| `tools/patch_nes_header.py` | Rewrite iNES header byte 6 (mirroring) after the GBDK link | Mirroring the plan picks |
+| `tests/mcp_client.mjs` | MesenCE-MCP client (handshake, `.noi` parsing, `startGame()`) | Client name, start sequence |
+| `tests/png.mjs` | Minimal PNG writer/reader for screenshots | none |
+| `tests/compare_oam.mjs`, `compare_tile_rows.mjs` | Dump a ROM's OAM/tiles to diff two builds | Symbols |
+| `tests/gb/gearboy_client.mjs` | Gearboy MCP client | none |
+| `tests/gb/run_emu.ps1`, `mode_probe.mjs` | Start an own Gearboy per test, confirm GBC/DMG mode, stop own PID | ROM name |
+| `tests/gb/profile_play.mjs`, `trace_prof.mjs` + `tools/trace_hist.py` | GB profiler / cycle-exact per-function trace | Symbols |
+| `tests/gb/collect_shots.mjs`, `montage.mjs` | Screenshot sets and a montage for handovers | States to capture |
+| `build.ps1`, `build_gbc.ps1`, `Makefile` | Build scripts with ROM-size / RAM / bank checks | Sources, banks, ROM names |
+
+## Notes
+
+* `AltirraBridge.from_token_file()` fails on stale token files; pass the live server's token path when known.
+* `frame(n)` is a gate: the next command waits for `n` emulated frames.
+* The bundled GBDK `lcc` needs `-mmos6502:nes` (not `-mnes`) for NES targets.

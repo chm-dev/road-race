@@ -1,0 +1,49 @@
+# PROGRESS — append-only history
+
+History and rationale log. `HANDOFF.md` is the current state. Do not rewrite or reorder entries; append new ones at the end
+(recipe in `HANDOFF.md` → "End of session"). Once this file is long, find an entry with
+`Select-String -Path PROGRESS.md -Pattern '<title fragment>' -SimpleMatch` and read only that entry. Titles are stable; line numbers drift.
+
+## Session log
+
+### 2026-12-03 - Workspace prepared from the River Raid port (branch `main`)
+
+- Mirrored the workflow and rules of `C:\dev\AI\!ATARI_PORTS\river-raid-port`: `AGENTS.md` (stable rules; `CLAUDE.md` imports it), `HANDOFF.md`, `PROGRESS.md`, `BUGS&FEATS.md`, `README.md`, `.gitignore`, `.claude/settings.local.json`.
+- `info/LESSONS.md` rewritten as general lessons (AltirraBridge, Mesen, Gearboy, GBDK/SDCC, performance); River Raid specifics kept only as labelled examples. `info/MESEN_MCP_NOTES.md` copied from `river-raid-port/archive/nes/`. `info/ALTIRRA_BRIDGE_NOTES.md` was already present.
+- `tools/README.md` lists reusable River Raid scripts to adapt; none copied yet.
+- `git init -b main`; nothing staged or committed (user commits).
+- No game analysis, no plan. Next: planning session for phase 1 (NES).
+
+### 2026-12-03 - Phase 1 porting plan written (branch `main`)
+
+- Wrote `PORTING_PLAN.md` (phase 1, NES): decisions D1-D7, recon facts, Atari->NES hardware mapping, Stages 1-8 (survey, scaffolding, road spike, display, driving core, map/game flow, sound, attract/polish), decision gates G1-G7, verification strategy, risks.
+- User decisions: road renderer chosen after a spike (per-scanline kernel vs tiles); 1.5x horizontal scale (TV-accurate) with logic in Atari coordinates; one shared NES+GB tree, NES-only builds in phase 1; GBDK default mapper unless the user approves a change; NTSC capture reference; RE as whole-game survey first, then deep RE per subsystem.
+- Recon (AltirraBridge, NTSC, attract): XEX has 5 segments (`$0600-$0695` + INIT, `$4000-$BFFF`, `$2450-$4000` + INIT `$2450`, no RUNAD, segments overlap at `$4000`). Driving screen DL `$0A00`: 13 mode-E horizon lines + 102 mode-E road lines with per-line-pair LMS offsets, DLI `$8D34` is a per-scanline WSYNC kernel (COLBK, HPOSP/M, HITCLR), 4 mode-2 dashboard lines. Map screen (START from attract) DL `$0700` with an 89-line mode-E US map. VBI `$BD24`. Screenshots in `shots/recon/` (git-ignored). Recon scripts were throwaway (scratchpad), not added to `tools/`.
+- No code, no build, no tests.
+
+### 2026-12-03 - Feasibility assessment, Stage 0 added (branch `main`)
+
+- User asked whether a GBDK port is realistic. Evidence: GBDK NES `crt0` fixes the vectors at `$FFFA` and fakes `add_LCD` by spinning in the NMI (`.delay_to_lcd_scanline`), so it cannot drive a road split at line ~75; `lcc -no-crt` allows an own runtime. Atari attract profile (300 frames, NTSC): DLI kernel `$8D34-$8EAB` >= 37% of the frame (`$8E43` = `STA WSYNC`), polling loop `$A26E` ~5%. Conclusion: realistic, but a mostly-C port at full rate probably does not fit the CPU.
+- User approved: carry Atari 6502 routines over as NES asm where needed (D8, also in `AGENTS.md`); own `crt0` allowed (D9); MMC3 not pre-approved, a sub-project only after measurements (D10); Stage 0 feasibility check first (D11); per-line colours become per-tile (D12). `PORTING_PLAN.md` updated (Stage 0, gate G0, risks, mapping table).
+- No code, no build, no tests.
+
+### 2026-12-03 - Stage 0 feasibility measured, gate G0 brought to the user (branch `main`)
+
+- Atari (AltirraBridge, NTSC, real play): new `tools/atari_profile.py` (own server, input replay, per-frame breakpoint events + callgraph profile + DMA-free cycles from history `ucycle`) and `tools/profile_report.py`. 3,000 frames (drive weave 900, drive straight 1,500 incl. crash/recovery, attract 300, map 300): logic runs every frame, no overrun; released by the DLI (`$8EB3 sty APPMHI`, line 186), not the VBI; logic peak 11,877 DMA-free cycles, ~12,500 with VBI + DLI tail; map ~2.7k.
+- Found on the way: fire = throttle, stick up with fire released = shift up (`$A7DE`, `$1F` gear 0-3), `$5F` raw speed; road LMS stride `$60`.
+- `tools/atari_screen_writes.py` (400 frames): road bitmap gets up to 59 single-pixel byte changes per frame (probably centre dashes), PMG up to 60, horizon 0.
+- NES test ROM `tests/feasibility/` (kernel_test.c, kernel.s, gen_tables.py, build.ps1, measure.mjs, check_image.py, dump_nmi.mjs); `tests/mcp_client.mjs` copied from River Raid. Built `build/feasibility/kernel_test.nes` (32,784 bytes, test only, _CODE C000-C786, kernel F400). Mesen, 300 frames per mode: X+Y hblank kernel pixel-exact (0 diff), writes at dots 259-296, band 11,687, free 9.8k + 7.2k; X-only `$2005` kernel glitches (fine X mid-line, 1,207 px). GBDK NMI disassembled: OAM DMA only while main is in `vsync()`.
+- Results and G0 question: `docs/FEASIBILITY.md`. Data in `tests/data/`. Lessons RR1-RR7 added to `info/LESSONS.md`.
+
+### 2026-12-03 - Gate G0 decided: go (branch `main`)
+
+- User decision G0 = go on the Stage 0 evidence. Recorded as D13 in `PORTING_PLAN.md` (conditions: hot logic as carried-over asm, X+Y hblank kernel if per-scanline road, frame structure in Stage 2, NES-only extras + road markings measured in Stage 3, default mapper). Plan Stages 1-3 and risks updated with the Stage 0 consequences; `docs/FEASIBILITY.md` section 4 marked decided; `HANDOFF.md` points the next session at Stage 1. No code or ROM changes.
+
+### 2026-12-03 - Stage 1 steps 1-2: load chain, entry, screen survey (branch `main`)
+
+- `tools/dump_xex.py` (rewritten for Road Race): 5 segments, load events, overlaps; `$4000` overlap is `$00` in both segments. INIT `$0600` = loader title screen from the file conversion (DL `$0618`, RTS). INIT `$2450` copies `$2400-$3FFF` -> `$0400-$1FFF` then `JMP $A010` (game entry; explains no RUNAD). Images `road_race_mem_*` / `road_race_entry_*` + masks in `assets/atari/extracted/`.
+- `tools/check_load.py`: live Altirra diff at `$2450` (40,008 bytes) and `$A010` (46,946 bytes): 0 mismatches (`tests/data/atari_load_check.json`).
+- `tools/disasm6502.py`: linear disassembler with Atari labels (py65 not installed).
+- `tools/atari_snapshot.py`: timeline-driven snapshots (PNG, RAM, decoded DL, vectors). Found: SELECT -> final standings/route select (DL `$1394`, keyboard Y/N via `key_raw`, IRQEN=0), 4 routes incl. U.S. Tour (MILES column); route choice carries to the map (Seattle -> Billings). Gear 0 at full throttle ~300 frames -> ENGINE BLOWN!; cruising at 118 mph then stopping with PUSH TO PUMP after ~1,800 frames (cause TBD).
+- `docs/ATARI_RE_SPEC.md` started. No NES build this session; no ROMs rebuilt.
+- Same session, review fixes: OPTION from attract -> map with SELECT STARTING TIME (timer 07:00, leg Los Angeles -> Las Vegas); IRQEN=$00 in all 22 snapshots; stick down untested (car was at 0 mph); darker attract demo after the standings screen is unexplained (not the route). Step 2 is partial: end of leg, game over, starting-time flow outstanding.

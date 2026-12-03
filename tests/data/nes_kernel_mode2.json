@@ -1,0 +1,56 @@
+{
+ "mode": 2,
+ "frames_profiled": 302,
+ "nmi_to_a": {
+  "min": 1225,
+  "max": 1229
+ },
+ "win_a": {
+  "min": 9680,
+  "max": 21201
+ },
+ "band": {
+  "min": 135,
+  "max": 135
+ },
+ "win_b": {
+  "min": 7214,
+  "max": 7220
+ },
+ "frame": {
+  "min": 29778,
+  "max": 29782
+ },
+ "hit_sl": {
+  "min": 75,
+  "max": 176
+ },
+ "hit_dot": {
+  "min": 25,
+  "max": 145
+ },
+ "w_dot": {
+  "min": 65535,
+  "max": 0
+ },
+ "w_sl_first": {
+  "min": 176,
+  "max": 176
+ },
+ "w_sl_last": {
+  "min": 177,
+  "max": 177
+ },
+ "w_count": {
+  "min": 2,
+  "max": 2
+ },
+ "x_dot": {
+  "min": 78,
+  "max": 198
+ },
+ "nmi_sl": {
+  "min": 241,
+  "max": 241
+ }
+}
