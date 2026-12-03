@@ -1,0 +1,206 @@
+; Road Race disassembly index (tools/disasm_trace.py)
+
+## Regions (code bytes / data bytes)
+$0400-$1FFF  code      0  data   7088  atari_disasm_0400_1fff.txt
+$4000-$7FFF  code    526  data  15858  atari_disasm_4000_7fff.txt
+$8000-$9FFF  code   2237  data   5955  atari_disasm_8000_9fff.txt
+$A000-$BFFF  code   8157  data     35  atari_disasm_a000_bfff.txt
+
+## Executed PCs not inside a loaded game region: 
+
+## Indirect jumps (JMP (ind))
+$BD99  BD99  6C FE 09  JMP (os_vvblki_save)
+
+## Overlapping decodes (instruction start inside another instruction)
+$ADDF overlaps $ADDE
+$BC33 overlaps $BC32
+
+## Self-modifying sites, observed live (live bytes seen at phase end)
+$7A47  bd6c8c/bd808c
+$7A4C  9d7b0c
+$7A4F  bd948c/bda88c
+$7A54  9d770d
+$8E2C  a902/a910
+$8F0F  a900
+$8F14  a9c2
+$8F23  a965
+$8F28  a998
+$8F80  a94e
+$9007  a945
+$900C  a9ae
+$A73E  b92314/b93814/b94a14
+$B46F  bdf492
+$B48F  bdf492
+$B4AF  bdf492
+$B4CF  bdf492
+$BAAD  b90074/b90274/b90474/b90674/b90a74/b91174/b91774/b92574/b92974/b92d74/b93874/b94074/b94574/b94974/b94e74
+$BAC8  b90074/b90574/b90774/b91074/b92074/b92174/b92774/b92974/b92b74/b92e74/b93874/b93c74/b94174/b94474/b94e74
+$BAEF  b90074/b91074/b91874/b93074/b93874/b94874/b94e74
+$BB18  b90074/b93e74/b94074
+$BB21  a902/a906/a928/a935/a937/a93c/a93d/a93e
+$BB4E  a001/a003/a008/a00a/a014/a01a/a01b/a01e/a01f
+$BBAA  a20c/a21b/a21c/a21d/a21e/a221/a222/a225/a22a
+$BBBA  bd0043/bd2a41/bd3d43/bd5643/bd9341/bda141/bdd041/bddd41/bde142
+$BBC0  bd3d43/bd5442/bd6341/bd7441/bd8441/bd9341/bdba41/bdd041/bdfa41
+$BDB5  4cb8bd
+
+## Self-modifying sites, static (absolute writes into code: target insn <- writers)
+$7A47  BD 76 8C  LDA tab_8C76,X             ; SMC live bd6c8c/bd808c; SMC written by $B889 <- $B889
+$7A4C  9D 8E 0C  STA tab_0C8E,X             ; SMC live 9d7b0c; SMC written by $BFC7 <- $BFC7
+$7A4F  BD 9E 8C  LDA tab_8C9E,X             ; SMC live bd948c/bda88c; SMC written by $B88F <- $B88F
+$7A54  9D 6D 0D  STA tab_0D6D,X             ; SMC live 9d770d; SMC written by $BFDD <- $BFDD
+$81CD  BD EB 8C  LDA tab_8CEB,X             ; SMC written by $81C8 <- $81C8
+$8317  A9 01     LDA #$01                   ; SMC written by $7A85 <- $7A85
+$831C  A9 F0     LDA #$F0                   ; SMC written by $7A8B <- $7A8B
+$832B  A9 00     LDA #$00                   ; SMC written by $82FD,$8308 <- $82FD, $8308
+$8330  A9 20     LDA #$20                   ; SMC written by $830D <- $830D
+$8E25  E0 08     CPX #$08                   ; SMC written by $8D55 <- $8D55
+$8E2C  A9 00     LDA #$00                   ; SMC live a902/a910; SMC written by $8D92,$8DFC <- $8D92, $8DFC
+$8F0F  A9 40     LDA #$40                   ; SMC live a900; SMC written by $A8F8 <- $A8F8
+$8F14  A9 00     LDA #$00                   ; SMC live a9c2; SMC written by $805A,$A98B <- $805A, $A98B
+$8F23  A9 6C     LDA #$6C                   ; SMC live a965; SMC written by $BB4B <- $BB4B
+$8F28  A9 91     LDA #$91                   ; SMC live a998; SMC written by $BBA7 <- $BBA7
+$8F80  A9 56     LDA #$56                   ; SMC live a94e; SMC written by $808A <- $808A
+$9007  A9 4A     LDA #$4A                   ; SMC live a945; SMC written by $BFD1 <- $BFD1
+$900C  A9 B4     LDA #$B4                   ; SMC live a9ae; SMC written by $BFE7 <- $BFE7
+$A492  A9 10     LDA #$10                   ; SMC written by $A47E <- $A47E
+$A73E  B9 4C 14  LDA tab_144C,Y             ; SMC live b92314/b93814/b94a14; SMC written by $A73A <- $A73A
+$ADD2  B9 7C 95  LDA tab_957C,Y             ; SMC written by $ADB7,$ADBB,$BA22,$BA28 <- $ADB7, $ADBB, $BA22, $BA28
+$B46F  BD EA 94  LDA tab_94EA,X             ; SMC live bdf492; SMC written by $B43D,$B449 <- $B43D, $B449
+$B48F  BD EA 94  LDA tab_94EA,X             ; SMC live bdf492; SMC written by $B440,$B44C <- $B440, $B44C
+$B4AF  BD EA 94  LDA tab_94EA,X             ; SMC live bdf492; SMC written by $B443,$B44F <- $B443, $B44F
+$B4CF  BD EA 94  LDA tab_94EA,X             ; SMC live bdf492; SMC written by $B446,$B452 <- $B446, $B452
+$BAAD  B9 20 74  LDA tab_7420,Y             ; SMC live b90074/b90274/b90474/b90674/b90a74/b91174/b91774/b92574/b92974/b92d74/b93874/b94074/b94574/b94974/b94e74; SMC written by $BAA8 <- $BAA8
+$BAC8  B9 43 74  LDA tab_7443,Y             ; SMC live b90074/b90574/b90774/b91074/b92074/b92174/b92774/b92974/b92b74/b92e74/b93874/b93c74/b94174/b94474/b94e74; SMC written by $BAC3 <- $BAC3
+$BAEF  B9 08 74  LDA tab_7408,Y             ; SMC live b90074/b91074/b91874/b93074/b93874/b94874/b94e74; SMC written by $BAEA <- $BAEA
+$BB18  B9 38 74  LDA tab_7438,Y             ; SMC live b90074/b93e74/b94074; SMC written by $BB13 <- $BB13
+$BB21  A9 00     LDA #$00                   ; SMC live a902/a906/a928/a935/a937/a93c/a93d/a93e; SMC written by $805D,$A906 <- $805D, $A906
+$BB4E  A0 00     LDY #$00                   ; SMC live a001/a003/a008/a00a/a014/a01a/a01b/a01e/a01f; SMC written by $BB31,$BB37 <- $BB31, $BB37
+$BBAA  A2 1A     LDX #$1A                   ; SMC live a20c/a21b/a21c/a21d/a21e/a221/a222/a225/a22a; SMC written by $BB7B,$BB89,$BB90,$BB9C <- $BB7B, $BB89, $BB90, $BB9C
+$BBBA  BD D0 42  LDA tab_42D0,X             ; SMC live bd0043/bd2a41/bd3d43/bd5643/bd9341/bda141/bdd041/bddd41/bde142; SMC written by $BB53,$BB59 <- $BB53, $BB59
+$BBC0  BD 51 41  LDA tab_4151,X             ; SMC live bd3d43/bd5442/bd6341/bd7441/bd8441/bd9341/bdba41/bdd041/bdfa41; SMC written by $BBAF,$BBB5 <- $BBAF, $BBB5
+$BC98  4C 9B BC  JMP L_BC9B                 ; SMC written by $A499,$BCCD <- $A499, $BCCD
+$BCD4  A9 10     LDA #$10                   ; SMC written by $BCAC <- $BCAC
+$BDB5  4C C2 BD  JMP L_BDC2                 ; SMC live 4cb8bd; SMC written by $8055,$A365,$AD6F; SMC target: operand low byte patched to $B8 by $A365 (then $BDB8.. is code) <- $8055, $A365, $AD6F
+$BEE3  A9 0C     LDA #$0C                   ; SMC written by $A4BA,$BCF2 <- $A4BA, $BCF2
+
+## Indexed stores whose base lies in code (check by hand)
+none
+
+## SMC total: 38 instructions (live 27, static 38, both 27)
+
+## Hardware / OS-vector accesses (register: instruction addresses; * = executed)
+VDSLST           *STA@A102
+VVBLKI           *LDA@A054 *STA@A111 *STA@BCFD
+SDLSTL           *STA@BD34
+SDLSTH           *STA@BD3C
+COLOR1           *STA@BD67
+COLOR2           *STA@BD6F
+COLOR4           *STA@BD5F
+DUNIT            STA@8328
+DCOMND           STX@8314
+DBUFLO           STA@832D
+DBUFHI           STA@8332
+DAUX1            STA@831E
+DAUX2            STA@8319
+HPOSP0/M0PF      *STA@8DC4 *STA@8F25 *STA@8F93 *STA@9009 *STA@A02C *STA@BE67
+HPOSP1/M1PF      *STA@8DC7 *STA@8F2A *STA@8F96 *STA@900E *STA@BE6D
+HPOSP2/M2PF      *STA@8E8A *STA@8F0C *STA@8F7D
+HPOSP3/M3PF      *STA@8E8D *STA@8F11 *STA@8F82
+HPOSM0/P0PF      *STA@8D84 *STY@8EB5 *STA@8F16
+HPOSM1/P1PF      *STA@8D7F *LDX@8E9D *STY@8EB8 *STA@8F07
+HPOSM2/P2PF      *STA@8D7A *STY@8EBB *STA@8F1B
+HPOSM3/P3PF      *STA@8D74 *STY@8EBE *STA@8F20
+SIZEP0/M0PL      *STA@8DDA *LDA@8ECF *STA@8EE4 *STA@8F87 *STA@BE52
+SIZEP1/M1PL      *STA@8DDD *STA@8EE7 *STA@8F8A *STA@BE55
+SIZEP2/M2PL      *STA@8E82 *STA@8EDF *STA@8F8D
+SIZEP3/M3PL      *STA@8E85 *ORA@8ED2 *STA@8EDC *STA@8F90 *STX@9026
+SIZEM/P0PL       *STA@8D67 *STA@8EEC
+GRAFP0/P1PL      *LDA@8EC4
+GRAFP3/TRIG0     *LDA@7B58 *LDA@A291 *LDA@A7E7 *LDA@A801 LDA@A888 *LDA@A8D8 *LDA@B50A *LDA@B9A9
+COLPM0           *STX@8E1A *STY@8EC1 *STA@8EF1 *STA@8FAB *STA@BE4C
+COLPM1           *STX@8DCF *STA@8EF6 *STA@8FA6 *STA@BE4F
+COLPM2/PAL       *STA@8E73 *STA@8EFE *STA@8F73
+COLPM3           *STX@8E0F *STA@8EFB *STA@8F78
+COLPF0           *STA@8D5A *STA@8E61 *STX@8F3F *STA@8FA3 *STY@9004 *STA@BF77
+COLPF1           *STA@8E5E *STA@8EA8 *STA@8FCE *STA@8FFF *STA@BD64 *STA@BECF
+COLPF2           *STA@8E31 *STY@8EA3 *STX@8F44 *STX@8FC9 *STA@8FFA *STA@BD6C *STY@BECB
+COLPF3           *STA@8D5F *STA@8F6E *STA@BD43
+COLBK            *STA@8DAA *STY@8E2E *STY@8EB0 *STA@8F3A *STX@8FBC *STA@8FC4 *STA@BD5C *STA@BE3B STA@BFAD
+PRIOR            *STA@8DD7 *STA@8EAD *STA@8F35 *STA@BE02
+GRACTL           *STA@8D3C *STA@A01D *STA@BD55 *STA@BF99 STA@BFB0
+HITCLR           *STA@8DCA *STA@8ED7
+CONSOL           *STA@A298 *LDA@A29B *STA@A3A3 *LDA@A3A6
+AUDF1/POT0       *STA@A032 STA@A647 *STA@A754 *STA@A77C *STA@A792 STA@A7EE *STA@A8AE *STA@B7E4
+AUDC1            *STA@7A5D STA@A652 *STA@A75E *STA@A8BF *STA@B7F5
+AUDF2            STA@A63A *STA@A727
+AUDC2            *STA@7A60 STA@A659 *STA@A722
+AUDF3            STA@A634
+AUDC3            *STA@7A63 STA@A660
+AUDF4            STA@A62E *STA@BDE3 *STA@BDEC
+AUDC4            *STA@7A66 STA@A663 *STA@BDDE *STX@BDF5
+STIMER/KBCODE    LDA@7A73 *LDA@7BD3 LDA@BC4D
+SKREST/RANDOM    *LDA@83EF *LDA@AD83 *LDA@B2D5 *LDA@B2F7
+IRQEN/IRQST      *STA@A01A
+SKCTL/SKSTAT     *LDA@7A3D LDA@7A6C *LDA@7BCC *STX@A042 *LDA@A2B0 LDA@BC38 LDA@BCE9
+PORTA            *STA@A035 *LDA@A280 *LDX@A2A4 *LDA@A7DE *LDA@AADC *LDA@B192 *LDA@B511 *LDA@B8A4
+PACTL            *STX@A026 *STX@A03D
+PBCTL            *STX@A029
+DMACTL           *STA@8D41 *STA@8FB8 *STA@9020 *STA@A020 *STA@A02F *STA@BD48 *STA@BF94 STY@BFB8
+CHACTL           *STA@BD4D *STA@BE07
+DLISTL           *STA@BD31
+DLISTH           *STA@BD39 *STA@BDA4
+HSCROL           *STA@8E29 *STA@8E49 *STA@8E57 *STA@8E6A *STA@8E7C *STA@8E96 *STA@8FD7 *STA@BE5A
+PMBASE           *STA@A116
+CHBASE           *STA@8D50 *STA@901B *STA@BD27
+WSYNC            *STA@8D4D *STA@8D95 *STA@8DA3 *STA@8DBF *STA@8DD4 *STX@8E22 *STA@8E43 *STA@8E51 *STA@8E64 *STA@8E76 *STA@8E90 *STA@8EA0 *STA@8F30 *STA@8F60 *STA@8F9B *STA@8FB0 *STA@8FBF *STA@8FF2 *STA@9013 *STX@9029
+VCOUNT           *LDA@BA47
+NMIEN            *STA@A017 *STX@A24D *STY@BCF7 STX@BFB5 *STX@BFBF
+NMIRES/NMIST     *STA@A248
+XITVBV           *JMP@8F2D *JMP@BDFD *JMP@BFC4
+
+## Subroutines: name, callers, executed in phases
+sub_79DF                 <-   1 callers   [never executed]
+sub_7A14                 <-   1 callers   [consol/option, consol/option_start, drive/attract, drive/map]
+sub_7A3D                 <-   3 callers   [consol/standings_keys]
+sub_7A45                 <-   3 callers   [consol/option, consol/option_start, drive/attract, drive/map, drive/drive_start]
+sub_7A5B                 <-   4 callers   [consol/standings, consol/option, consol/option_start, drive/attract]
+sub_7A6A                 <-   2 callers   [never executed]
+sub_7A8F                 <-   2 callers   [consol/standings, consol/standings_keys, drive/boot, drive/attract, drive/drive, drive/steer, drive/brake, drive/throttle_g3, drive/idle, blown/rev, blown/blown, police/to_radar, police/radar, police/police_stop, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, pump/leave_pump]
+sub_7AC2                 <-   2 callers   [consol/standings, consol/standings_keys, drive/boot]
+sub_7AF8                 <-   4 callers   [consol/standings, consol/standings_keys, consol/option, drive/boot, drive/attract, drive/drive_start, drive/drive, drive/steer, drive/brake, drive/throttle_g3, drive/idle, blown/rev, blown/blown, police/to_radar, police/radar, police/police_stop, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, pump/leave_pump]
+sub_7B19                 <-   1 callers   [consol/standings, consol/standings_keys, consol/option, drive/boot, drive/attract, drive/drive_start, drive/drive, drive/steer, drive/brake, drive/throttle_g3, drive/idle, blown/rev, blown/blown, police/to_radar, police/radar, police/police_stop, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, pump/leave_pump]
+sub_7B4F                 <-   2 callers   [consol/standings, consol/standings_keys, consol/option, drive/boot, drive/attract, drive/drive_start, drive/drive, drive/steer, drive/brake, drive/throttle_g3, drive/idle, blown/rev, blown/blown, police/to_radar, police/radar, police/police_stop, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, pump/leave_pump]
+sub_7B50                 <-   1 callers   [blown/blown, pump/out_of_gas, pump/push, pump/push_to_pump]
+sub_7B76                 <-   5 callers   [consol/option, consol/option_start, drive/attract]
+sub_7B8B                 <-   3 callers   [consol/standings_keys, drive/boot]
+sub_7B9E                 <-   1 callers   [never executed]
+sub_7BC1                 <-   2 callers   [consol/option, consol/option_start, drive/attract]
+sub_7BCC                 <-   3 callers   [consol/standings, consol/standings_keys]
+sub_8000                 <-   3 callers   [consol/option, consol/option_start, drive/attract]
+sub_80FC                 <-   2 callers   [consol/standings_keys, drive/boot, drive/map]
+sub_8145                 <-   2 callers   [consol/option]
+sub_8155                 <-   4 callers   [consol/option, consol/option_start, drive/attract]
+sub_81A3                 <-   3 callers   [consol/standings_keys, drive/boot]
+sub_81B3                 <-   1 callers   [never executed]
+sub_81BD                 <-   2 callers   [consol/standings, consol/standings_keys]
+sub_82FB                 <-   2 callers   [never executed]
+sub_83A0                 <-   4 callers   [consol/standings_keys, drive/boot, drive/attract, drive/steer, drive/brake, drive/throttle_g3, blown/blown, police/police_stop, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel]
+sub_83AD                 <-   1 callers   [consol/option_start, drive/attract]
+sub_83B7                 <-   2 callers   [consol/standings_keys, drive/boot, drive/drive_start]
+sub_83D7                 <-   3 callers   [consol/standings_keys, drive/boot]
+sub_83E4                 <-   2 callers   [never executed]
+sub_83EF                 <-   2 callers   [consol/standings_keys, drive/boot, drive/attract, drive/drive_start, drive/drive, drive/steer, drive/brake, drive/throttle_g3, drive/idle, blown/rev, blown/blown, police/to_radar, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, pump/leave_pump]
+sub_83F9                 <-   1 callers   [consol/option, consol/option_start, drive/attract]
+sub_8435                 <-   3 callers   [drive/steer, blown/blown, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel]
+sub_844D                 <-   1 callers   [drive/drive_start, drive/drive, drive/steer, drive/brake, drive/throttle_g3, drive/idle, blown/rev, blown/blown, police/to_radar, police/radar, police/police_stop, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, pump/leave_pump]
+sub_8463                 <-   2 callers   [consol/standings, consol/standings_keys, consol/option, drive/boot, drive/attract, drive/drive_start, drive/drive, drive/steer, drive/brake, drive/throttle_g3, drive/idle, blown/rev, blown/blown, police/to_radar, police/radar, police/police_stop, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, pump/leave_pump]
+sub_846D                 <-   4 callers   [consol/standings, consol/standings_keys]
+sub_848F                 <-   3 callers   [consol/standings, consol/standings_keys, drive/boot]
+sub_8496                 <-   2 callers   [consol/standings, consol/standings_keys, drive/boot]
+sub_84CE                 <-   1 callers   [never executed]
+sub_9227                 <-   1 callers   [never executed]
+sub_93AD                 <-   3 callers   [consol/standings_keys, drive/boot, drive/attract, drive/drive_start, drive/drive, drive/steer, drive/brake, drive/throttle_g3, drive/idle, blown/rev, blown/blown, police/to_radar, police/radar, police/police_stop, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, pump/leave_pump]
+lsr5                     <-   1 callers   [consol/option_start, drive/attract]
+lsr4                     <-  10 callers   [all phases]
+asl4                     <-   3 callers   [all phases]

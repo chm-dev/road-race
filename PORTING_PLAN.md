@@ -87,7 +87,7 @@ would burn ~95 lines of CPU per frame. `lcc -no-crt` allows our own runtime.
 | Cars and objects | PMG players/missiles, multiplexed per line by the DLI | metasprites; 8-sprites-per-line limit checked against the real object counts (TBD) |
 | Collisions | GTIA hardware (`HITCLR` in the DLI) | deterministic C collision reproducing the Atari outcome; method TBD in Stage 1 |
 | Sound | POKEY 4 channels | 2A03 per the River Raid method (`info/LESSONS.md` "Sound"); values from live captures in real play |
-| Input | joystick + fire + console keys (+ keyboard?) | NES pad mapping: **gate G6** once the control set is known |
+| Input | joystick + fire + console keys + keyboard Y/N (standings screen, read from the matrix, IRQs off) | NES pad mapping: **gate G6**; brake on the second button (user) |
 | Randomness | TBD (POKEY `RANDOM` or software) | if POKEY `RANDOM` is used, its exact sequence depends on cycle timing: **gate G7** |
 | RAM | ~48 KB, large bitmaps | 2 KB; bitmaps become CHR/nametables, tables live in ROM. Budget after the survey: **gate G1** |
 
@@ -214,7 +214,7 @@ with Altirra, handover of the full checklist.
 | G3 | Stage 4 | Where per-line Atari colours exceed NES palette/attribute limits: which compromise per region |
 | G4 | Stage 4 | Hi-res dashboard/text at 1.5x: approach (e.g. 6-px resample, redesign of spacing) |
 | G5 | Stage 4/6 | Map screen above 256 unique BG tiles: technique |
-| G6 | end of Stage 1 | Mapping of fire, console keys and any keyboard functions onto the NES pad |
+| G6 | end of Stage 1 | Mapping of fire, console keys and any keyboard functions onto the NES pad. Already fixed: brake (Atari stick down) on the second button (user, 2026-12-03). Known so far: fire = throttle, stick up = shift up, START/SELECT/OPTION, keyboard Y/N on the standings screen (`docs/ATARI_RE_SPEC.md` section 3) |
 | G7 | end of Stage 1 | If POKEY `RANDOM` drives gameplay: how exact the port must be (emulate the poly counter vs equivalent LFSR) |
 | - | any time | Anything where evidence is ambiguous or faithfulness must be traded |
 

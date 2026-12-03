@@ -16,6 +16,7 @@ Timeline tokens (comma separated, executed in order; N = frames):
     hold:DIR[:fire]     set the stick and leave it (until the next joy token)
     key:NAME            press a key (cooked, a.key; ignored by the game: IRQEN=0)
     rawkey:NAME:N       hold a matrix key N frames (a.key_raw), e.g. rawkey:N:5
+    poke:ADDR:VAL       write one RAM byte (hex), e.g. poke:23:1 (RE shortcut: say "reached by poke")
     shot:NAME           take a snapshot
 
 Usage:
@@ -180,6 +181,8 @@ def run_timeline(a: AltirraBridge, timeline: str, outdir: Path) -> list[dict]:
             n = int(p[2])
             a.key_raw(p[1], down=True); run_frames(a, n)
             a.key_raw(p[1], down=False); frame += n
+        elif op == "poke":              # poke:ADDR:VAL (hex) - RE shortcut; mark results "reached by poke"
+            a.poke(int(p[1], 16), int(p[2], 16))
         elif op == "shot":
             shots.append(snapshot(a, p[1], frame, outdir))
         else:

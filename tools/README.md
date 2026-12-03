@@ -14,7 +14,10 @@ Add each new tool to the table below with a one-line purpose.
 | `tools/dump_xex.py` | Stage 1: XEX segments, load events (INITs, relocation, entry `$A010`), overlaps, file-order image and runtime-at-entry image (+ coverage masks) in `assets/atari/extracted/`; checks the XEX SHA-256. `python -I` |
 | `tools/check_load.py` | Stage 1: boots in Altirra, breaks at `$2450` and `$A010`, diffs live RAM against both images (`tests/data/atari_load_check.json`) |
 | `tools/disasm6502.py` | Linear 6502 disassembler with Atari register/OS labels over the extracted image: `python -I tools/disasm6502.py 2450 2477` |
-| `tools/atari_snapshot.py` | Stage 1: deterministic boot + timeline (`wait`, `start`/`select`/`option`, `fire`, `joy`/`joyfire`, `rawkey`, `shot`) -> PNG, RAM dump, decoded DL, vectors, chip state; scenarios `survey`, `consol`, `blown` |
+| `tools/atari_snapshot.py` | Stage 1: deterministic boot + timeline (`wait`, `start`/`select`/`option`, `fire`, `joy`/`joyfire`, `rawkey`, `poke:ADDR:VAL` (RE shortcut, report as "by poke"), `shot`) -> PNG, RAM dump, decoded DL, vectors, chip state; scenarios `survey`, `consol`, `blown` |
+| `tools/atari_coverage.py` | Stage 1: instruction-profiler coverage per phase (attract, map, drive, brake, police, blown, out of gas / push / gas station / refuel (`pump`, by poke), standings, OPTION) + self-modifying-code check against the entry image -> `tests/data/atari_coverage.json` |
+| `tools/disasm_trace.py` | Stage 1: recursive-descent disassembly with code/data separation from `$A010`/`$8D34`/`$BD24` + coverage PCs; merges hand names from `docs/atari_labels.json` -> `docs/atari_disasm_*.txt` + `docs/atari_disasm_index.txt`. `python -I` |
+| `tools/atari_state_trace.py` | Stage 1: samples chosen RAM bytes every N frames along a timeline and prints the transitions (`--addrs 3E,5C --every 10`) |
 | `tools/profile_report.py` | Buckets `atari_profile.py` JSON by speed and road spread, prints peaks |
 | `tests/feasibility/build.ps1` | Builds the Stage 0 NES scroll-kernel test ROM (`build/feasibility/kernel_test.nes`) with overlap/alignment checks |
 | `tests/feasibility/measure.mjs` | Mesen Lua probe: NMI / windows / band cycles, hit line, hblank write dots over N frames |
