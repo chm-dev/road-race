@@ -189,3 +189,73 @@ The evidence supported **go**, with these conditions (accepted with the decision
    frame); a static road picture with per-line scroll alone is not enough.
 
 No mapper change needed so far (D10).
+
+## 5. Stage 2: own crt0 frame structure
+
+Measured 2026-12-03 on the scaffolding ROM `roms/road_race.nes` (decision 3a: own NMI / `crt0`, D9) in
+MesenCE-MCP, NTSC, 300 frames per run, one fresh Mesen process per Lua run. Reproduce:
+
+```powershell
+.\build.ps1
+node tests/nes_measure.mjs 0 300   # test_mode 0: idle VRAM buffer, sprites still
+node tests/nes_measure.mjs 1 300   # 1: 5-digit counter queued through the VRAM buffer
+node tests/nes_measure.mjs 3 300   # 3: counter + 7 moving sprites (the ROM default)
+node tests/nes_smoke.mjs
+```
+
+Frame loop (`src/main.c`, `src/nes/`): `frame_wait()` (returns after the NMI's `sys_time` tick; main never polls
+`$2002` for vblank) -> **window A** -> `kernel_xy` (tables in RAM at `$069A/$0700/$0766`, code in page `$FF00`)
+-> **window B** -> `frame_wait()`. The NMI (`src/nes/nmi.s`) does OAM DMA, the palette, the VRAM transfer buffer
+and scroll/`PPUCTRL`/`PPUMASK` **every frame**; `vsync()` is never called. It is GBDK's `crt0` without the
+fake-LCD delay loops, the deferred ISRs, the TIM emulation and the constant-length padding, and with its own
+zero-page temps (GBDK's NMI borrows `___SDCC_m6502_ret4`, unsafe once the NMI can interrupt C code).
+
+Probe hooks: NMI vector, `_nmi_exit`, `_frame_wait`, `_frame_wait_exit`, `_kxy_hit`, `_kxy_done`, `_vsync`; write
+callbacks on `$2005`, `$2006`, `$4014` (`tests/nes_probe.mjs`). CPU cycles, min-max over the run; data in
+`tests/data/nes_stage2_mode{0,1,3}.json`.
+
+| | GBDK runtime (Stage 0, mode 1; mode 3 = 8 VRAM bytes) | **own crt0, idle** (mode 0) | own crt0, counter (mode 1) | own crt0, counter + sprites (mode 3) |
+|---|---|---|---|---|
+| NMI vector -> `_nmi_exit` (add 7 + 22 for entry and `rti`) | - | **844-849** | 977-982 | 977-981 |
+| NMI + return to main (vector -> window A start) | 1,073-1,080 (1,225-1,229) | **871-879** | 1,004-1,012 | 1,004-1,011 |
+| Window A: frame wait exit -> sprite-0 hit | 9,831-9,838 (9,681-9,688) | **10,032-10,046** | 9,906-9,913 | 9,906-9,913 |
+| Band (hit -> `_kxy_done`) | 11,687 (to a C marker after it) | 11,681 | 11,681 | 11,681 |
+| Window B: band end -> NMI | 7,178-7,184 | **7,182-7,188** | 7,183-7,189 | 7,182-7,189 |
+| of which test work in window B | - | 56-61 (loop only) | 1,191-1,423 | 2,328-2,560 |
+| Frame (NMI to NMI) | 29,779-29,783 | 29,778-29,783 | 29,778-29,783 | 29,779-29,782 |
+| OAM DMA (`$4014` writes) per frame | only while main waits in `vsync()` | **1 every frame** | 1 | 1 |
+| `vsync()` calls | every frame | **0** | 0 | 0 |
+| Band-line `$2005` X write dots (fine X applies at once) | ~256-272 (not measured; from the 24-dot X..`v<-t` span) | 263-285 | 263-285 | 263-285 |
+| Band-line row-select write (`v <- t`) dots | 259-296 (restore included) | 287-309 | 287-309 | 287-309 |
+| Restore write dots (X / `v <- t`) | in the 259-296 above | 260-280 / 284-304 | same | same |
+| Band pixels vs expected (end-of-run screenshot) | 0 | 0 | 0 | 0 |
+
+Findings:
+
+1. **Free CPU, idle: ~17.21k per frame** (window A 10.03k + window B 7.18k), about **200 cycles more** than with
+   GBDK's runtime (17.01k): the NMI is ~200 cycles shorter (no constant-length padding). Window B is also really
+   free now: with GBDK, `vsync()`'s own pre-wait work was inside its 7.2k. The band costs 9 cycles more than in
+   Stage 0 because of the phase fix (point 5).
+2. **OAM DMA, palette, VRAM buffer and scroll run every frame** with main never in `vsync()`: one `$4014` write
+   per frame over 300 frames, PPU OAM follows the moving sprites frame by frame, the frame counter reaches the
+   nametable through the transfer buffer, no frame lost (main-loop count = NMI count = frames stepped).
+3. **Band stable:** sprite-0 hit on line 75 in every frame (poll jitter: hit seen at dots 24-44), 103 row-select
+   writes per frame (102 + the restore), every `$2005` X write after dot 256 and every `v <- t` write at dots
+   284-309 (hblank 257-320), constant band length; `tests/nes_smoke.mjs` also compares 6 screenshots spread
+   over 300 frames with the expected picture: 0 wrong pixels.
+4. **VRAM buffer cost:** 5 queued bytes (one stripe) add ~133 cycles to the NMI and ~230-270 main-loop cycles
+   per byte through `set_vram_byte` (the BCD counter + 5 calls: 1,135-1,365). Moving 7 sprites in plain C costs
+   ~1,140 cycles: metasprite code for the cars will need care (Stage 3 extras).
+5. **Kernel phase fix (Stage 0 kernel was marginal).** The 3rd write of each line, `$2005` X, sets fine X at
+   once; with the Stage 0 phase it fell at dots 254-276 on band lines and 239-259 in the restore sequence after
+   line 177 (immediate loads, 5 cycles early). On the earliest hit-poll phase Mesen then shows pixels 254-255
+   wrong on lines where fine X changes (13 pixels in one end-of-run screenshot), and a negative control
+   (`kt_x[101]` = 49) showed the restore glitch on line 177. The Stage 0 single screenshot did not hit that phase,
+   and the test pattern's `kt_x[101]` = 48 (fine X 0) hides the restore case. Fix in `src/nes/kernel.s`: 3 cycles
+   more before the first line, restore padded to band-line timing (1 cycle earlier). After it every X write is
+   at dots 260-285 and the negative control is clean. `tests/feasibility/kernel.s` is unchanged.
+6. **OAM tearing risk:** DMA every frame means that once the game logic runs across window B + window A, the
+   NMI can copy a half-updated shadow OAM. Options: update sprites only in one window, or double-buffer via
+   `__shadow_OAM_base` (+256 bytes RAM, gate G1). Not decided here.
+7. **Overrun hazard:** if window A overruns past line 75, the kernel misses the hit and polls `$2002` through the
+   next vblank; a `$2002` read on the vblank-set cycle can swallow that NMI. The game loop will need a guard.

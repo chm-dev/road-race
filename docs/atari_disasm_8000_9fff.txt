@@ -11,14 +11,14 @@ sub_8000:
 * 8008  8D 15 09  STA tab_0915
 * 800B  20 5B 7A  JSR sub_7A5B
 * 800E  85 15     STA police_stop
-* 8010  85 16     STA $16
+* 8010  85 16     STA radar_timer
 * 8012  85 17     STA radar
 * 8014  85 1F     STA gear
 * 8016  85 6B     STA $6B
 * 8018  85 2C     STA $2C
 * 801A  85 24     STA $24
-* 801C  85 29     STA $29
-* 801E  85 34     STA $34
+* 801C  85 29     STA car_lateral
+* 801E  85 34     STA city_near_tbd
 * 8020  85 5D     STA tune_step
 * 8022  85 5F     STA speed
 * 8024  85 69     STA crash_tbd
@@ -35,7 +35,7 @@ L_802C:
 * 803C  D0 EE     BNE L_802C
 * 803E  A2 06     LDX #$06
 L_8040:
-* 8040  95 62     STA $62,X
+* 8040  95 62     STA obj1_type_tbd,X
 * 8042  CA        DEX
 * 8043  10 FB     BPL L_8040
 * 8045  A9 36     LDA #$36
@@ -43,7 +43,7 @@ L_8040:
 * 804A  A9 2F     LDA #$2F
 * 804C  8D 57 75  STA tab_7557
 * 804F  A9 90     LDA #$90
-* 8051  85 6C     STA $6C
+* 8051  85 6C     STA dist_frac
 * 8053  A9 C2     LDA #$C2
 * 8055  8D B6 BD  STA $BDB6                  ; SMC: patches insn $BDB5
 * 8058  A9 00     LDA #$00
@@ -55,15 +55,15 @@ L_8040:
 * 8066  A9 5D     LDA #$5D
 * 8068  8D 0D 07  STA tab_070D
 * 806B  A6 79     LDX start_time
-* 806D  BD FE 90  LDA tab_90FE,X
-* 8070  85 42     STA $42
+* 806D  BD FE 90  LDA ground_colour_tab,X
+* 8070  85 42     STA ground_colour
 * 8072  20 F9 83  JSR sub_83F9
 * 8075  A9 0E     LDA #$0E
 * 8077  85 CC     STA $CC
 * 8079  A9 88     LDA #$88
 * 807B  85 B2     STA $B2
 * 807D  A6 3C     LDX city_from
-* 807F  BD C8 86  LDA tab_86C8,X
+* 807F  BD C8 86  LDA city_leg_row,X
 * 8082  85 B3     STA $B3
 * 8084  BD AD 94  LDA tab_94AD,X
 * 8087  18        CLC
@@ -75,23 +75,23 @@ L_8040:
 * 8093  85 B5     STA $B5
 * 8095  A9 0F     LDA #$0F
 * 8097  85 B6     STA $B6
-* 8099  A5 35     LDA $35
+* 8099  A5 35     LDA stick_block_tbd
 * 809B  0A        ASL A
 * 809C  F0 06     BEQ L_80A4
-* 809E  E4 36     CPX $36
+* 809E  E4 36     CPX route_goal
 * 80A0  D0 11     BNE L_80B3
-  80A2  F0 08     BEQ L_80AC
+* 80A2  F0 08     BEQ L_80AC
 L_80A4:
-  80A4  A5 36     LDA $36
-  80A6  C9 34     CMP #$34
-  80A8  90 09     BCC L_80B3
-  80AA  66 35     ROR $35
+* 80A4  A5 36     LDA route_goal
+* 80A6  C9 34     CMP #$34
+* 80A8  90 09     BCC L_80B3
+  80AA  66 35     ROR stick_block_tbd
 L_80AC:
-  80AC  AE 19 75  LDX route
-  80AF  BD 75 10  LDA route_start_city,X
-  80B2  AA        TAX
+* 80AC  AE 19 75  LDX route
+* 80AF  BD 75 10  LDA route_start_city,X
+* 80B2  AA        TAX
 L_80B3:
-* 80B3  BD AD 95  LDA tab_95AD,X
+* 80B3  BD AD 95  LDA city_name_lo,X
 * 80B6  85 B1     STA $B1
 * 80B8  A0 0C     LDY #$0C
 * 80BA  A9 00     LDA #$00
@@ -181,22 +181,24 @@ L_8140:
 L_8144:
 * 8144  60        RTS
 
-; ---- sub_8145   (called from $A4E7, $B965)
-sub_8145:
+; ---- game_over_status   (called from $A4E7, $B965)
+; $5C=0, status line 6 (RACE COMPLETED: CONGRATULATIONS!) -> $0980. Called from $A4E7 (OPTION) and $B965 (race end)
+game_over_status:
 * 8145  48        PHA
 * 8146  8A        TXA
 * 8147  48        PHA
 * 8148  A9 00     LDA #$00
 * 814A  85 5C     STA player_game
 * 814C  A2 06     LDX #$06
-* 814E  20 76 7B  JSR sub_7B76
+* 814E  20 76 7B  JSR set_status_line
 * 8151  68        PLA
 * 8152  AA        TAX
 * 8153  68        PLA
 * 8154  60        RTS
 
-; ---- sub_8155   (called from $A40E, $A416, $A508, $A695)
-sub_8155:
+; ---- map_mark_leg   (called from $A40E, $A416, $A508, $A695)
+; marks the leg's road segments on the map bitmap; in mark mode ($B7 bit7) on U.S. Tour ($35 = 0) a newly marked element (byte & $0C = 4) does $36 += 1 (race over at #$33). Static
+map_mark_leg:
 * 8155  B9 FA 93  LDA tab_93FA,Y
 * 8158  85 C8     STA $C8
 * 815A  B9 15 94  LDA tab_9415,Y
@@ -229,16 +231,16 @@ L_8186:
 * 818B  30 07     BMI L_8194
 * 818D  A4 A7     LDY $A7
 * 818F  88        DEY
-* 8190  10 C3     BPL sub_8155
+* 8190  10 C3     BPL map_mark_leg
 * 8192  30 0E     BMI L_81A2
 L_8194:
 * 8194  A5 A8     LDA $A8
 * 8196  29 0C     AND #$0C
 * 8198  C9 04     CMP #$04
 * 819A  D0 06     BNE L_81A2
-* 819C  A5 35     LDA $35
+* 819C  A5 35     LDA stick_block_tbd
 * 819E  D0 02     BNE L_81A2
-  81A0  E6 36     INC $36
+* 81A0  E6 36     INC route_goal
 L_81A2:
 * 81A2  60        RTS
 
@@ -258,10 +260,10 @@ sub_81A3:
 
 ; ---- sub_81B3   (called from $B853)
 sub_81B3:
-  81B3  A9 13     LDA #$13
-  81B5  8D BF 13  STA tab_13BF
-  81B8  A9 6C     LDA #$6C
-  81BA  8D BE 13  STA tab_13BE
+* 81B3  A9 13     LDA #$13
+* 81B5  8D BF 13  STA tab_13BF
+* 81B8  A9 6C     LDA #$6C
+* 81BA  8D BE 13  STA tab_13BE
 
 ; ---- sub_81BD   (called from $A443, $A4A3)
 sub_81BD:
@@ -285,29 +287,29 @@ L_81CD:
 * 81DF  F0 15     BEQ L_81F6
 * 81E1  E0 0A     CPX #$0A
 * 81E3  B0 24     BCS L_8209
-  81E5  BD B7 96  LDA tab_96B7,X
-  81E8  85 A9     STA $A9
-  81EA  BC AD 96  LDY tab_96AD,X
+* 81E5  BD B7 96  LDA tab_96B7,X
+* 81E8  85 A9     STA $A9
+* 81EA  BC AD 96  LDY tab_96AD,X
 L_81ED:
-  81ED  B1 9D     LDA ($9D),Y
-  81EF  91 A9     STA ($A9),Y
-  81F1  88        DEY
-  81F2  C0 FF     CPY #$FF
-  81F4  D0 F7     BNE L_81ED
+* 81ED  B1 9D     LDA ($9D),Y
+* 81EF  91 A9     STA ($A9),Y
+* 81F1  88        DEY
+* 81F2  C0 FF     CPY #$FF
+* 81F4  D0 F7     BNE L_81ED
 L_81F6:
-  81F6  A0 18     LDY #$18
-  81F8  A2 05     LDX #$05
+* 81F6  A0 18     LDY #$18
+* 81F8  A2 05     LDX #$05
 L_81FA:
-  81FA  B5 6E     LDA $6E,X
-  81FC  91 9D     STA ($9D),Y
-  81FE  88        DEY
-  81FF  CA        DEX
-  8200  10 F8     BPL L_81FA
-  8202  A9 80     LDA #$80
+* 81FA  B5 6E     LDA miles_total,X
+* 81FC  91 9D     STA ($9D),Y
+* 81FE  88        DEY
+* 81FF  CA        DEX
+* 8200  10 F8     BPL L_81FA
+* 8202  A9 80     LDA #$80
 L_8204:
-  8204  91 9D     STA ($9D),Y
-  8206  88        DEY
-  8207  10 FB     BPL L_8204
+* 8204  91 9D     STA ($9D),Y
+* 8206  88        DEY
+* 8207  10 FB     BPL L_8204
 L_8209:
 * 8209  A2 09     LDX #$09
 L_820B:
@@ -481,15 +483,16 @@ L_830D:
   8381  .byte $00,$BD,$00,$20,$9D,$00,$7C,$BD,$00,$21,$9D,$00,$7D,$BD,$00,$22
   8391  .byte $9D,$00,$7E,$BD,$00,$23,$9D,$00,$7F,$E8,$D0,$E5,$A9,$00,$60
 
-; ---- sub_83A0   (called from $8435, $A39C, $A7AC, $A8A1)
-sub_83A0:
+; ---- auto_gear   (called from $8435, $A39C, $A7AC, $A8A1)
+; gear $1F = tab_9283[speed>>4] (0,1,2,2,3...): called whenever speed fell this frame ($A39C), on braking and off road
+auto_gear:
 * 83A0  A5 5F     LDA speed
 * 83A2  4A        LSR A
 * 83A3  4A        LSR A
 * 83A4  4A        LSR A
 * 83A5  4A        LSR A
 * 83A6  AA        TAX
-* 83A7  BD 83 92  LDA tab_9283,X
+* 83A7  BD 83 92  LDA gear_by_speed,X
 * 83AA  85 1F     STA gear
 * 83AC  60        RTS
 
@@ -527,7 +530,7 @@ sub_83D7:
 * 83D7  08        PHP
 * 83D8  A2 00     LDX #$00
 L_83DA:
-* 83DA  B5 00     LDA $00,X
+* 83DA  B5 00     LDA sky_colour,X
 * 83DC  9D 7F 07  STA tab_077F,X
 * 83DF  E8        INX
 * 83E0  10 F8     BPL L_83DA
@@ -539,7 +542,7 @@ sub_83E4:
   83E4  A2 00     LDX #$00
 L_83E6:
   83E6  BD 7F 07  LDA tab_077F,X
-  83E9  95 00     STA $00,X
+  83E9  95 00     STA sky_colour,X
   83EB  E8        INX
   83EC  10 F8     BPL L_83E6
   83EE  60        RTS
@@ -594,9 +597,10 @@ L_8431:
 * 8432  10 D9     BPL L_840D
 * 8434  60        RTS
 
-; ---- sub_8435   (called from $A7C9, $A817, $A877)
-sub_8435:
-* 8435  20 A0 83  JSR sub_83A0
+; ---- offroad_gate   (called from $A7C9, $A817, $A877)
+; auto_gear, then $2A -= speed+$10: no borrow (C set) = skip this frame. Paces the off-road speed loss
+offroad_gate:
+* 8435  20 A0 83  JSR auto_gear
 * 8438  A5 5F     LDA speed
 * 843A  D0 04     BNE L_8440
 * 843C  A9 00     LDA #$00
@@ -606,10 +610,10 @@ L_8440:
 * 8441  69 10     ADC #$10
 L_8443:
 * 8443  85 A8     STA $A8
-* 8445  A5 2A     LDA $2A
+* 8445  A5 2A     LDA offroad_frac
 * 8447  38        SEC
 * 8448  E5 A8     SBC $A8
-* 844A  85 2A     STA $2A
+* 844A  85 2A     STA offroad_frac
 * 844C  60        RTS
 
 ; ---- sub_844D   (called from $A9D4)
@@ -657,8 +661,9 @@ sub_846D:
 * 848C  86 AF     STX name_cursor
 * 848E  60        RTS
 
-; ---- sub_848F   (called from $7ADA, $8599, $A6A7)
-sub_848F:
+; ---- avg_mph   (called from $7ADA, $8599, $A6A7)
+; $BD:$BE = ($A7:$A8:$A9 miles, BCD, x100) / ($AA:$AB hours . tab_40A6[$AC minutes] hundredths), repeated BCD subtraction. Map/standings show the low 3 digits. Check: 834 miles / 0:19 -> 2606, shown 606 (live)
+avg_mph:
 * 848F  A4 AC     LDY $AC
 * 8491  B9 A6 40  LDA tab_40A6,Y
 * 8494  85 AC     STA $AC
@@ -701,84 +706,84 @@ L_84CC:
 
 ; ---- sub_84CE   (called from $A6CA)
 sub_84CE:
-  84CE  A9 09     LDA #$09
-  84D0  85 12     STA shift_lock
-  84D2  A9 01     LDA #$01
-  84D4  85 AE     STA standings_row
-  84D6  A2 02     LDX #$02
+* 84CE  A9 09     LDA #$09
+* 84D0  85 12     STA shift_lock
+* 84D2  A9 01     LDA #$01
+* 84D4  85 AE     STA standings_row
+* 84D6  A2 02     LDX #$02
 L_84D8:
-  84D8  B5 71     LDA et_h,X
-  84DA  95 AA     STA $AA,X
-  84DC  CA        DEX
-  84DD  10 F9     BPL L_84D8
-  84DF  A9 7B     LDA #$7B
-  84E1  18        CLC
-  84E2  6D 19 75  ADC route
-  84E5  85 C8     STA $C8
-  84E7  A9 13     LDA #$13
-  84E9  85 C7     STA $C7
-  84EB  AE 19 75  LDX route
-  84EE  E0 04     CPX #$04
-  84F0  B0 1C     BCS L_850E
-  84F2  BD 17 8D  LDA tab_8D17,X
-  84F5  85 9E     STA $9E
-  84F7  BD 1A 8D  LDA tab_8D1A,X
-  84FA  85 9D     STA $9D
-  84FC  A4 3C     LDY city_from
-  84FE  B1 9D     LDA ($9D),Y
-  8500  85 C0     STA $C0
-  8502  98        TYA
-  8503  18        CLC
-  8504  69 19     ADC #$19
-  8506  A8        TAY
-  8507  B1 9D     LDA ($9D),Y
-  8509  85 C1     STA $C1
-  850B  4C 77 85  JMP L_8577
+* 84D8  B5 71     LDA et_hours_hi,X
+* 84DA  95 AA     STA $AA,X
+* 84DC  CA        DEX
+* 84DD  10 F9     BPL L_84D8
+* 84DF  A9 7B     LDA #$7B
+* 84E1  18        CLC
+* 84E2  6D 19 75  ADC route
+* 84E5  85 C8     STA $C8
+* 84E7  A9 13     LDA #$13
+* 84E9  85 C7     STA $C7
+* 84EB  AE 19 75  LDX route
+* 84EE  E0 04     CPX #$04
+* 84F0  B0 1C     BCS L_850E
+* 84F2  BD 17 8D  LDA tab_8D17,X
+* 84F5  85 9E     STA $9E
+* 84F7  BD 1A 8D  LDA tab_8D1A,X
+* 84FA  85 9D     STA $9D
+* 84FC  A4 3C     LDY city_from
+* 84FE  B1 9D     LDA ($9D),Y
+* 8500  85 C0     STA $C0
+* 8502  98        TYA
+* 8503  18        CLC
+* 8504  69 19     ADC #$19
+* 8506  A8        TAY
+* 8507  B1 9D     LDA ($9D),Y
+* 8509  85 C1     STA $C1
+* 850B  4C 77 85  JMP L_8577
 L_850E:
-  850E  A9 16     LDA #$16
-  8510  85 C7     STA $C7
-  8512  A5 71     LDA et_h
-  8514  F0 09     BEQ L_851F
-  8516  A5 72     LDA et_m
+* 850E  A9 16     LDA #$16
+* 8510  85 C7     STA $C7
+* 8512  A5 71     LDA et_hours_hi
+* 8514  F0 09     BEQ L_851F
+  8516  A5 72     LDA et_hours_lo
   8518  C9 41     CMP #$41
   851A  90 03     BCC L_851F
   851C  4C AB 85  JMP L_85AB
 L_851F:
-  851F  A5 36     LDA $36
-  8521  38        SEC
-  8522  E9 1A     SBC #$1A
-  8524  AA        TAX
-  8525  BD 26 8C  LDA tab_8C26,X
-  8528  85 AB     STA $AB
-  852A  A9 00     LDA #$00
-  852C  85 AC     STA $AC
-  852E  85 AA     STA $AA
-  8530  A2 02     LDX #$02
+* 851F  A5 36     LDA route_goal
+* 8521  38        SEC
+* 8522  E9 1A     SBC #$1A
+* 8524  AA        TAX
+* 8525  BD 26 8C  LDA tab_8C26,X
+* 8528  85 AB     STA $AB
+* 852A  A9 00     LDA #$00
+* 852C  85 AC     STA $AC
+* 852E  85 AA     STA $AA
+* 8530  A2 02     LDX #$02
 L_8532:
-  8532  B5 71     LDA et_h,X
-  8534  95 A7     STA $A7,X
-  8536  CA        DEX
-  8537  10 F9     BPL L_8532
-  8539  20 96 84  JSR sub_8496
-  853C  A5 BE     LDA $BE
-  853E  85 CE     STA $CE
-  8540  A5 BD     LDA $BD
-  8542  85 CD     STA $CD
-  8544  AD 3F 8C  LDA tab_8C3F
-  8547  85 AB     STA $AB
-  8549  A2 09     LDX #$09
+* 8532  B5 71     LDA et_hours_hi,X
+* 8534  95 A7     STA $A7,X
+* 8536  CA        DEX
+* 8537  10 F9     BPL L_8532
+* 8539  20 96 84  JSR sub_8496
+* 853C  A5 BE     LDA $BE
+* 853E  85 CE     STA $CE
+* 8540  A5 BD     LDA $BD
+* 8542  85 CD     STA $CD
+* 8544  AD 3F 8C  LDA tab_8C3F
+* 8547  85 AB     STA $AB
+* 8549  A2 09     LDX #$09
 L_854B:
-  854B  A0 02     LDY #$02
+* 854B  A0 02     LDY #$02
 L_854D:
-  854D  B1 C7     LDA ($C7),Y
-  854F  99 A7 00  STA $00A7,Y
-  8552  88        DEY
-  8553  10 F8     BPL L_854D
-  8555  20 96 84  JSR sub_8496
-  8558  A5 BD     LDA $BD
-  855A  C5 CD     CMP $CD
-  855C  90 0A     BCC L_8568
-  855E  D0 4F     BNE L_85AF
+* 854D  B1 C7     LDA ($C7),Y
+* 854F  99 A7 00  STA $00A7,Y
+* 8552  88        DEY
+* 8553  10 F8     BPL L_854D
+* 8555  20 96 84  JSR sub_8496
+* 8558  A5 BD     LDA $BD
+* 855A  C5 CD     CMP $CD
+* 855C  90 0A     BCC L_8568
+* 855E  D0 4F     BNE L_85AF
   8560  A5 BE     LDA $BE
   8562  C5 CE     CMP $CE
   8564  90 02     BCC L_8568
@@ -793,29 +798,29 @@ L_8568:
   8572  85 C7     STA $C7
   8574  4C 4B 85  JMP L_854B
 L_8577:
-  8577  A0 02     LDY #$02
-  8579  F8        SED
-  857A  B1 C7     LDA ($C7),Y
-  857C  38        SEC
-  857D  E5 C1     SBC $C1
-  857F  85 A9     STA $A9
-  8581  88        DEY
-  8582  B1 C7     LDA ($C7),Y
-  8584  E5 C0     SBC $C0
-  8586  85 A8     STA $A8
-  8588  88        DEY
-  8589  B1 C7     LDA ($C7),Y
-  858B  B0 0A     BCS L_8597
+* 8577  A0 02     LDY #$02
+* 8579  F8        SED
+* 857A  B1 C7     LDA ($C7),Y
+* 857C  38        SEC
+* 857D  E5 C1     SBC $C1
+* 857F  85 A9     STA $A9
+* 8581  88        DEY
+* 8582  B1 C7     LDA ($C7),Y
+* 8584  E5 C0     SBC $C0
+* 8586  85 A8     STA $A8
+* 8588  88        DEY
+* 8589  B1 C7     LDA ($C7),Y
+* 858B  B0 0A     BCS L_8597
   858D  E9 00     SBC #$00
   858F  D8        CLD
   8590  B0 05     BCS L_8597
   8592  E6 AE     INC standings_row
   8594  4C A1 85  JMP L_85A1
 L_8597:
-  8597  85 A7     STA $A7
-  8599  20 8F 84  JSR sub_848F
-  859C  20 9E 7B  JSR sub_7B9E
-  859F  B0 0E     BCS L_85AF
+* 8597  85 A7     STA $A7
+* 8599  20 8F 84  JSR avg_mph
+* 859C  20 9E 7B  JSR sub_7B9E
+* 859F  B0 0E     BCS L_85AF
 L_85A1:
   85A1  A5 C7     LDA $C7
   85A3  69 19     ADC #$19
@@ -826,24 +831,24 @@ L_85AB:
   85AB  A9 0B     LDA #$0B
   85AD  85 AE     STA standings_row
 L_85AF:
-  85AF  A5 AE     LDA standings_row
-  85B1  A8        TAY
-  85B2  A2 00     LDX #$00
-  85B4  C9 0A     CMP #$0A
-  85B6  90 04     BCC L_85BC
+* 85AF  A5 AE     LDA standings_row
+* 85B1  A8        TAY
+* 85B2  A2 00     LDX #$00
+* 85B4  C9 0A     CMP #$0A
+* 85B6  90 04     BCC L_85BC
   85B8  E9 0A     SBC #$0A
   85BA  A2 11     LDX #$11
 L_85BC:
-  85BC  8E B4 09  STX tab_09B4
-  85BF  09 10     ORA #$10
-  85C1  8D B5 09  STA tab_09B5
-  85C4  B9 23 9E  LDA tab_9E23,Y
-  85C7  8D B6 09  STA tab_09B6
-  85CA  B9 23 9F  LDA tab_9F23,Y
-  85CD  8D B7 09  STA tab_09B7
-  85D0  A6 AE     LDX standings_row
-  85D2  CA        DEX
-  85D3  F0 1F     BEQ L_85F4
+* 85BC  8E B4 09  STX tab_09B4
+* 85BF  09 10     ORA #$10
+* 85C1  8D B5 09  STA tab_09B5
+* 85C4  B9 23 9E  LDA tab_9E23,Y
+* 85C7  8D B6 09  STA tab_09B6
+* 85CA  B9 23 9F  LDA tab_9F23,Y
+* 85CD  8D B7 09  STA tab_09B7
+* 85D0  A6 AE     LDX standings_row
+* 85D2  CA        DEX
+* 85D3  F0 1F     BEQ L_85F4
   85D5  CA        DEX
   85D6  BD B6 96  LDA tab_96B6,X
   85D9  85 C7     STA $C7
@@ -862,14 +867,14 @@ L_85E8:
   85F0  10 F6     BPL L_85E8
   85F2  30 0A     BMI L_85FE
 L_85F4:
-  85F4  A0 17     LDY #$17
-  85F6  A9 0E     LDA #$0E
+* 85F4  A0 17     LDY #$17
+* 85F6  A9 0E     LDA #$0E
 L_85F8:
-  85F8  99 BF 09  STA tab_09BF,Y
-  85FB  88        DEY
-  85FC  10 FA     BPL L_85F8
+* 85F8  99 BF 09  STA tab_09BF,Y
+* 85FB  88        DEY
+* 85FC  10 FA     BPL L_85F8
 L_85FE:
-  85FE  60        RTS
+* 85FE  60        RTS
   85FF  .byte $00,$01,$06,$06,$06,$06,$07,$01,$01,$00,$00,$00,$08,$08,$08,$02
   860F  .byte $02,$01,$01,$01,$88,$88,$03,$03,$03,$02,$02,$02,$09,$09,$09,$04
   861F  .byte $04,$05,$03,$03,$6A,$6A,$0B,$0B,$05,$04,$04,$04,$0B,$0B,$0B,$0B
@@ -884,7 +889,7 @@ L_85FE:
   86AF  .byte $17,$10,$10,$10,$55,$55,$18,$17,$17,$31,$31,$16,$15,$18,$18,$31
   86BF  .byte $31,$17,$16,$15,$15,$15,$15,$17,$17
 
-tab_86C8:   ; read by $807F
+city_leg_row:   ; read by $807F
   86C8  .byte $00,$08,$10,$18,$20,$28,$30,$38,$40,$48,$50,$58,$60,$68,$70,$78
   86D8  .byte $80,$88,$90,$98,$A0,$A8,$B0,$B8,$C0
 
@@ -1113,9 +1118,9 @@ L_8D4D:
 * 8D82  65 41     ADC $41
 * 8D84  8D 04 D0  STA HPOSM0/P0PF
 * 8D87  A6 79     LDX start_time
-* 8D89  A5 42     LDA $42
+* 8D89  A5 42     LDA ground_colour
 * 8D8B  F0 02     BEQ L_8D8F
-* 8D8D  A6 30     LDX $30
+* 8D8D  A6 30     LDX terrain
 L_8D8F:
 * 8D8F  BD E1 90  LDA tab_90E1,X
 * 8D92  8D 2D 8E  STA $8E2D                  ; SMC: patches insn $8E2C
@@ -1154,33 +1159,33 @@ L_8DBC:
 * 8DD7  8D 1B D0  STA PRIOR
 * 8DDA  8D 08 D0  STA SIZEP0/M0PL
 * 8DDD  8D 09 D0  STA SIZEP1/M1PL
-* 8DE0  A4 30     LDY $30
+* 8DE0  A4 30     LDY terrain
 * 8DE2  C0 0E     CPY #$0E
 * 8DE4  D0 0A     BNE L_8DF0
-  8DE6  20 4F 7B  JSR sub_7B4F
-  8DE9  20 4F 7B  JSR sub_7B4F
-  8DEC  A2 04     LDX #$04
-  8DEE  D0 1F     BNE L_8E0F
+* 8DE6  20 4F 7B  JSR sub_7B4F
+* 8DE9  20 4F 7B  JSR sub_7B4F
+* 8DEC  A2 04     LDX #$04
+* 8DEE  D0 1F     BNE L_8E0F
 L_8DF0:
 * 8DF0  C0 0D     CPY #$0D
 * 8DF2  D0 0F     BNE L_8E03
-  8DF4  A5 42     LDA $42
-  8DF6  C9 06     CMP #$06
-  8DF8  D0 09     BNE L_8E03
-  8DFA  A2 02     LDX #$02
-  8DFC  8E 2D 8E  STX $8E2D                  ; SMC: patches insn $8E2C
-  8DFF  A2 04     LDX #$04
-  8E01  D0 0C     BNE L_8E0F
+* 8DF4  A5 42     LDA ground_colour
+* 8DF6  C9 06     CMP #$06
+* 8DF8  D0 09     BNE L_8E03
+* 8DFA  A2 02     LDX #$02
+* 8DFC  8E 2D 8E  STX $8E2D                  ; SMC: patches insn $8E2C
+* 8DFF  A2 04     LDX #$04
+* 8E01  D0 0C     BNE L_8E0F
 L_8E03:
-* 8E03  A4 32     LDY $32
+* 8E03  A4 32     LDY road_hazard
 * 8E05  BE 56 10  LDX tab_1056,Y
-* 8E08  A5 42     LDA $42
+* 8E08  A5 42     LDA ground_colour
 * 8E0A  F0 03     BEQ L_8E0F
 * 8E0C  BE 5B 10  LDX tab_105B,Y
 L_8E0F:
 * 8E0F  8E 15 D0  STX COLPM3
 * 8E12  A2 02     LDX #$02
-* 8E14  A4 42     LDY $42
+* 8E14  A4 42     LDY ground_colour
 * 8E16  F0 02     BEQ L_8E1A
 * 8E18  A2 00     LDX #$00
 L_8E1A:
@@ -1192,7 +1197,7 @@ L_8E1F:
 * 8E25  E0 08     CPX #$08                   ; SMC written by $8D55
 * 8E27  B0 0B     BCS L_8E34
 * 8E29  8D 04 D4  STA HSCROL
-* 8E2C  A9 00     LDA #$00                   ; SMC live a902/a910; SMC written by $8D92,$8DFC
+* 8E2C  A9 00     LDA #$00                   ; SMC live a902/a908/a910; SMC written by $8D92,$8DFC
 * 8E2E  8C 1A D0  STY COLBK
 * 8E31  8D 18 D0  STA COLPF2
 L_8E34:
@@ -1327,8 +1332,8 @@ dli_map:
 * 8F49  85 A4     STA $A4
 * 8F4B  A0 D4     LDY #$D4
 * 8F4D  A6 79     LDX start_time
-* 8F4F  BD 11 92  LDA tab_9211,X
-* 8F52  85 00     STA $00
+* 8F4F  BD 11 92  LDA sky_colour_tab,X
+* 8F52  85 00     STA sky_colour
 * 8F54  10 06     BPL L_8F5C
 * 8F56  A9 80     LDA #$80
 * 8F58  85 A4     STA $A4
@@ -1341,7 +1346,7 @@ L_8F60:
 * 8F63  CA        DEX
 * 8F64  10 FA     BPL L_8F60
 * 8F66  A9 02     LDA #$02
-* 8F68  A6 35     LDX $35
+* 8F68  A6 35     LDX stick_block_tbd
 * 8F6A  30 02     BMI L_8F6E
 * 8F6C  A9 8C     LDA #$8C
 L_8F6E:
@@ -1352,7 +1357,7 @@ L_8F6E:
 * 8F78  8D 15 D0  STA COLPM3
 * 8F7B  A5 C6     LDA $C6
 * 8F7D  8D 02 D0  STA HPOSP2/M2PF
-* 8F80  A9 56     LDA #$56                   ; SMC live a94e; SMC written by $808A
+* 8F80  A9 56     LDA #$56                   ; SMC live a94e/a96a/a9a6; SMC written by $808A
 * 8F82  8D 03 D0  STA HPOSP3/M3PF
 * 8F85  A9 00     LDA #$00
 * 8F87  8D 08 D0  STA SIZEP0/M0PL
@@ -1412,9 +1417,9 @@ L_8FF2:
 * 8FFF  8D 17 D0  STA COLPF1
 * 9002  A0 0E     LDY #$0E
 * 9004  8C 16 D0  STY COLPF0
-* 9007  A9 4A     LDA #$4A                   ; SMC live a945; SMC written by $BFD1
+* 9007  A9 4A     LDA #$4A                   ; SMC live a945/a94b; SMC written by $BFD1
 * 9009  8D 00 D0  STA HPOSP0/M0PF
-* 900C  A9 B4     LDA #$B4                   ; SMC live a9ae; SMC written by $BFE7
+* 900C  A9 B4     LDA #$B4                   ; SMC live a901/a9ae; SMC written by $BFE7
 * 900E  8D 01 D0  STA HPOSP1/M1PF
 * 9011  A0 5D     LDY #$5D
 L_9013:
@@ -1476,10 +1481,10 @@ tab_90E1:   ; read by $8D8F
 tab_90F1:   ; read by $8DB1
   90F1  .byte $1A
 
-tab_90F2:   ; read by $BE2C
+dusk_sky_tab:   ; read by $BE2C
   90F2  .byte $18,$16,$14,$24,$34,$34,$44,$54,$64,$74,$84,$84
 
-tab_90FE:   ; read by $806D, $AF53, $AF5A
+ground_colour_tab:   ; read by $806D, $AF53, $AF5A
   90FE  .byte $FF,$FF,$FF,$00,$00,$00,$00,$00,$00,$E0,$14,$E2,$C0,$0E,$02,$E0
 
 map_stick_dirs:   ; read by $B8AF
@@ -1529,7 +1534,7 @@ tab_91F1:   ; read by $BEC7
 tab_9201:   ; read by $BEC3
   9201  .byte $06,$06,$06,$06,$06,$06,$06,$06,$06,$38,$36,$02,$C2,$0C,$02,$06
 
-tab_9211:   ; read by $8F4F, $AF7C
+sky_colour_tab:   ; read by $8F4F, $AF7C
   9211  .byte $86,$86,$84,$04,$03,$03,$03
 
 tab_9218:   ; read by $7B44
@@ -1537,12 +1542,12 @@ tab_9218:   ; read by $7B44
 
 ; ---- sub_9227   (called from $B562)
 sub_9227:
-  9227  A0 06     LDY #$06
+* 9227  A0 06     LDY #$06
 L_9229:
-  9229  99 4C 00  STA $004C,Y
-  922C  88        DEY
-  922D  10 FA     BPL L_9229
-  922F  60        RTS
+* 9229  99 4C 00  STA $004C,Y
+* 922C  88        DEY
+* 922D  10 FA     BPL L_9229
+* 922F  60        RTS
   9230  .byte $00,$00,$00,$00,$00,$00,$00,$00,$C3,$FF,$BD,$BD,$FF,$FF,$FF,$3C
   9240  .byte $3C,$3C,$18
 
@@ -1554,7 +1559,7 @@ tab_9243:   ; read by $810D
 tab_9273:   ; read by $93B0
   9273  .byte $00,$08,$04,$0C,$02,$0A,$06,$0E,$01,$09,$05,$0D,$03,$0B,$07,$0F
 
-tab_9283:   ; read by $83A7
+gear_by_speed:   ; read by $83A7
   9283  .byte $00,$01,$02,$02,$03,$03,$03,$03,$00,$00,$00,$00,$00,$00,$00,$00
   9293  .byte $00,$00,$00,$00,$00,$00,$00,$00,$C3,$BD,$BD,$FF,$3C,$3C,$00,$00
   92A3  .byte $00,$00,$00,$00,$00,$66,$5A,$5A,$7E,$18
@@ -1688,7 +1693,7 @@ tab_957C:   ; read by $ADD2
   959C  .byte $00,$66,$66,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$24,$24
   95AC  .byte $00
 
-tab_95AD:   ; read by $80B3, $B96A
+city_name_lo:   ; read by $80B3, $B96A
   95AD  .byte $00,$07,$0F,$1A,$21,$28,$30,$3D,$46,$4C,$55,$5F,$67,$72,$7B,$86
   95BD  .byte $8C,$95,$9F,$A6,$AD,$B4,$BF,$C6,$CF,$D4,$D8,$00,$00,$00,$00,$00
   95CD  .byte $00,$00,$24,$24,$00,$00,$00,$00,$00,$00,$00,$24,$00,$00,$00,$00
@@ -1713,15 +1718,15 @@ tab_9626:   ; read by $B541
   9626  .byte $7B,$7F,$83,$87,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
   9636  .byte $00,$00,$18,$7E,$18,$66,$00,$3C,$66,$81,$FF,$24,$00
 
-tab_9643:   ; read by $ADF1
+city_limit_class:   ; read by $ADF1
   9643  .byte $02,$01,$02,$04,$02,$01,$04,$01,$02,$02,$02,$04,$04,$81,$81,$02
   9653  .byte $01,$02,$80,$81,$02,$02,$02,$02,$02,$00,$00,$00,$00,$00,$00,$00
   9663  .byte $00,$00,$00,$00,$00,$00,$00,$18,$7E,$18,$00,$66,$00,$E7,$24,$00
 
-tab_9673:   ; read by $AE09
+limit_sub:   ; read by $AE09
   9673  .byte $00,$05,$0A,$0F,$14,$19,$1E,$20
 
-tab_967B:   ; read by $ADF7
+hour_limit_adj:   ; read by $ADF7
   967B  .byte $02,$01,$00,$FE,$FE,$FF,$FF,$00,$00,$01,$02,$02,$01,$00,$00,$01
   968B  .byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
   969B  .byte $30,$FC,$30,$84,$00,$CC,$00,$00,$00,$00,$00,$00,$00,$30,$78,$30

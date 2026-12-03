@@ -1128,38 +1128,38 @@ L_79D7:
 
 ; ---- sub_79DF   (called from $BC90)
 sub_79DF:
-  79DF  A0 12     LDY #$12
-  79E1  E6 9B     INC $9B
+* 79DF  A0 12     LDY #$12
+* 79E1  E6 9B     INC $9B
 L_79E3:
-  79E3  B1 9B     LDA ($9B),Y
-  79E5  91 9D     STA ($9D),Y
-  79E7  88        DEY
-  79E8  10 F9     BPL L_79E3
-  79EA  A0 12     LDY #$12
-  79EC  A2 00     LDX #$00
+* 79E3  B1 9B     LDA ($9B),Y
+* 79E5  91 9D     STA ($9D),Y
+* 79E7  88        DEY
+* 79E8  10 F9     BPL L_79E3
+* 79EA  A0 12     LDY #$12
+* 79EC  A2 00     LDX #$00
 L_79EE:
-  79EE  B1 9B     LDA ($9B),Y
-  79F0  20 B3 97  JSR asl4
-  79F3  85 A8     STA $A8
-  79F5  C8        INY
-  79F6  B1 9B     LDA ($9B),Y
-  79F8  29 0F     AND #$0F
-  79FA  05 A8     ORA $A8
-  79FC  9D 7A 07  STA tab_077A,X
-  79FF  C8        INY
-  7A00  C8        INY
-  7A01  E8        INX
-  7A02  E0 02     CPX #$02
-  7A04  90 E8     BCC L_79EE
-  7A06  A0 12     LDY #$12
-  7A08  A2 01     LDX #$01
+* 79EE  B1 9B     LDA ($9B),Y
+* 79F0  20 B3 97  JSR asl4
+* 79F3  85 A8     STA $A8
+* 79F5  C8        INY
+* 79F6  B1 9B     LDA ($9B),Y
+* 79F8  29 0F     AND #$0F
+* 79FA  05 A8     ORA $A8
+* 79FC  9D 7A 07  STA tab_077A,X
+* 79FF  C8        INY
+* 7A00  C8        INY
+* 7A01  E8        INX
+* 7A02  E0 02     CPX #$02
+* 7A04  90 E8     BCC L_79EE
+* 7A06  A0 12     LDY #$12
+* 7A08  A2 01     LDX #$01
 L_7A0A:
-  7A0A  BD 7A 07  LDA tab_077A,X
-  7A0D  91 9D     STA ($9D),Y
-  7A0F  88        DEY
-  7A10  CA        DEX
-  7A11  10 F7     BPL L_7A0A
-  7A13  60        RTS
+* 7A0A  BD 7A 07  LDA tab_077A,X
+* 7A0D  91 9D     STA ($9D),Y
+* 7A0F  88        DEY
+* 7A10  CA        DEX
+* 7A11  10 F7     BPL L_7A0A
+* 7A13  60        RTS
 
 ; ---- sub_7A14   (called from $B7DA)
 sub_7A14:
@@ -1194,12 +1194,12 @@ sub_7A3D:
 sub_7A45:
 * 7A45  A2 09     LDX #$09
 L_7A47:
-* 7A47  BD 76 8C  LDA tab_8C76,X             ; SMC live bd6c8c/bd808c; SMC written by $B889
+* 7A47  BD 76 8C  LDA tab_8C76,X             ; SMC live bd6c8c/bd808c/bd8a8c; SMC written by $B889
 * 7A4A  25 A7     AND $A7
-* 7A4C  9D 8E 0C  STA tab_0C8E,X             ; SMC live 9d7b0c; SMC written by $BFC7
-* 7A4F  BD 9E 8C  LDA tab_8C9E,X             ; SMC live bd948c/bda88c; SMC written by $B88F
+* 7A4C  9D 8E 0C  STA tab_0C8E,X             ; SMC live 9d590c/9d7b0c; SMC written by $BFC7
+* 7A4F  BD 9E 8C  LDA tab_8C9E,X             ; SMC live bd948c/bda88c/bdb28c; SMC written by $B88F
 * 7A52  25 A7     AND $A7
-* 7A54  9D 6D 0D  STA tab_0D6D,X             ; SMC live 9d770d; SMC written by $BFDD
+* 7A54  9D 6D 0D  STA tab_0D6D,X             ; SMC live 9d770d/9dfa0d; SMC written by $BFDD
 * 7A57  CA        DEX
 * 7A58  10 ED     BPL L_7A47
 * 7A5A  60        RTS
@@ -1274,7 +1274,7 @@ L_7AD2:
 * 7AD4  99 A7 00  STA $00A7,Y
 * 7AD7  88        DEY
 * 7AD8  10 F8     BPL L_7AD2
-* 7ADA  20 8F 84  JSR sub_848F
+* 7ADA  20 8F 84  JSR avg_mph
 * 7ADD  A5 BD     LDA $BD
 * 7ADF  9D 58 74  STA tab_7458,X
 * 7AE2  A5 BE     LDA $BE
@@ -1312,7 +1312,7 @@ L_7B18:
 
 ; ---- sub_7B19   (called from $B7CD)
 sub_7B19:
-* 7B19  A6 32     LDX $32
+* 7B19  A6 32     LDX road_hazard
 * 7B1B  BD 46 10  LDA tab_1046,X
 * 7B1E  85 FF     STA $FF
 * 7B20  BD 4B 10  LDA tab_104B,X
@@ -1326,13 +1326,13 @@ L_7B27:
 * 7B31  88        DEY
 * 7B32  10 F3     BPL L_7B27
 * 7B34  A0 02     LDY #$02
-* 7B36  A5 42     LDA $42
+* 7B36  A5 42     LDA ground_colour
 * 7B38  F0 0D     BEQ L_7B47
-* 7B3A  A6 30     LDX $30
+* 7B3A  A6 30     LDX terrain
 * 7B3C  E0 0D     CPX #$0D
 * 7B3E  D0 04     BNE L_7B44
-  7B40  C9 06     CMP #$06
-  7B42  F0 03     BEQ L_7B47
+* 7B40  C9 06     CMP #$06
+* 7B42  F0 03     BEQ L_7B47
 L_7B44:
 * 7B44  BC 18 92  LDY tab_9218,X
 L_7B47:
@@ -1373,8 +1373,9 @@ L_7B6F:
 L_7B75:
 * 7B75  60        RTS
 
-; ---- sub_7B76   (called from $814E, $A3EB, $A4EC, $A5F3, $B93F)
-sub_7B76:
+; ---- set_status_line   (called from $814E, $A3EB, $A4EC, $A5F3, $B93F)
+; copies the 32-byte map status line X (tab_92AD/tab_92BB) to $0980: 0 NORMAL ROAD CONDITIONS, 1 SELECT NEXT CITY, 2 SELECT CROSS COUNTRY ROUTE, 3 SELECT STARTING TIME, 4 YOU ARE NOW IN ..TH PLACE, 5 DISQUALIFIED, 6 RACE COMPLETED, 8 SNOW, 9 FOG, 10 ROAD CONDEMNED, 11 RAIN, 12 STEERING TEST, 13 ROAD CONSTRUCTION
+set_status_line:
 * 7B76  BD AD 92  LDA tab_92AD,X
 * 7B79  85 B8     STA $B8
 * 7B7B  BD BB 92  LDA tab_92BB,X
@@ -1404,16 +1405,16 @@ L_7B92:
 
 ; ---- sub_7B9E   (called from $859C)
 sub_7B9E:
-  7B9E  AE 19 75  LDX route
-  7BA1  BD 21 8C  LDA tab_8C21,X
-  7BA4  18        CLC
-  7BA5  65 AE     ADC standings_row
-  7BA7  AA        TAX
-  7BA8  CA        DEX
-  7BA9  A5 BD     LDA $BD
-  7BAB  DD 58 74  CMP tab_7458,X
-  7BAE  90 0B     BCC L_7BBB
-  7BB0  D0 0D     BNE L_7BBF
+* 7B9E  AE 19 75  LDX route
+* 7BA1  BD 21 8C  LDA tab_8C21,X
+* 7BA4  18        CLC
+* 7BA5  65 AE     ADC standings_row
+* 7BA7  AA        TAX
+* 7BA8  CA        DEX
+* 7BA9  A5 BD     LDA $BD
+* 7BAB  DD 58 74  CMP tab_7458,X
+* 7BAE  90 0B     BCC L_7BBB
+* 7BB0  D0 0D     BNE L_7BBF
   7BB2  A5 BE     LDA $BE
   7BB4  DD 80 74  CMP tab_7480,X
   7BB7  90 02     BCC L_7BBB
@@ -1423,8 +1424,8 @@ L_7BBB:
   7BBD  18        CLC
   7BBE  60        RTS
 L_7BBF:
-  7BBF  38        SEC
-  7BC0  60        RTS
+* 7BBF  38        SEC
+* 7BC0  60        RTS
 
 ; ---- sub_7BC1   (called from $A3F1, $A500)
 sub_7BC1:
@@ -1449,7 +1450,7 @@ sub_7BCC:
 * 7BDD  C9 23     CMP #$23
 * 7BDF  18        CLC
 * 7BE0  F0 02     BEQ L_7BE4
-  7BE2  D0 E8     BNE sub_7BCC
+* 7BE2  D0 E8     BNE sub_7BCC
 L_7BE4:
 * 7BE4  60        RTS
   7BE5  .byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00

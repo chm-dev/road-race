@@ -1,0 +1,207 @@
+/*
+ * nes_probe.mjs - shared helpers for the Road Race NES Mesen tests.
+ *
+ *   startMesen()/stopMesen(): launch our own MesenCE-MCP (flags from AGENTS.md,
+ *     port 9100) and stop only that PID.  Set MESEN_ATTACH=1 to use one that is
+ *     already running instead (then restart it yourself between Lua runs:
+ *     persistent Lua scripts survive mesen_load_rom).
+ *   frameProbeLua(sym): persistent Lua probe of the Stage 2 frame structure.
+ *     Hooks (addresses from the .noi): NMI vector, _nmi_exit, _frame_wait,
+ *     _frame_wait_exit, _kxy_hit, _kxy_done, _vsync; write callbacks on $2006
+ *     (row-select writes inside the band) and $4014 (OAM DMA).  Keeps min/max of
+ *     every span over all frames and publishes them into CHR-RAM $1F00-$1FFF
+ *     (sprite tiles $F0-$FF, unused by the ROM) at each end of frame.
+ *   readProbe(): decode that mailbox.
+ */
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
+import { init, callTool, readBytes, sleep } from './mcp_client.mjs';
+
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const ROM = path.join(ROOT, 'roms', 'road_race.nes');
+export const NOI = path.join(ROOT, 'roms', 'road_race.noi');
+
+const MESEN_EXE = path.join(ROOT, 'MesenCE-MCP', 'MesenCE-MCP-Windows.exe');
+const MESEN_ARGS = [
+    '--mcp', '--mcp-port=9100', '--enableStdout', '--doNotSaveSettings',
+    '--preferences.pauseWhenInBackground=false', '--preferences.pauseWhenInMenusAndConfig=false',
+    '--preferences.disableOsd=true', '--video.videoFilter=None', '--nes.region=Ntsc',
+];
+
+let child = null;
+
+export async function startMesen() {
+    if (process.env.MESEN_ATTACH === '1') { await init(); return; }
+    child = spawn(MESEN_EXE, MESEN_ARGS, { stdio: 'ignore', windowsHide: false });
+    const t0 = Date.now();
+    for (;;) {
+        await sleep(500);
+        try { await init(); return; } catch (e) {
+            if (Date.now() - t0 > 20000) { stopMesen(); throw new Error(`Mesen did not answer on :9100 (${e.message})`); }
+        }
+    }
+}
+
+export function stopMesen() {
+    if (child && child.exitCode === null) {
+        try { process.kill(child.pid); } catch { /* already gone */ }
+    }
+    child = null;
+}
+
+export async function loadRom() {
+    await callTool('mesen_load_rom', { filepath: ROM });
+    await sleep(1500);                                   // reset window (LESSONS.md)
+    await callTool('mesen_playback', { action: 'pause' });
+}
+
+export const PROBE_NAMES = [
+    'nmi',        // NMI vector -> _nmi_exit (add 7 for the interrupt, 22 for pla/rti)
+    'nmi_to_a',   // NMI vector -> _frame_wait_exit (NMI + return to main)
+    'win_a',      // _frame_wait_exit -> _kxy_hit (window A, sprite-0 polling included)
+    'band',       // _kxy_hit -> _kxy_done (kernel)
+    'work_b',     // _kxy_done -> _frame_wait (test work in window B)
+    'free_b',     // _frame_wait -> next NMI (window B left idle)
+    'win_b',      // _kxy_done -> next NMI (window B total)
+    'frame',      // NMI -> NMI
+    'hit_sl', 'hit_dot',
+    'w_dot',      // dot of the 102 band-line row-select writes (second $2006), restore excluded
+    'w_count',    // row-select writes per frame (102 + 1 restore)
+    'w_sl_first', 'w_sl_last',
+    'dma',        // $4014 writes per frame
+    'nmi_sl',     // scanline at NMI entry
+    'x_dot',      // dot of the 102 band-line X writes ($2005 first write): fine X applies at once
+    'w_dot_restore', // the restore sequence after line 177 (immediate loads: earlier phase)
+    'x_dot_restore',
+];
+
+export function frameProbeLua(S) {
+    return `
+local function rd(a) return emu.read(a, emu.memType.nesMemory) end
+local A_NMI = rd(0xFFFA) + 256 * rd(0xFFFB)
+local A_NMIX, A_FW, A_FWX = ${S('nmi_exit')}, ${S('frame_wait')}, ${S('frame_wait_exit')}
+local A_HIT, A_DONE, A_VSYNC = ${S('kxy_hit')}, ${S('kxy_done')}, ${S('vsync')}
+local names = {${PROBE_NAMES.map(n => `'${n}'`).join(',')}}
+local st = {}
+for i, n in ipairs(names) do st[n] = {65535, 0} end
+local function upd(n, v) local s = st[n]; if v < s[1] then s[1] = v end; if v > s[2] then s[2] = v end end
+local t = {}
+local inband, tog, tog5, xc = false, 0, 0, 0
+local wc, wf, wl = 0, -1, -1
+local frames, nmis, vsyncs, dma_n = 0, 0, 0, 0
+local function now() local s = emu.getState(); return s["cpu.cycleCount"], s["ppu.scanline"], s["ppu.cycle"] end
+local EX, WR = emu.callbackType.exec, emu.callbackType.write
+emu.addMemoryCallback(function()
+  local c, sl = now()
+  if t.done then upd('win_b', c - t.done) end
+  if t.fw then upd('free_b', c - t.fw) end
+  if t.nmi then upd('frame', c - t.nmi); upd('dma', dma_n) end
+  dma_n = 0; nmis = nmis + 1
+  upd('nmi_sl', sl)
+  t.nmi = c; t.done = nil; t.fw = nil; t.fwx = nil
+end, EX, A_NMI)
+emu.addMemoryCallback(function()
+  local c = now(); if t.nmi then upd('nmi', c - t.nmi) end
+end, EX, A_NMIX)
+emu.addMemoryCallback(function()
+  local c = now(); if t.nmi then upd('nmi_to_a', c - t.nmi) end; t.fwx = c
+end, EX, A_FWX)
+emu.addMemoryCallback(function()
+  local c = now(); if t.done then upd('work_b', c - t.done); t.fw = c end
+end, EX, A_FW)
+emu.addMemoryCallback(function()
+  local c, sl, dot = now()
+  if t.fwx then upd('win_a', c - t.fwx) end
+  upd('hit_sl', sl); upd('hit_dot', dot)
+  t.hit = c; inband = true; wc = 0; wf = -1; wl = -1; tog = 0; tog5 = 0; xc = 0
+end, EX, A_HIT)
+emu.addMemoryCallback(function()
+  local c = now()
+  if t.hit then upd('band', c - t.hit) end
+  t.done = c; t.hit = nil; inband = false
+  upd('w_count', wc)
+  if wf >= 0 then upd('w_sl_first', wf); upd('w_sl_last', wl) end
+  frames = frames + 1
+end, EX, A_DONE)
+emu.addMemoryCallback(function() vsyncs = vsyncs + 1 end, EX, A_VSYNC)
+emu.addMemoryCallback(function() dma_n = dma_n + 1 end, WR, 0x4014)
+emu.addMemoryCallback(function()
+  if not inband then return end
+  tog = 1 - tog
+  if tog == 0 then
+    local c, sl, dot = now()
+    wc = wc + 1
+    if wc <= 102 then upd('w_dot', dot) else upd('w_dot_restore', dot) end
+    if wf < 0 then wf = sl end
+    wl = sl
+  end
+end, WR, 0x2006)
+emu.addMemoryCallback(function()
+  if not inband then return end
+  tog5 = 1 - tog5
+  if tog5 == 0 then
+    local c, sl, dot = now(); xc = xc + 1
+    if xc <= 102 then upd('x_dot', dot) else upd('x_dot_restore', dot) end
+  end
+end, WR, 0x2005)
+local function w16(a, v) if v > 65535 then v = 65535 end; emu.write(a, v & 255, emu.memType.nesChrRam); emu.write(a + 1, (v >> 8) & 255, emu.memType.nesChrRam) end
+emu.addEventCallback(function()
+  local base = 0x1F00
+  for i, n in ipairs(names) do w16(base, st[n][1]); w16(base + 2, st[n][2]); base = base + 4 end
+  w16(0x1FF0, frames); w16(0x1FF2, nmis); w16(0x1FF4, vsyncs)
+end, emu.eventType.endFrame)
+emu.log("probe armed nmi=" .. string.format("%04X", A_NMI))
+`;
+}
+
+export async function armProbe(S) {
+    const log = await callTool('mesen_run_lua_script', { code: frameProbeLua(S), waitMs: 500, persistent: true });
+    if (!/probe armed/.test(log)) throw new Error(`Lua probe did not arm: ${String(log).slice(0, 300)}`);
+}
+
+export async function readProbe() {
+    const raw = await readBytes(0x1F00, 256, 'NesChrRam');
+    const u16 = o => raw[o] | (raw[o + 1] << 8);
+    const res = { frames: u16(0xF0), nmis: u16(0xF2), vsync_calls: u16(0xF4) };
+    PROBE_NAMES.forEach((n, i) => { res[n] = { min: u16(i * 4), max: u16(i * 4 + 2) }; });
+    return res;
+}
+
+/* ---- the Stage 0 test pattern seen through the kernel tables (testpat.c) ---- */
+export const BAND_TOP = 76;
+export const BAND_LINES = 102;
+
+export function kernelTables() {
+    const xs = [], ys = [], lo = [];
+    for (let i = 0; i < BAND_LINES; i++) {
+        const x = Math.floor((48 * i * i) / 10201);
+        const y = BAND_TOP + i - 16 * Math.floor(i / 25);
+        xs.push(x); ys.push(y); lo.push((((y & 0xF8) << 2) | (x >> 3)) & 0xFF);
+    }
+    return { xs, ys, lo };
+}
+
+/* 1 = colour 3 (white), 0 = colour 0, for nametable rows 9-21 of testpat.c */
+export function patternPixel(x, y) {
+    const c = x >> 3, r = y >> 3;
+    if (((c + (r >> 1)) & 3) === 0) return 1;
+    return (x & 7) < 4 ? 1 : 0;
+}
+
+/* Count band pixels (lines 76-177) that differ from the expected picture. */
+export function bandMismatches(img) {
+    const { xs, ys } = kernelTables();
+    let bad = 0;
+    const lines = new Set();
+    for (let i = 0; i < BAND_LINES; i++) {
+        const L = BAND_TOP + i;
+        for (let x = 0; x < 256; x++) {
+            const exp = patternPixel((x + xs[i]) & 0xFF, ys[i]);
+            const [r, g, b] = img.pixel(Math.floor(x * img.width / 256), Math.floor(L * img.height / 240));
+            const got = (r + g + b) / 3 > 128 ? 1 : 0;
+            if (got !== exp) { bad++; lines.add(L); }
+        }
+    }
+    return { bad, lines: [...lines].slice(0, 20) };
+}

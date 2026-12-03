@@ -16,78 +16,80 @@ $ADDF overlaps $ADDE
 $BC33 overlaps $BC32
 
 ## Self-modifying sites, observed live (live bytes seen at phase end)
-$7A47  bd6c8c/bd808c
-$7A4C  9d7b0c
-$7A4F  bd948c/bda88c
-$7A54  9d770d
-$8E2C  a902/a910
+$7A47  bd6c8c/bd808c/bd8a8c
+$7A4C  9d590c/9d7b0c
+$7A4F  bd948c/bda88c/bdb28c
+$7A54  9d770d/9dfa0d
+$8E2C  a902/a908/a910
 $8F0F  a900
 $8F14  a9c2
 $8F23  a965
 $8F28  a998
-$8F80  a94e
-$9007  a945
-$900C  a9ae
+$8F80  a94e/a96a/a9a6
+$9007  a945/a94b
+$900C  a901/a9ae
 $A73E  b92314/b93814/b94a14
+$ADD2  b94897/b97995
 $B46F  bdf492
 $B48F  bdf492
 $B4AF  bdf492
 $B4CF  bdf492
-$BAAD  b90074/b90274/b90474/b90674/b90a74/b91174/b91774/b92574/b92974/b92d74/b93874/b94074/b94574/b94974/b94e74
-$BAC8  b90074/b90574/b90774/b91074/b92074/b92174/b92774/b92974/b92b74/b92e74/b93874/b93c74/b94174/b94474/b94e74
-$BAEF  b90074/b91074/b91874/b93074/b93874/b94874/b94e74
-$BB18  b90074/b93e74/b94074
-$BB21  a902/a906/a928/a935/a937/a93c/a93d/a93e
-$BB4E  a001/a003/a008/a00a/a014/a01a/a01b/a01e/a01f
-$BBAA  a20c/a21b/a21c/a21d/a21e/a221/a222/a225/a22a
-$BBBA  bd0043/bd2a41/bd3d43/bd5643/bd9341/bda141/bdd041/bddd41/bde142
-$BBC0  bd3d43/bd5442/bd6341/bd7441/bd8441/bd9341/bdba41/bdd041/bdfa41
+$BAAD  b90074/b90274/b90474/b90674/b90774/b90a74/b90f74/b91074/b91174/b91774/b91d74/b92174/b92574/b92974/b92d74/b93474/b93874/b93974/b94074/b94574/b94974/b94e74
+$BAC8  b90074/b90274/b90574/b90774/b90e74/b91074/b91974/b91d74/b92074/b92174/b92774/b92974/b92b74/b92e74/b93074/b93174/b93274/b93874/b93b74/b93c74/b94074/b94174/b94274/b94474/b94874/b94d74/b94e74
+$BAEF  b90074/b90e74/b91074/b91874/b91d74/b92874/b93074/b93874/b94874/b94e74
+$BB18  b90074/b91074/b91874/b92074/b92874/b93e74/b94074
+$BB21  a902/a906/a913/a928/a92f/a933/a935/a937/a93c/a93d/a93e
+$BB4E  a001/a003/a008/a009/a00a/a00b/a014/a017/a019/a01a/a01b/a01e/a01f
+$BBAA  a201/a20c/a21b/a21c/a21d/a21e/a21f/a220/a221/a222/a224/a225/a22a
+$BBBA  bd0043/bd2a41/bd3d43/bd4943/bd5643/bd6341/bd6443/bd8441/bd9341/bda141/bdd041/bddd41/bde142
+$BBC0  bd3d43/bd5442/bd6341/bd7441/bd8441/bd9341/bd9742/bda141/bdae41/bdba41/bdd041/bdeb41/bdfa41
 $BDB5  4cb8bd
+$BEE3  a91b
 
 ## Self-modifying sites, static (absolute writes into code: target insn <- writers)
-$7A47  BD 76 8C  LDA tab_8C76,X             ; SMC live bd6c8c/bd808c; SMC written by $B889 <- $B889
-$7A4C  9D 8E 0C  STA tab_0C8E,X             ; SMC live 9d7b0c; SMC written by $BFC7 <- $BFC7
-$7A4F  BD 9E 8C  LDA tab_8C9E,X             ; SMC live bd948c/bda88c; SMC written by $B88F <- $B88F
-$7A54  9D 6D 0D  STA tab_0D6D,X             ; SMC live 9d770d; SMC written by $BFDD <- $BFDD
+$7A47  BD 76 8C  LDA tab_8C76,X             ; SMC live bd6c8c/bd808c/bd8a8c; SMC written by $B889 <- $B889
+$7A4C  9D 8E 0C  STA tab_0C8E,X             ; SMC live 9d590c/9d7b0c; SMC written by $BFC7 <- $BFC7
+$7A4F  BD 9E 8C  LDA tab_8C9E,X             ; SMC live bd948c/bda88c/bdb28c; SMC written by $B88F <- $B88F
+$7A54  9D 6D 0D  STA tab_0D6D,X             ; SMC live 9d770d/9dfa0d; SMC written by $BFDD <- $BFDD
 $81CD  BD EB 8C  LDA tab_8CEB,X             ; SMC written by $81C8 <- $81C8
 $8317  A9 01     LDA #$01                   ; SMC written by $7A85 <- $7A85
 $831C  A9 F0     LDA #$F0                   ; SMC written by $7A8B <- $7A8B
 $832B  A9 00     LDA #$00                   ; SMC written by $82FD,$8308 <- $82FD, $8308
 $8330  A9 20     LDA #$20                   ; SMC written by $830D <- $830D
 $8E25  E0 08     CPX #$08                   ; SMC written by $8D55 <- $8D55
-$8E2C  A9 00     LDA #$00                   ; SMC live a902/a910; SMC written by $8D92,$8DFC <- $8D92, $8DFC
+$8E2C  A9 00     LDA #$00                   ; SMC live a902/a908/a910; SMC written by $8D92,$8DFC <- $8D92, $8DFC
 $8F0F  A9 40     LDA #$40                   ; SMC live a900; SMC written by $A8F8 <- $A8F8
 $8F14  A9 00     LDA #$00                   ; SMC live a9c2; SMC written by $805A,$A98B <- $805A, $A98B
 $8F23  A9 6C     LDA #$6C                   ; SMC live a965; SMC written by $BB4B <- $BB4B
 $8F28  A9 91     LDA #$91                   ; SMC live a998; SMC written by $BBA7 <- $BBA7
-$8F80  A9 56     LDA #$56                   ; SMC live a94e; SMC written by $808A <- $808A
-$9007  A9 4A     LDA #$4A                   ; SMC live a945; SMC written by $BFD1 <- $BFD1
-$900C  A9 B4     LDA #$B4                   ; SMC live a9ae; SMC written by $BFE7 <- $BFE7
+$8F80  A9 56     LDA #$56                   ; SMC live a94e/a96a/a9a6; SMC written by $808A <- $808A
+$9007  A9 4A     LDA #$4A                   ; SMC live a945/a94b; SMC written by $BFD1 <- $BFD1
+$900C  A9 B4     LDA #$B4                   ; SMC live a901/a9ae; SMC written by $BFE7 <- $BFE7
 $A492  A9 10     LDA #$10                   ; SMC written by $A47E <- $A47E
 $A73E  B9 4C 14  LDA tab_144C,Y             ; SMC live b92314/b93814/b94a14; SMC written by $A73A <- $A73A
-$ADD2  B9 7C 95  LDA tab_957C,Y             ; SMC written by $ADB7,$ADBB,$BA22,$BA28 <- $ADB7, $ADBB, $BA22, $BA28
+$ADD2  B9 7C 95  LDA tab_957C,Y             ; SMC live b94897/b97995; SMC written by $ADB7,$ADBB,$BA22,$BA28 <- $ADB7, $ADBB, $BA22, $BA28
 $B46F  BD EA 94  LDA tab_94EA,X             ; SMC live bdf492; SMC written by $B43D,$B449 <- $B43D, $B449
 $B48F  BD EA 94  LDA tab_94EA,X             ; SMC live bdf492; SMC written by $B440,$B44C <- $B440, $B44C
 $B4AF  BD EA 94  LDA tab_94EA,X             ; SMC live bdf492; SMC written by $B443,$B44F <- $B443, $B44F
 $B4CF  BD EA 94  LDA tab_94EA,X             ; SMC live bdf492; SMC written by $B446,$B452 <- $B446, $B452
-$BAAD  B9 20 74  LDA tab_7420,Y             ; SMC live b90074/b90274/b90474/b90674/b90a74/b91174/b91774/b92574/b92974/b92d74/b93874/b94074/b94574/b94974/b94e74; SMC written by $BAA8 <- $BAA8
-$BAC8  B9 43 74  LDA tab_7443,Y             ; SMC live b90074/b90574/b90774/b91074/b92074/b92174/b92774/b92974/b92b74/b92e74/b93874/b93c74/b94174/b94474/b94e74; SMC written by $BAC3 <- $BAC3
-$BAEF  B9 08 74  LDA tab_7408,Y             ; SMC live b90074/b91074/b91874/b93074/b93874/b94874/b94e74; SMC written by $BAEA <- $BAEA
-$BB18  B9 38 74  LDA tab_7438,Y             ; SMC live b90074/b93e74/b94074; SMC written by $BB13 <- $BB13
-$BB21  A9 00     LDA #$00                   ; SMC live a902/a906/a928/a935/a937/a93c/a93d/a93e; SMC written by $805D,$A906 <- $805D, $A906
-$BB4E  A0 00     LDY #$00                   ; SMC live a001/a003/a008/a00a/a014/a01a/a01b/a01e/a01f; SMC written by $BB31,$BB37 <- $BB31, $BB37
-$BBAA  A2 1A     LDX #$1A                   ; SMC live a20c/a21b/a21c/a21d/a21e/a221/a222/a225/a22a; SMC written by $BB7B,$BB89,$BB90,$BB9C <- $BB7B, $BB89, $BB90, $BB9C
-$BBBA  BD D0 42  LDA tab_42D0,X             ; SMC live bd0043/bd2a41/bd3d43/bd5643/bd9341/bda141/bdd041/bddd41/bde142; SMC written by $BB53,$BB59 <- $BB53, $BB59
-$BBC0  BD 51 41  LDA tab_4151,X             ; SMC live bd3d43/bd5442/bd6341/bd7441/bd8441/bd9341/bdba41/bdd041/bdfa41; SMC written by $BBAF,$BBB5 <- $BBAF, $BBB5
+$BAAD  B9 20 74  LDA tab_7420,Y             ; SMC live b90074/b90274/b90474/b90674/b90774/b90a74/b90f74/b91074/b91174/b91774/b91d74/b92174/b92574/b92974/b92d74/b93474/b93874/b93974/b94074/b94574/b94974/b94e74; SMC written by $BAA8 <- $BAA8
+$BAC8  B9 43 74  LDA tab_7443,Y             ; SMC live b90074/b90274/b90574/b90774/b90e74/b91074/b91974/b91d74/b92074/b92174/b92774/b92974/b92b74/b92e74/b93074/b93174/b93274/b93874/b93b74/b93c74/b94074/b94174/b94274/b94474/b94874/b94d74/b94e74; SMC written by $BAC3 <- $BAC3
+$BAEF  B9 08 74  LDA tab_7408,Y             ; SMC live b90074/b90e74/b91074/b91874/b91d74/b92874/b93074/b93874/b94874/b94e74; SMC written by $BAEA <- $BAEA
+$BB18  B9 38 74  LDA tab_7438,Y             ; SMC live b90074/b91074/b91874/b92074/b92874/b93e74/b94074; SMC written by $BB13 <- $BB13
+$BB21  A9 00     LDA #$00                   ; SMC live a902/a906/a913/a928/a92f/a933/a935/a937/a93c/a93d/a93e; SMC written by $805D,$A906 <- $805D, $A906
+$BB4E  A0 00     LDY #$00                   ; SMC live a001/a003/a008/a009/a00a/a00b/a014/a017/a019/a01a/a01b/a01e/a01f; SMC written by $BB31,$BB37 <- $BB31, $BB37
+$BBAA  A2 1A     LDX #$1A                   ; SMC live a201/a20c/a21b/a21c/a21d/a21e/a21f/a220/a221/a222/a224/a225/a22a; SMC written by $BB7B,$BB89,$BB90,$BB9C <- $BB7B, $BB89, $BB90, $BB9C
+$BBBA  BD D0 42  LDA tab_42D0,X             ; SMC live bd0043/bd2a41/bd3d43/bd4943/bd5643/bd6341/bd6443/bd8441/bd9341/bda141/bdd041/bddd41/bde142; SMC written by $BB53,$BB59 <- $BB53, $BB59
+$BBC0  BD 51 41  LDA tab_4151,X             ; SMC live bd3d43/bd5442/bd6341/bd7441/bd8441/bd9341/bd9742/bda141/bdae41/bdba41/bdd041/bdeb41/bdfa41; SMC written by $BBAF,$BBB5 <- $BBAF, $BBB5
 $BC98  4C 9B BC  JMP L_BC9B                 ; SMC written by $A499,$BCCD <- $A499, $BCCD
 $BCD4  A9 10     LDA #$10                   ; SMC written by $BCAC <- $BCAC
 $BDB5  4C C2 BD  JMP L_BDC2                 ; SMC live 4cb8bd; SMC written by $8055,$A365,$AD6F; SMC target: operand low byte patched to $B8 by $A365 (then $BDB8.. is code) <- $8055, $A365, $AD6F
-$BEE3  A9 0C     LDA #$0C                   ; SMC written by $A4BA,$BCF2 <- $A4BA, $BCF2
+$BEE3  A9 0C     LDA #$0C                   ; SMC live a91b; SMC written by $A4BA,$BCF2 <- $A4BA, $BCF2
 
 ## Indexed stores whose base lies in code (check by hand)
 none
 
-## SMC total: 38 instructions (live 27, static 38, both 27)
+## SMC total: 38 instructions (live 29, static 38, both 29)
 
 ## Hardware / OS-vector accesses (register: instruction addresses; * = executed)
 VDSLST           *STA@A102
@@ -117,7 +119,7 @@ SIZEP2/M2PL      *STA@8E82 *STA@8EDF *STA@8F8D
 SIZEP3/M3PL      *STA@8E85 *ORA@8ED2 *STA@8EDC *STA@8F90 *STX@9026
 SIZEM/P0PL       *STA@8D67 *STA@8EEC
 GRAFP0/P1PL      *LDA@8EC4
-GRAFP3/TRIG0     *LDA@7B58 *LDA@A291 *LDA@A7E7 *LDA@A801 LDA@A888 *LDA@A8D8 *LDA@B50A *LDA@B9A9
+GRAFP3/TRIG0     *LDA@7B58 *LDA@A291 *LDA@A7E7 *LDA@A801 *LDA@A888 *LDA@A8D8 *LDA@B50A *LDA@B9A9
 COLPM0           *STX@8E1A *STY@8EC1 *STA@8EF1 *STA@8FAB *STA@BE4C
 COLPM1           *STX@8DCF *STA@8EF6 *STA@8FA6 *STA@BE4F
 COLPM2/PAL       *STA@8E73 *STA@8EFE *STA@8F73
@@ -131,18 +133,18 @@ PRIOR            *STA@8DD7 *STA@8EAD *STA@8F35 *STA@BE02
 GRACTL           *STA@8D3C *STA@A01D *STA@BD55 *STA@BF99 STA@BFB0
 HITCLR           *STA@8DCA *STA@8ED7
 CONSOL           *STA@A298 *LDA@A29B *STA@A3A3 *LDA@A3A6
-AUDF1/POT0       *STA@A032 STA@A647 *STA@A754 *STA@A77C *STA@A792 STA@A7EE *STA@A8AE *STA@B7E4
-AUDC1            *STA@7A5D STA@A652 *STA@A75E *STA@A8BF *STA@B7F5
-AUDF2            STA@A63A *STA@A727
-AUDC2            *STA@7A60 STA@A659 *STA@A722
-AUDF3            STA@A634
-AUDC3            *STA@7A63 STA@A660
-AUDF4            STA@A62E *STA@BDE3 *STA@BDEC
-AUDC4            *STA@7A66 STA@A663 *STA@BDDE *STX@BDF5
-STIMER/KBCODE    LDA@7A73 *LDA@7BD3 LDA@BC4D
+AUDF1/POT0       *STA@A032 *STA@A647 *STA@A754 *STA@A77C *STA@A792 STA@A7EE *STA@A8AE *STA@B7E4
+AUDC1            *STA@7A5D *STA@A652 *STA@A75E *STA@A8BF *STA@B7F5
+AUDF2            *STA@A63A *STA@A727
+AUDC2            *STA@7A60 *STA@A659 *STA@A722
+AUDF3            *STA@A634
+AUDC3            *STA@7A63 *STA@A660
+AUDF4            *STA@A62E *STA@BDE3 *STA@BDEC
+AUDC4            *STA@7A66 *STA@A663 *STA@BDDE *STX@BDF5
+STIMER/KBCODE    LDA@7A73 *LDA@7BD3 *LDA@BC4D
 SKREST/RANDOM    *LDA@83EF *LDA@AD83 *LDA@B2D5 *LDA@B2F7
 IRQEN/IRQST      *STA@A01A
-SKCTL/SKSTAT     *LDA@7A3D LDA@7A6C *LDA@7BCC *STX@A042 *LDA@A2B0 LDA@BC38 LDA@BCE9
+SKCTL/SKSTAT     *LDA@7A3D LDA@7A6C *LDA@7BCC *STX@A042 *LDA@A2B0 *LDA@BC38 *LDA@BCE9
 PORTA            *STA@A035 *LDA@A280 *LDX@A2A4 *LDA@A7DE *LDA@AADC *LDA@B192 *LDA@B511 *LDA@B8A4
 PACTL            *STX@A026 *STX@A03D
 PBCTL            *STX@A029
@@ -160,47 +162,47 @@ NMIRES/NMIST     *STA@A248
 XITVBV           *JMP@8F2D *JMP@BDFD *JMP@BFC4
 
 ## Subroutines: name, callers, executed in phases
-sub_79DF                 <-   1 callers   [never executed]
-sub_7A14                 <-   1 callers   [consol/option, consol/option_start, drive/attract, drive/map]
-sub_7A3D                 <-   3 callers   [consol/standings_keys]
-sub_7A45                 <-   3 callers   [consol/option, consol/option_start, drive/attract, drive/map, drive/drive_start]
-sub_7A5B                 <-   4 callers   [consol/standings, consol/option, consol/option_start, drive/attract]
+sub_79DF                 <-   1 callers   [finish/name_entry]
+sub_7A14                 <-   1 callers   [consol/option, consol/option_start, drive/attract, drive/map, timeout/timer_out, finish/race_end, leg_snow/map_status, leg_fog/map_status, leg_condemned/map_status, leg_rain/map_status, leg_steering/map_status, leg_construction/map_status, tour/tour_map, tour/tour_arrival]
+sub_7A3D                 <-   3 callers   [consol/standings_keys, timeout/timer_out, finish/save_no]
+sub_7A45                 <-   3 callers   [consol/option, consol/option_start, drive/attract, drive/map, drive/drive_start, timeout/timer_out, finish/arrival, finish/race_end, leg_snow/map_status, leg_snow/drive, leg_fog/map_status, leg_fog/drive, leg_condemned/map_status, leg_condemned/drive, leg_rain/map_status, leg_rain/drive, leg_steering/map_status, leg_steering/drive, leg_construction/map_status, leg_construction/drive, tour/tour_map, tour/tour_arrival]
+sub_7A5B                 <-   4 callers   [consol/standings, consol/option, consol/option_start, drive/attract, timeout/timer_out, finish/arrival, tour/tour_map, tour/tour_arrival]
 sub_7A6A                 <-   2 callers   [never executed]
-sub_7A8F                 <-   2 callers   [consol/standings, consol/standings_keys, drive/boot, drive/attract, drive/drive, drive/steer, drive/brake, drive/throttle_g3, drive/idle, blown/rev, blown/blown, police/to_radar, police/radar, police/police_stop, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, pump/leave_pump]
-sub_7AC2                 <-   2 callers   [consol/standings, consol/standings_keys, drive/boot]
-sub_7AF8                 <-   4 callers   [consol/standings, consol/standings_keys, consol/option, drive/boot, drive/attract, drive/drive_start, drive/drive, drive/steer, drive/brake, drive/throttle_g3, drive/idle, blown/rev, blown/blown, police/to_radar, police/radar, police/police_stop, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, pump/leave_pump]
-sub_7B19                 <-   1 callers   [consol/standings, consol/standings_keys, consol/option, drive/boot, drive/attract, drive/drive_start, drive/drive, drive/steer, drive/brake, drive/throttle_g3, drive/idle, blown/rev, blown/blown, police/to_radar, police/radar, police/police_stop, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, pump/leave_pump]
-sub_7B4F                 <-   2 callers   [consol/standings, consol/standings_keys, consol/option, drive/boot, drive/attract, drive/drive_start, drive/drive, drive/steer, drive/brake, drive/throttle_g3, drive/idle, blown/rev, blown/blown, police/to_radar, police/radar, police/police_stop, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, pump/leave_pump]
-sub_7B50                 <-   1 callers   [blown/blown, pump/out_of_gas, pump/push, pump/push_to_pump]
-sub_7B76                 <-   5 callers   [consol/option, consol/option_start, drive/attract]
-sub_7B8B                 <-   3 callers   [consol/standings_keys, drive/boot]
-sub_7B9E                 <-   1 callers   [never executed]
-sub_7BC1                 <-   2 callers   [consol/option, consol/option_start, drive/attract]
-sub_7BCC                 <-   3 callers   [consol/standings, consol/standings_keys]
-sub_8000                 <-   3 callers   [consol/option, consol/option_start, drive/attract]
-sub_80FC                 <-   2 callers   [consol/standings_keys, drive/boot, drive/map]
-sub_8145                 <-   2 callers   [consol/option]
-sub_8155                 <-   4 callers   [consol/option, consol/option_start, drive/attract]
-sub_81A3                 <-   3 callers   [consol/standings_keys, drive/boot]
-sub_81B3                 <-   1 callers   [never executed]
-sub_81BD                 <-   2 callers   [consol/standings, consol/standings_keys]
+sub_7A8F                 <-   2 callers   [consol/standings, consol/standings_keys, drive/boot, drive/attract, drive/drive, drive/steer, drive/brake, drive/throttle_g3, drive/idle, blown/rev, blown/blown, police/to_radar, police/radar, police/police_stop, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, pump/leave_pump, timeout/timer_out, finish/arrival, finish/race_again, night/dusk, night/tod_skip, night/night, night/dawn, leg_snow/drive, leg_snow/night, leg_fog/drive, leg_condemned/drive, leg_rain/drive, leg_steering/drive, leg_construction/drive, tour/tour_map, tour/tour_arrival]
+sub_7AC2                 <-   2 callers   [consol/standings, consol/standings_keys, drive/boot, timeout/timer_out, finish/race_end, finish/race_again]
+sub_7AF8                 <-   4 callers   [consol/standings, consol/standings_keys, consol/option, drive/boot, drive/attract, drive/drive_start, drive/drive, drive/steer, drive/brake, drive/throttle_g3, drive/idle, blown/rev, blown/blown, police/to_radar, police/radar, police/police_stop, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, pump/leave_pump, timeout/timer_out, finish/arrival, finish/race_again, night/dusk, night/tod_skip, night/night, night/dawn, leg_snow/drive, leg_snow/night, leg_fog/drive, leg_condemned/drive, leg_rain/drive, leg_steering/drive, leg_construction/drive, tour/tour_map, tour/tour_arrival]
+sub_7B19                 <-   1 callers   [consol/standings, consol/standings_keys, consol/option, drive/boot, drive/attract, drive/drive_start, drive/drive, drive/steer, drive/brake, drive/throttle_g3, drive/idle, blown/rev, blown/blown, police/to_radar, police/radar, police/police_stop, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, pump/leave_pump, timeout/timer_out, finish/arrival, finish/race_again, night/dusk, night/tod_skip, night/night, night/dawn, leg_snow/drive, leg_snow/night, leg_fog/drive, leg_condemned/drive, leg_rain/drive, leg_steering/drive, leg_construction/drive, tour/tour_map, tour/tour_arrival]
+sub_7B4F                 <-   2 callers   [consol/standings, consol/standings_keys, consol/option, drive/boot, drive/attract, drive/drive_start, drive/drive, drive/steer, drive/brake, drive/throttle_g3, drive/idle, blown/rev, blown/blown, police/to_radar, police/radar, police/police_stop, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, pump/leave_pump, timeout/timer_out, finish/arrival, finish/race_again, night/dusk, night/tod_skip, night/night, night/dawn, leg_snow/drive, leg_snow/night, leg_fog/drive, leg_condemned/drive, leg_rain/drive, leg_steering/drive, leg_construction/drive, tour/tour_map, tour/tour_arrival]
+sub_7B50                 <-   1 callers   [blown/blown, pump/out_of_gas, pump/push, pump/push_to_pump, leg_condemned/drive, leg_rain/drive, leg_steering/drive, leg_construction/drive]
+set_status_line          <-   5 callers   [consol/option, consol/option_start, drive/attract, timeout/timer_out, finish/race_end, tour/tour_map, tour/tour_arrival]
+sub_7B8B                 <-   3 callers   [consol/standings_keys, drive/boot, finish/race_again]
+sub_7B9E                 <-   1 callers   [finish/race_end]
+sub_7BC1                 <-   2 callers   [consol/option, consol/option_start, drive/attract, tour/tour_map]
+sub_7BCC                 <-   3 callers   [consol/standings, consol/standings_keys, finish/name_entry, finish/save_no]
+sub_8000                 <-   3 callers   [consol/option, consol/option_start, drive/attract, timeout/timer_out, finish/arrival, tour/tour_map, tour/tour_arrival]
+sub_80FC                 <-   2 callers   [consol/standings_keys, drive/boot, drive/map, finish/race_again, leg_snow/map_status, leg_fog/map_status, leg_condemned/map_status, leg_rain/map_status, leg_steering/map_status, leg_construction/map_status, tour/tour_map]
+game_over_status         <-   2 callers   [consol/option, finish/race_end]
+map_mark_leg             <-   4 callers   [consol/option, consol/option_start, drive/attract, finish/arrival, tour/tour_map, tour/tour_arrival]
+sub_81A3                 <-   3 callers   [consol/standings_keys, drive/boot, finish/race_again]
+sub_81B3                 <-   1 callers   [timeout/timer_out, finish/race_end]
+sub_81BD                 <-   2 callers   [consol/standings, consol/standings_keys, timeout/timer_out, finish/race_end]
 sub_82FB                 <-   2 callers   [never executed]
-sub_83A0                 <-   4 callers   [consol/standings_keys, drive/boot, drive/attract, drive/steer, drive/brake, drive/throttle_g3, blown/blown, police/police_stop, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel]
-sub_83AD                 <-   1 callers   [consol/option_start, drive/attract]
-sub_83B7                 <-   2 callers   [consol/standings_keys, drive/boot, drive/drive_start]
-sub_83D7                 <-   3 callers   [consol/standings_keys, drive/boot]
+auto_gear                <-   4 callers   [consol/standings_keys, drive/boot, drive/attract, drive/steer, drive/brake, drive/throttle_g3, blown/blown, police/police_stop, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, finish/race_again, night/dawn, leg_snow/drive, leg_snow/night, leg_fog/drive, leg_condemned/drive, leg_rain/drive, leg_steering/drive, leg_construction/drive]
+sub_83AD                 <-   1 callers   [consol/option_start, drive/attract, finish/race_end, tour/tour_map, tour/tour_arrival]
+sub_83B7                 <-   2 callers   [consol/standings_keys, drive/boot, drive/drive_start, finish/race_again, leg_snow/drive, leg_fog/drive, leg_condemned/drive, leg_rain/drive, leg_steering/drive, leg_construction/drive, tour/tour_map]
+sub_83D7                 <-   3 callers   [consol/standings_keys, drive/boot, finish/race_again]
 sub_83E4                 <-   2 callers   [never executed]
-sub_83EF                 <-   2 callers   [consol/standings_keys, drive/boot, drive/attract, drive/drive_start, drive/drive, drive/steer, drive/brake, drive/throttle_g3, drive/idle, blown/rev, blown/blown, police/to_radar, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, pump/leave_pump]
-sub_83F9                 <-   1 callers   [consol/option, consol/option_start, drive/attract]
-sub_8435                 <-   3 callers   [drive/steer, blown/blown, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel]
-sub_844D                 <-   1 callers   [drive/drive_start, drive/drive, drive/steer, drive/brake, drive/throttle_g3, drive/idle, blown/rev, blown/blown, police/to_radar, police/radar, police/police_stop, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, pump/leave_pump]
-sub_8463                 <-   2 callers   [consol/standings, consol/standings_keys, consol/option, drive/boot, drive/attract, drive/drive_start, drive/drive, drive/steer, drive/brake, drive/throttle_g3, drive/idle, blown/rev, blown/blown, police/to_radar, police/radar, police/police_stop, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, pump/leave_pump]
-sub_846D                 <-   4 callers   [consol/standings, consol/standings_keys]
-sub_848F                 <-   3 callers   [consol/standings, consol/standings_keys, drive/boot]
-sub_8496                 <-   2 callers   [consol/standings, consol/standings_keys, drive/boot]
-sub_84CE                 <-   1 callers   [never executed]
-sub_9227                 <-   1 callers   [never executed]
-sub_93AD                 <-   3 callers   [consol/standings_keys, drive/boot, drive/attract, drive/drive_start, drive/drive, drive/steer, drive/brake, drive/throttle_g3, drive/idle, blown/rev, blown/blown, police/to_radar, police/radar, police/police_stop, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, pump/leave_pump]
-lsr5                     <-   1 callers   [consol/option_start, drive/attract]
-lsr4                     <-  10 callers   [all phases]
-asl4                     <-   3 callers   [all phases]
+sub_83EF                 <-   2 callers   [consol/standings_keys, drive/boot, drive/attract, drive/drive_start, drive/drive, drive/steer, drive/brake, drive/throttle_g3, drive/idle, blown/rev, blown/blown, police/to_radar, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, pump/leave_pump, timeout/timer_out, finish/race_again, night/dusk, night/tod_skip, night/night, leg_snow/drive, leg_snow/night, leg_fog/drive, leg_condemned/drive, leg_rain/drive, leg_steering/drive, leg_construction/drive, tour/tour_map]
+sub_83F9                 <-   1 callers   [consol/option, consol/option_start, drive/attract, timeout/timer_out, finish/arrival, tour/tour_map, tour/tour_arrival]
+offroad_gate             <-   3 callers   [drive/steer, blown/blown, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, leg_snow/drive, leg_snow/night, leg_fog/drive, leg_condemned/drive, leg_rain/drive, leg_steering/drive, leg_construction/drive]
+sub_844D                 <-   1 callers   [drive/drive_start, drive/drive, drive/steer, drive/brake, drive/throttle_g3, drive/idle, blown/rev, blown/blown, police/to_radar, police/radar, police/police_stop, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, pump/leave_pump, timeout/timer_out, night/dusk, night/tod_skip, night/night, night/dawn, leg_snow/drive, leg_snow/night, leg_fog/drive, leg_condemned/drive, leg_rain/drive, leg_steering/drive, leg_construction/drive, tour/tour_map]
+sub_8463                 <-   2 callers   [consol/standings, consol/standings_keys, consol/option, drive/boot, drive/attract, drive/drive_start, drive/drive, drive/steer, drive/brake, drive/throttle_g3, drive/idle, blown/rev, blown/blown, police/to_radar, police/radar, police/police_stop, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, pump/leave_pump, timeout/timer_out, finish/arrival, finish/race_again, night/dusk, night/tod_skip, night/night, night/dawn, leg_snow/drive, leg_snow/night, leg_fog/drive, leg_condemned/drive, leg_rain/drive, leg_steering/drive, leg_construction/drive, tour/tour_map, tour/tour_arrival]
+sub_846D                 <-   4 callers   [consol/standings, consol/standings_keys, timeout/timer_out, finish/race_end]
+avg_mph                  <-   3 callers   [consol/standings, consol/standings_keys, drive/boot, timeout/timer_out, finish/arrival, finish/race_end, finish/race_again, tour/tour_arrival]
+sub_8496                 <-   2 callers   [consol/standings, consol/standings_keys, drive/boot, timeout/timer_out, finish/arrival, finish/race_end, finish/race_again, tour/tour_arrival]
+sub_84CE                 <-   1 callers   [finish/arrival, tour/tour_arrival]
+sub_9227                 <-   1 callers   [leg_condemned/drive, leg_rain/drive, leg_steering/drive, leg_construction/drive]
+sub_93AD                 <-   3 callers   [consol/standings_keys, drive/boot, drive/attract, drive/drive_start, drive/drive, drive/steer, drive/brake, drive/throttle_g3, drive/idle, blown/rev, blown/blown, police/to_radar, police/radar, police/police_stop, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, pump/leave_pump, timeout/timer_out, finish/arrival, finish/race_again, night/dusk, night/tod_skip, night/night, night/dawn, leg_snow/drive, leg_snow/night, leg_fog/drive, leg_condemned/drive, leg_rain/drive, leg_steering/drive, leg_construction/drive, tour/tour_map, tour/tour_arrival]
+lsr5                     <-   1 callers   [consol/option_start, drive/attract, finish/race_end, tour/tour_map, tour/tour_arrival]
+lsr4                     <-  10 callers   [consol/standings, consol/standings_keys, consol/option, consol/option_start, drive/boot, drive/attract, drive/map, drive/drive_start, drive/drive, drive/steer, drive/brake, drive/throttle_g3, drive/idle, blown/rev, blown/blown, police/to_radar, police/radar, police/police_stop, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, pump/leave_pump, timeout/timer_out, finish/arrival, finish/race_end, finish/race_again, night/dusk, night/tod_skip, night/night, night/dawn, leg_snow/map_status, leg_snow/drive, leg_snow/night, leg_fog/map_status, leg_fog/drive, leg_condemned/map_status, leg_condemned/drive, leg_rain/map_status, leg_rain/drive, leg_steering/map_status, leg_steering/drive, leg_construction/map_status, leg_construction/drive, tour/tour_map, tour/tour_arrival]
+asl4                     <-   3 callers   [consol/standings, consol/standings_keys, consol/option, consol/option_start, drive/boot, drive/attract, drive/map, drive/drive_start, drive/drive, drive/steer, drive/brake, drive/throttle_g3, drive/idle, blown/rev, blown/blown, police/to_radar, police/radar, police/police_stop, pump/out_of_gas, pump/push, pump/push_to_pump, pump/refuel, pump/leave_pump, timeout/timer_out, finish/arrival, finish/race_end, finish/name_entry, finish/race_again, night/dusk, night/tod_skip, night/night, night/dawn, leg_snow/map_status, leg_snow/drive, leg_snow/night, leg_fog/map_status, leg_fog/drive, leg_condemned/map_status, leg_condemned/drive, leg_rain/map_status, leg_rain/drive, leg_steering/map_status, leg_steering/drive, leg_construction/map_status, leg_construction/drive, tour/tour_map, tour/tour_arrival]

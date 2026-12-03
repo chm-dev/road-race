@@ -80,6 +80,56 @@ RUNS = {
         "phase:refuel", "wait:600", "shot:cov_refuelled",
         "phase:leave_pump", "fire:5,joyfire:centre:120",
     ]),
+    # Game over BY POKE: dashboard timer $38:$37 = 0:03 at cruise -> timer_out ($5C=0, SORRY tune), map with
+    # DISQUALIFIED: TIME HAS RUN OUT, then the final standings (YOUR TIME - DISQUALIFIED, frame ~1913).
+    "timeout": ",".join([
+        "wait:400,start:5,wait:420,fire:5,wait:240", SHIFTS, "joyfire:centre:200",
+        "poke:38:0,poke:37:3",
+        "phase:timer_out", "joyfire:centre:200", "wait:300", "shot:cov_timer_out",
+        "phase:disqualified", "wait:400", "shot:cov_disqualified",
+    ]),
+    # Race end BY POKE: destination $3D = $0B (New York, route 1 goal $36) and distance $3A:$39 = 0:03 at cruise ->
+    # arrival (WELCOME tune), leg_end, map RACE COMPLETED, standings rank 1, name entry (17 letters + 4 date digits),
+    # SAVE TO DISK? answered N (never Y: that is an SIO disk write), PRESS ANY KEY -> warm_start -> attract.
+    "finish": ",".join([
+        "wait:400,start:5,wait:420,fire:5,wait:240", SHIFTS, "joyfire:centre:200",
+        "poke:3D:B,poke:3A:0,poke:39:3",
+        "phase:arrival", "joyfire:centre:200", "wait:120",
+        "phase:race_end", "wait:280", "shot:cov_race_end",
+        "phase:name_entry",
+        ",".join(f"rawkey:{k}:5,wait:25" for k in "ABCDEFGHIJKLMNOPQ"),
+        "rawkey:Backspace:5,wait:25,rawkey:R:5,wait:25",
+        ",".join(f"rawkey:{k}:5,wait:25" for k in "1231"), "wait:120", "shot:cov_save_prompt",
+        "phase:save_no", "rawkey:N:5,wait:120", "shot:cov_press_key",
+        "phase:race_again", "rawkey:Space:5,wait:200", "shot:cov_race_again",
+    ]),
+    # Day/night BY POKE (spec 5c): tod $75 / sub-counter $74 poked at cruise on the default LA -> Albuquerque leg.
+    "night": ",".join([
+        "wait:400,start:5,wait:420,fire:5,wait:240", SHIFTS, "joyfire:centre:100",
+        "poke:75:29,poke:74:2", "phase:dusk", "joyfire:centre:120", "shot:cov_dusk",
+        "poke:75:24,poke:74:2", "phase:tod_skip", "joyfire:centre:60",
+        "phase:night", "joyfire:centre:600", "shot:cov_night",
+        "poke:75:9,poke:74:2", "phase:dawn", "joyfire:centre:300", "shot:cov_dawn",
+    ]),
+    # Per-leg road conditions BY POKE (spec 5c): on the map, city_from $3C and its leg-row pointer $B3 are poked,
+    # the stick picks the leg, fire starts it. Snow also runs at night (tod poke) for the snow-at-night colours.
+    **{f"leg_{n}": ",".join([
+        "wait:400,start:5,wait:420", f"poke:3C:{c},poke:B3:{b}", f"joy:{d}:10,wait:60",
+        "phase:map_status", "wait:60", f"shot:cov_leg_{n}_map",
+        "fire:5", "phase:drive", "wait:240", SHIFTS, "joyfire:centre:900", f"shot:cov_leg_{n}",
+        *(["poke:75:14,poke:74:2", "phase:night", "joyfire:centre:300", f"shot:cov_leg_{n}_night"] if n == "snow" else []),
+    ]) for n, c, b, d in (("snow", "1", "8", "downright"), ("fog", "9", "48", "downright"),
+                          ("condemned", "11", "88", "down"), ("rain", "14", "A0", "down"),
+                          ("steering", "F", "78", "down"), ("construction", "12", "90", "down"))},
+    # U.S. Tour (route 4) chosen on the standings screen (N = no disk field, N x3 = next route, Y), START, one leg,
+    # arrival BY POKE -> the race_end_check count path ($35 = 0: $36 >= #$33). Check $7519=4, $35=0 in zp_end/shots.
+    "tour": ",".join([
+        "wait:400", "select:5,wait:120",
+        "rawkey:N:5,wait:120,rawkey:N:5,wait:90,rawkey:N:5,wait:90,rawkey:N:5,wait:90,rawkey:Y:5,wait:120",
+        "phase:tour_map", "start:5,wait:420", "shot:cov_tour_map",
+        "fire:5,wait:240", SHIFTS, "joyfire:centre:200", "poke:3A:0,poke:39:3",
+        "phase:tour_arrival", "joyfire:centre:200,wait:400", "shot:cov_tour_next_map",
+    ]),
     "consol": ",".join([
         "wait:400",
         "phase:standings", "select:5,wait:120",

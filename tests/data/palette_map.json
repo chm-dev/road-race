@@ -1,0 +1,2579 @@
+{
+ "generated_by": "tools/atari_palette.py",
+ "atari_palette": {
+  "source": "Altirra (AltirraBridgeServer) video=ntsc, artifact=none, boot_bare; COLBK = each even byte, RGB of the rendered frame (rawscreen). Index = colour byte >> 1 (GTIA ignores bit 0).",
+  "config": {
+   "video": "ntsc",
+   "machine": "800XL",
+   "artifact": "none"
+  },
+  "rgb": [
+   "000000",
+   "161517",
+   "3E3C3F",
+   "67646A",
+   "837E85",
+   "AAA4AD",
+   "CDC6D2",
+   "F3EBF8",
+   "000200",
+   "072A00",
+   "364F00",
+   "627500",
+   "7F8E00",
+   "A7B327",
+   "CBD555",
+   "F2F981",
+   "0C0000",
+   "3D1800",
+   "653D00",
+   "8F6400",
+   "AA7E00",
+   "D2A33A",
+   "F5C564",
+   "FFEA8F",
+   "280000",
+   "5A0000",
+   "832900",
+   "AD5216",
+   "C86D39",
+   "F09365",
+   "FFB68C",
+   "FFDBB4",
+   "360000",
+   "670000",
+   "901829",
+   "BB4556",
+   "D66072",
+   "FE879B",
+   "FFAABF",
+   "FFD0E7",
+   "330010",
+   "63023D",
+   "8C1A65",
+   "B7428E",
+   "D25DA9",
+   "FA84D1",
+   "FFA7F4",
+   "FFCCFF",
+   "1A0A42",
+   "4C156D",
+   "772793",
+   "A14ABB",
+   "BD64D6",
+   "E589FD",
+   "FFABFF",
+   "FFD0FF",
+   "00135F",
+   "221F89",
+   "5134AE",
+   "7D56D6",
+   "996FF1",
+   "C194FF",
+   "E5B6FF",
+   "FFDAFF",
+   "001463",
+   "00238D",
+   "123EB2",
+   "4C62DA",
+   "6A7CF4",
+   "94A1FF",
+   "B9C2FF",
+   "E0E7FF",
+   "000E4D",
+   "002578",
+   "00489D",
+   "006EC5",
+   "2A88E0",
+   "60AEFF",
+   "89D0FF",
+   "B3F4FF",
+   "000421",
+   "002C4D",
+   "005274",
+   "00799D",
+   "0093B8",
+   "22B9DF",
+   "5EDBFF",
+   "8EFFFF",
+   "000B00",
+   "003512",
+   "005B3C",
+   "008267",
+   "009C83",
+   "00C2AB",
+   "4AE3D0",
+   "7FFFF6",
+   "001200",
+   "003B00",
+   "005F00",
+   "00862B",
+   "009F4A",
+   "26C575",
+   "61E69A",
+   "90FFC2",
+   "000F00",
+   "003900",
+   "005D00",
+   "008300",
+   "319C0D",
+   "65C146",
+   "8EE36E",
+   "B7FF98",
+   "000500",
+   "002F00",
+   "235300",
+   "537900",
+   "709200",
+   "9AB729",
+   "BED956",
+   "E5FD82",
+   "030000",
+   "321E00",
+   "5A4300",
+   "846900",
+   "9F8300",
+   "C7A831",
+   "EACA5D",
+   "FFEF88"
+  ],
+  "rendered_nonuniform_frames": 0,
+  "bridge_analysis_palette": {
+   "entries_differing_from_rendered": 0,
+   "odd_alias_even": false
+  },
+  "river_raid_palette_bin": {
+   "file": "C:\\dev\\AI\\!ATARI_PORTS\\river-raid-port\\assets\\atari\\palette_altirra_ntsc.bin",
+   "bytes": 768,
+   "entries_differing_from_rendered": 0
+  },
+  "screenshot_check": {
+   "files": 59,
+   "colours": 799,
+   "missing": [],
+   "note": "every RGB in shots/atari/**/*.png must be a rendered entry"
+  }
+ },
+ "nes_palette": {
+  "source": "Mesen (MesenCE-MCP/settings.json Nes.UserPalette, ARGB) = Mesen default 2C02 NTSC palette",
+  "rgb": [
+   "666666",
+   "002A88",
+   "1412A7",
+   "3B00A4",
+   "5C007E",
+   "6E0040",
+   "6C0600",
+   "561D00",
+   "333500",
+   "0B4800",
+   "005200",
+   "004F08",
+   "00404D",
+   "000000",
+   "000000",
+   "000000",
+   "ADADAD",
+   "155FD9",
+   "4240FF",
+   "7527FE",
+   "A01ACC",
+   "B71E7B",
+   "B53120",
+   "994E00",
+   "6B6D00",
+   "388700",
+   "0C9300",
+   "008F32",
+   "007C8D",
+   "000000",
+   "000000",
+   "000000",
+   "FFFEFF",
+   "64B0FF",
+   "9290FF",
+   "C676FF",
+   "F36AFF",
+   "FE6ECC",
+   "FE8170",
+   "EA9E22",
+   "BCBE00",
+   "88D800",
+   "5CE430",
+   "45E082",
+   "48CDDE",
+   "4F4F4F",
+   "000000",
+   "000000",
+   "FFFEFF",
+   "C0DFFF",
+   "D3D2FF",
+   "E8C8FF",
+   "FBC2FF",
+   "FEC4EA",
+   "FECCC5",
+   "F7D8A5",
+   "E4E594",
+   "CFEF96",
+   "BDF4AB",
+   "B3F3CC",
+   "B5EBF2",
+   "B8B8B8",
+   "000000",
+   "000000"
+  ],
+  "usable_targets": [
+   "$00",
+   "$01",
+   "$02",
+   "$03",
+   "$04",
+   "$05",
+   "$06",
+   "$07",
+   "$08",
+   "$09",
+   "$0A",
+   "$0B",
+   "$0C",
+   "$0F",
+   "$10",
+   "$11",
+   "$12",
+   "$13",
+   "$14",
+   "$15",
+   "$16",
+   "$17",
+   "$18",
+   "$19",
+   "$1A",
+   "$1B",
+   "$1C",
+   "$20",
+   "$21",
+   "$22",
+   "$23",
+   "$24",
+   "$25",
+   "$26",
+   "$27",
+   "$28",
+   "$29",
+   "$2A",
+   "$2B",
+   "$2C",
+   "$2D",
+   "$31",
+   "$32",
+   "$33",
+   "$34",
+   "$35",
+   "$36",
+   "$37",
+   "$38",
+   "$39",
+   "$3A",
+   "$3B",
+   "$3C",
+   "$3D"
+  ],
+  "screenshot_check": {
+   "files": 14,
+   "colours": 38,
+   "missing": [],
+   "note": "every RGB in Mesen screenshots shots/stage0/nes_kernel_*.png, shots/stage2/*.png"
+  }
+ },
+ "metric": "CIEDE2000 (kL=kC=kH=1) on CIELAB D65 from sRGB",
+ "threshold": {
+  "poor_de2000_above": 8.25,
+  "fair_de2000_above": 4.12,
+  "rule": "poor = error above the median nearest-neighbour CIEDE2000 between usable NES colours (larger than the usual step between two neighbouring NES colours: the NES palette has a gap there); fair = above half of it. For scale (Sharma 2005): dE00 ~1-2 visible on close look, >~5 clearly different.",
+  "nes_nn_median": 8.25,
+  "nes_nn_min": 1.7,
+  "nes_nn_max": 21.76
+ },
+ "stats": {
+  "median": 7.38,
+  "p90": 13.03,
+  "max": 16.87,
+  "poor_count": 55,
+  "fair_count": 53,
+  "seen_in_shots": 70,
+  "seen_poor": [
+   "$08",
+   "$0C",
+   "$12",
+   "$18",
+   "$26",
+   "$2C",
+   "$30",
+   "$34",
+   "$38",
+   "$40",
+   "$44",
+   "$48",
+   "$4A",
+   "$4C",
+   "$58",
+   "$60",
+   "$76",
+   "$78",
+   "$90",
+   "$98",
+   "$A2",
+   "$A8",
+   "$AE",
+   "$B2",
+   "$B4",
+   "$B6",
+   "$C0",
+   "$EC",
+   "$F6"
+  ]
+ },
+ "geometry": {
+  "hpos_30": [
+   8,
+   23
+  ],
+  "hpos_C8": [
+   312,
+   327
+  ],
+  "raw_size": [
+   336,
+   224
+  ],
+  "png_size": [
+   336,
+   224
+  ],
+  "vertical": {
+   "beam_y_written": 120,
+   "raw_rows": [
+    104
+   ],
+   "png_rows": [
+    104
+   ]
+  }
+ },
+ "map": [
+  {
+   "atari": "$00",
+   "atari_rgb": "000000",
+   "nes": "$0F",
+   "nes_rgb": "000000",
+   "de2000": 0.0,
+   "second": "$0C",
+   "second_de2000": 21.76,
+   "poor": false,
+   "fair": false,
+   "seen_in_shots": 34
+  },
+  {
+   "atari": "$02",
+   "atari_rgb": "161517",
+   "nes": "$0F",
+   "nes_rgb": "000000",
+   "de2000": 4.46,
+   "second": "$2D",
+   "second_de2000": 18.58,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 40
+  },
+  {
+   "atari": "$04",
+   "atari_rgb": "3E3C3F",
+   "nes": "$2D",
+   "nes_rgb": "4F4F4F",
+   "de2000": 6.68,
+   "second": "$00",
+   "second_de2000": 14.59,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 11
+  },
+  {
+   "atari": "$06",
+   "atari_rgb": "67646A",
+   "nes": "$00",
+   "nes_rgb": "666666",
+   "de2000": 4.26,
+   "second": "$2D",
+   "second_de2000": 8.98,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 11
+  },
+  {
+   "atari": "$08",
+   "atari_rgb": "837E85",
+   "nes": "$00",
+   "nes_rgb": "666666",
+   "de2000": 11.37,
+   "second": "$10",
+   "second_de2000": 15.65,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 10
+  },
+  {
+   "atari": "$0A",
+   "atari_rgb": "AAA4AD",
+   "nes": "$10",
+   "nes_rgb": "ADADAD",
+   "de2000": 6.35,
+   "second": "$3D",
+   "second_de2000": 7.87,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 59
+  },
+  {
+   "atari": "$0C",
+   "atari_rgb": "CDC6D2",
+   "nes": "$3D",
+   "nes_rgb": "B8B8B8",
+   "de2000": 8.36,
+   "second": "$10",
+   "second_de2000": 10.24,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 34
+  },
+  {
+   "atari": "$0E",
+   "atari_rgb": "F3EBF8",
+   "nes": "$20",
+   "nes_rgb": "FFFEFF",
+   "de2000": 7.61,
+   "second": "$32",
+   "second_de2000": 11.89,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 6
+  },
+  {
+   "atari": "$10",
+   "atari_rgb": "000200",
+   "nes": "$0F",
+   "nes_rgb": "000000",
+   "de2000": 1.31,
+   "second": "$0C",
+   "second_de2000": 21.33,
+   "poor": false,
+   "fair": false,
+   "seen_in_shots": 21
+  },
+  {
+   "atari": "$12",
+   "atari_rgb": "072A00",
+   "nes": "$09",
+   "nes_rgb": "0B4800",
+   "de2000": 10.51,
+   "second": "$0B",
+   "second_de2000": 12.29,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 2
+  },
+  {
+   "atari": "$14",
+   "atari_rgb": "364F00",
+   "nes": "$09",
+   "nes_rgb": "0B4800",
+   "de2000": 7.36,
+   "second": "$0A",
+   "second_de2000": 7.91,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 19
+  },
+  {
+   "atari": "$16",
+   "atari_rgb": "627500",
+   "nes": "$18",
+   "nes_rgb": "6B6D00",
+   "de2000": 5.01,
+   "second": "$19",
+   "second_de2000": 10.78,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 3
+  },
+  {
+   "atari": "$18",
+   "atari_rgb": "7F8E00",
+   "nes": "$18",
+   "nes_rgb": "6B6D00",
+   "de2000": 12.42,
+   "second": "$19",
+   "second_de2000": 13.24,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 2
+  },
+  {
+   "atari": "$1A",
+   "atari_rgb": "A7B327",
+   "nes": "$28",
+   "nes_rgb": "BCBE00",
+   "de2000": 5.2,
+   "second": "$29",
+   "second_de2000": 12.71,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 34
+  },
+  {
+   "atari": "$1C",
+   "atari_rgb": "CBD555",
+   "nes": "$28",
+   "nes_rgb": "BCBE00",
+   "de2000": 7.22,
+   "second": "$38",
+   "second_de2000": 8.05,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 34
+  },
+  {
+   "atari": "$1E",
+   "atari_rgb": "F2F981",
+   "nes": "$38",
+   "nes_rgb": "E4E594",
+   "de2000": 6.65,
+   "second": "$39",
+   "second_de2000": 8.49,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 1
+  },
+  {
+   "atari": "$20",
+   "atari_rgb": "0C0000",
+   "nes": "$0F",
+   "nes_rgb": "000000",
+   "de2000": 4.42,
+   "second": "$2D",
+   "second_de2000": 22.54,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$22",
+   "atari_rgb": "3D1800",
+   "nes": "$07",
+   "nes_rgb": "561D00",
+   "de2000": 6.4,
+   "second": "$06",
+   "second_de2000": 12.4,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$24",
+   "atari_rgb": "653D00",
+   "nes": "$17",
+   "nes_rgb": "994E00",
+   "de2000": 12.47,
+   "second": "$07",
+   "second_de2000": 13.75,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$26",
+   "atari_rgb": "8F6400",
+   "nes": "$17",
+   "nes_rgb": "994E00",
+   "de2000": 11.91,
+   "second": "$18",
+   "second_de2000": 15.13,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 1
+  },
+  {
+   "atari": "$28",
+   "atari_rgb": "AA7E00",
+   "nes": "$27",
+   "nes_rgb": "EA9E22",
+   "de2000": 14.51,
+   "second": "$18",
+   "second_de2000": 17.73,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$2A",
+   "atari_rgb": "D2A33A",
+   "nes": "$27",
+   "nes_rgb": "EA9E22",
+   "de2000": 7.13,
+   "second": "$28",
+   "second_de2000": 15.58,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$2C",
+   "atari_rgb": "F5C564",
+   "nes": "$37",
+   "nes_rgb": "F7D8A5",
+   "de2000": 9.54,
+   "second": "$27",
+   "second_de2000": 11.03,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 1
+  },
+  {
+   "atari": "$2E",
+   "atari_rgb": "FFEA8F",
+   "nes": "$38",
+   "nes_rgb": "E4E594",
+   "de2000": 6.5,
+   "second": "$37",
+   "second_de2000": 9.5,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$30",
+   "atari_rgb": "280000",
+   "nes": "$07",
+   "nes_rgb": "561D00",
+   "de2000": 16.48,
+   "second": "$0F",
+   "second_de2000": 17.27,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 19
+  },
+  {
+   "atari": "$32",
+   "atari_rgb": "5A0000",
+   "nes": "$06",
+   "nes_rgb": "6C0600",
+   "de2000": 4.55,
+   "second": "$07",
+   "second_de2000": 8.22,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 19
+  },
+  {
+   "atari": "$34",
+   "atari_rgb": "832900",
+   "nes": "$06",
+   "nes_rgb": "6C0600",
+   "de2000": 9.44,
+   "second": "$07",
+   "second_de2000": 9.89,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 19
+  },
+  {
+   "atari": "$36",
+   "atari_rgb": "AD5216",
+   "nes": "$17",
+   "nes_rgb": "994E00",
+   "de2000": 5.83,
+   "second": "$16",
+   "second_de2000": 12.09,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 20
+  },
+  {
+   "atari": "$38",
+   "atari_rgb": "C86D39",
+   "nes": "$17",
+   "nes_rgb": "994E00",
+   "de2000": 14.88,
+   "second": "$26",
+   "second_de2000": 16.14,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 11
+  },
+  {
+   "atari": "$3A",
+   "atari_rgb": "F09365",
+   "nes": "$26",
+   "nes_rgb": "FE8170",
+   "de2000": 10.64,
+   "second": "$27",
+   "second_de2000": 16.29,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$3C",
+   "atari_rgb": "FFB68C",
+   "nes": "$36",
+   "nes_rgb": "FECCC5",
+   "de2000": 12.82,
+   "second": "$37",
+   "second_de2000": 13.98,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$3E",
+   "atari_rgb": "FFDBB4",
+   "nes": "$37",
+   "nes_rgb": "F7D8A5",
+   "de2000": 4.45,
+   "second": "$36",
+   "second_de2000": 14.68,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$40",
+   "atari_rgb": "360000",
+   "nes": "$07",
+   "nes_rgb": "561D00",
+   "de2000": 14.07,
+   "second": "$06",
+   "second_de2000": 14.22,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 21
+  },
+  {
+   "atari": "$42",
+   "atari_rgb": "670000",
+   "nes": "$06",
+   "nes_rgb": "6C0600",
+   "de2000": 1.7,
+   "second": "$07",
+   "second_de2000": 8.07,
+   "poor": false,
+   "fair": false,
+   "seen_in_shots": 19
+  },
+  {
+   "atari": "$44",
+   "atari_rgb": "901829",
+   "nes": "$06",
+   "nes_rgb": "6C0600",
+   "de2000": 10.51,
+   "second": "$16",
+   "second_de2000": 12.31,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 1
+  },
+  {
+   "atari": "$46",
+   "atari_rgb": "BB4556",
+   "nes": "$16",
+   "nes_rgb": "B53120",
+   "de2000": 13.49,
+   "second": "$15",
+   "second_de2000": 15.24,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$48",
+   "atari_rgb": "D66072",
+   "nes": "$26",
+   "nes_rgb": "FE8170",
+   "de2000": 14.64,
+   "second": "$25",
+   "second_de2000": 18.84,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 1
+  },
+  {
+   "atari": "$4A",
+   "atari_rgb": "FE879B",
+   "nes": "$26",
+   "nes_rgb": "FE8170",
+   "de2000": 11.95,
+   "second": "$25",
+   "second_de2000": 15.16,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 34
+  },
+  {
+   "atari": "$4C",
+   "atari_rgb": "FFAABF",
+   "nes": "$35",
+   "nes_rgb": "FEC4EA",
+   "de2000": 9.75,
+   "second": "$36",
+   "second_de2000": 12.39,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 34
+  },
+  {
+   "atari": "$4E",
+   "atari_rgb": "FFD0E7",
+   "nes": "$35",
+   "nes_rgb": "FEC4EA",
+   "de2000": 4.77,
+   "second": "$34",
+   "second_de2000": 9.95,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 1
+  },
+  {
+   "atari": "$50",
+   "atari_rgb": "330010",
+   "nes": "$05",
+   "nes_rgb": "6E0040",
+   "de2000": 14.0,
+   "second": "$06",
+   "second_de2000": 18.32,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$52",
+   "atari_rgb": "63023D",
+   "nes": "$05",
+   "nes_rgb": "6E0040",
+   "de2000": 2.31,
+   "second": "$04",
+   "second_de2000": 15.91,
+   "poor": false,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$54",
+   "atari_rgb": "8C1A65",
+   "nes": "$05",
+   "nes_rgb": "6E0040",
+   "de2000": 8.55,
+   "second": "$15",
+   "second_de2000": 8.8,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$56",
+   "atari_rgb": "B7428E",
+   "nes": "$15",
+   "nes_rgb": "B71E7B",
+   "de2000": 5.81,
+   "second": "$14",
+   "second_de2000": 15.22,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 5
+  },
+  {
+   "atari": "$58",
+   "atari_rgb": "D25DA9",
+   "nes": "$25",
+   "nes_rgb": "FE6ECC",
+   "de2000": 9.42,
+   "second": "$24",
+   "second_de2000": 14.09,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 3
+  },
+  {
+   "atari": "$5A",
+   "atari_rgb": "FA84D1",
+   "nes": "$25",
+   "nes_rgb": "FE6ECC",
+   "de2000": 3.99,
+   "second": "$24",
+   "second_de2000": 10.87,
+   "poor": false,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$5C",
+   "atari_rgb": "FFA7F4",
+   "nes": "$34",
+   "nes_rgb": "FBC2FF",
+   "de2000": 6.43,
+   "second": "$35",
+   "second_de2000": 9.27,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$5E",
+   "atari_rgb": "FFCCFF",
+   "nes": "$34",
+   "nes_rgb": "FBC2FF",
+   "de2000": 2.85,
+   "second": "$35",
+   "second_de2000": 4.56,
+   "poor": false,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$60",
+   "atari_rgb": "1A0A42",
+   "nes": "$01",
+   "nes_rgb": "002A88",
+   "de2000": 14.1,
+   "second": "$04",
+   "second_de2000": 14.34,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 11
+  },
+  {
+   "atari": "$62",
+   "atari_rgb": "4C156D",
+   "nes": "$04",
+   "nes_rgb": "5C007E",
+   "de2000": 4.1,
+   "second": "$03",
+   "second_de2000": 9.83,
+   "poor": false,
+   "fair": false,
+   "seen_in_shots": 1
+  },
+  {
+   "atari": "$64",
+   "atari_rgb": "772793",
+   "nes": "$04",
+   "nes_rgb": "5C007E",
+   "de2000": 7.58,
+   "second": "$14",
+   "second_de2000": 10.02,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 1
+  },
+  {
+   "atari": "$66",
+   "atari_rgb": "A14ABB",
+   "nes": "$14",
+   "nes_rgb": "A01ACC",
+   "de2000": 7.35,
+   "second": "$13",
+   "second_de2000": 13.61,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$68",
+   "atari_rgb": "BD64D6",
+   "nes": "$23",
+   "nes_rgb": "C676FF",
+   "de2000": 7.39,
+   "second": "$24",
+   "second_de2000": 9.91,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 4
+  },
+  {
+   "atari": "$6A",
+   "atari_rgb": "E589FD",
+   "nes": "$24",
+   "nes_rgb": "F36AFF",
+   "de2000": 5.64,
+   "second": "$23",
+   "second_de2000": 7.39,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$6C",
+   "atari_rgb": "FFABFF",
+   "nes": "$34",
+   "nes_rgb": "FBC2FF",
+   "de2000": 5.91,
+   "second": "$33",
+   "second_de2000": 9.72,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$6E",
+   "atari_rgb": "FFD0FF",
+   "nes": "$34",
+   "nes_rgb": "FBC2FF",
+   "de2000": 4.03,
+   "second": "$35",
+   "second_de2000": 4.56,
+   "poor": false,
+   "fair": false,
+   "seen_in_shots": 3
+  },
+  {
+   "atari": "$70",
+   "atari_rgb": "00135F",
+   "nes": "$01",
+   "nes_rgb": "002A88",
+   "de2000": 8.15,
+   "second": "$02",
+   "second_de2000": 10.95,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$72",
+   "atari_rgb": "221F89",
+   "nes": "$01",
+   "nes_rgb": "002A88",
+   "de2000": 4.61,
+   "second": "$02",
+   "second_de2000": 4.75,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 1
+  },
+  {
+   "atari": "$74",
+   "atari_rgb": "5134AE",
+   "nes": "$03",
+   "nes_rgb": "3B00A4",
+   "de2000": 8.58,
+   "second": "$02",
+   "second_de2000": 8.93,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$76",
+   "atari_rgb": "7D56D6",
+   "nes": "$13",
+   "nes_rgb": "7527FE",
+   "de2000": 9.19,
+   "second": "$12",
+   "second_de2000": 9.68,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 9
+  },
+  {
+   "atari": "$78",
+   "atari_rgb": "996FF1",
+   "nes": "$23",
+   "nes_rgb": "C676FF",
+   "de2000": 8.29,
+   "second": "$22",
+   "second_de2000": 10.06,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 1
+  },
+  {
+   "atari": "$7A",
+   "atari_rgb": "C194FF",
+   "nes": "$23",
+   "nes_rgb": "C676FF",
+   "de2000": 7.23,
+   "second": "$22",
+   "second_de2000": 9.61,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$7C",
+   "atari_rgb": "E5B6FF",
+   "nes": "$33",
+   "nes_rgb": "E8C8FF",
+   "de2000": 5.17,
+   "second": "$34",
+   "second_de2000": 5.27,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 1
+  },
+  {
+   "atari": "$7E",
+   "atari_rgb": "FFDAFF",
+   "nes": "$35",
+   "nes_rgb": "FEC4EA",
+   "de2000": 5.98,
+   "second": "$33",
+   "second_de2000": 6.74,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 1
+  },
+  {
+   "atari": "$80",
+   "atari_rgb": "001463",
+   "nes": "$01",
+   "nes_rgb": "002A88",
+   "de2000": 7.58,
+   "second": "$02",
+   "second_de2000": 10.31,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 59
+  },
+  {
+   "atari": "$82",
+   "atari_rgb": "00238D",
+   "nes": "$01",
+   "nes_rgb": "002A88",
+   "de2000": 2.51,
+   "second": "$02",
+   "second_de2000": 5.48,
+   "poor": false,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$84",
+   "atari_rgb": "123EB2",
+   "nes": "$01",
+   "nes_rgb": "002A88",
+   "de2000": 7.72,
+   "second": "$02",
+   "second_de2000": 10.55,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$86",
+   "atari_rgb": "4C62DA",
+   "nes": "$11",
+   "nes_rgb": "155FD9",
+   "de2000": 4.9,
+   "second": "$12",
+   "second_de2000": 9.75,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 30
+  },
+  {
+   "atari": "$88",
+   "atari_rgb": "6A7CF4",
+   "nes": "$22",
+   "nes_rgb": "9290FF",
+   "de2000": 8.08,
+   "second": "$11",
+   "second_de2000": 13.31,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 1
+  },
+  {
+   "atari": "$8A",
+   "atari_rgb": "94A1FF",
+   "nes": "$22",
+   "nes_rgb": "9290FF",
+   "de2000": 5.04,
+   "second": "$21",
+   "second_de2000": 12.34,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 34
+  },
+  {
+   "atari": "$8C",
+   "atari_rgb": "B9C2FF",
+   "nes": "$32",
+   "nes_rgb": "D3D2FF",
+   "de2000": 6.69,
+   "second": "$31",
+   "second_de2000": 9.9,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 6
+  },
+  {
+   "atari": "$8E",
+   "atari_rgb": "E0E7FF",
+   "nes": "$32",
+   "nes_rgb": "D3D2FF",
+   "de2000": 8.18,
+   "second": "$31",
+   "second_de2000": 8.6,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 1
+  },
+  {
+   "atari": "$90",
+   "atari_rgb": "000E4D",
+   "nes": "$01",
+   "nes_rgb": "002A88",
+   "de2000": 10.98,
+   "second": "$02",
+   "second_de2000": 13.92,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 1
+  },
+  {
+   "atari": "$92",
+   "atari_rgb": "002578",
+   "nes": "$01",
+   "nes_rgb": "002A88",
+   "de2000": 2.58,
+   "second": "$02",
+   "second_de2000": 8.98,
+   "poor": false,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$94",
+   "atari_rgb": "00489D",
+   "nes": "$01",
+   "nes_rgb": "002A88",
+   "de2000": 9.92,
+   "second": "$11",
+   "second_de2000": 10.3,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$96",
+   "atari_rgb": "006EC5",
+   "nes": "$11",
+   "nes_rgb": "155FD9",
+   "de2000": 7.18,
+   "second": "$12",
+   "second_de2000": 18.27,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 6
+  },
+  {
+   "atari": "$98",
+   "atari_rgb": "2A88E0",
+   "nes": "$21",
+   "nes_rgb": "64B0FF",
+   "de2000": 12.44,
+   "second": "$11",
+   "second_de2000": 15.07,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 1
+  },
+  {
+   "atari": "$9A",
+   "atari_rgb": "60AEFF",
+   "nes": "$21",
+   "nes_rgb": "64B0FF",
+   "de2000": 0.58,
+   "second": "$31",
+   "second_de2000": 15.54,
+   "poor": false,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$9C",
+   "atari_rgb": "89D0FF",
+   "nes": "$31",
+   "nes_rgb": "C0DFFF",
+   "de2000": 8.75,
+   "second": "$21",
+   "second_de2000": 9.44,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$9E",
+   "atari_rgb": "B3F4FF",
+   "nes": "$3C",
+   "nes_rgb": "B5EBF2",
+   "de2000": 2.62,
+   "second": "$2C",
+   "second_de2000": 12.51,
+   "poor": false,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$A0",
+   "atari_rgb": "000421",
+   "nes": "$0F",
+   "nes_rgb": "000000",
+   "de2000": 13.18,
+   "second": "$01",
+   "second_de2000": 18.71,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$A2",
+   "atari_rgb": "002C4D",
+   "nes": "$01",
+   "nes_rgb": "002A88",
+   "de2000": 9.37,
+   "second": "$0C",
+   "second_de2000": 13.96,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 1
+  },
+  {
+   "atari": "$A4",
+   "atari_rgb": "005274",
+   "nes": "$0C",
+   "nes_rgb": "00404D",
+   "de2000": 10.22,
+   "second": "$11",
+   "second_de2000": 13.8,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$A6",
+   "atari_rgb": "00799D",
+   "nes": "$1C",
+   "nes_rgb": "007C8D",
+   "de2000": 7.35,
+   "second": "$11",
+   "second_de2000": 16.36,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 1
+  },
+  {
+   "atari": "$A8",
+   "atari_rgb": "0093B8",
+   "nes": "$1C",
+   "nes_rgb": "007C8D",
+   "de2000": 10.83,
+   "second": "$21",
+   "second_de2000": 16.54,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 1
+  },
+  {
+   "atari": "$AA",
+   "atari_rgb": "22B9DF",
+   "nes": "$2C",
+   "nes_rgb": "48CDDE",
+   "de2000": 8.33,
+   "second": "$21",
+   "second_de2000": 14.25,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$AC",
+   "atari_rgb": "5EDBFF",
+   "nes": "$2C",
+   "nes_rgb": "48CDDE",
+   "de2000": 7.27,
+   "second": "$3C",
+   "second_de2000": 11.18,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$AE",
+   "atari_rgb": "8EFFFF",
+   "nes": "$3C",
+   "nes_rgb": "B5EBF2",
+   "de2000": 9.07,
+   "second": "$2C",
+   "second_de2000": 12.78,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 2
+  },
+  {
+   "atari": "$B0",
+   "atari_rgb": "000B00",
+   "nes": "$0F",
+   "nes_rgb": "000000",
+   "de2000": 6.42,
+   "second": "$08",
+   "second_de2000": 19.36,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$B2",
+   "atari_rgb": "003512",
+   "nes": "$09",
+   "nes_rgb": "0B4800",
+   "de2000": 8.95,
+   "second": "$0B",
+   "second_de2000": 10.04,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 10
+  },
+  {
+   "atari": "$B4",
+   "atari_rgb": "005B3C",
+   "nes": "$0B",
+   "nes_rgb": "004F08",
+   "de2000": 10.73,
+   "second": "$0A",
+   "second_de2000": 11.78,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 1
+  },
+  {
+   "atari": "$B6",
+   "atari_rgb": "008267",
+   "nes": "$1B",
+   "nes_rgb": "008F32",
+   "de2000": 14.84,
+   "second": "$1C",
+   "second_de2000": 18.08,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 6
+  },
+  {
+   "atari": "$B8",
+   "atari_rgb": "009C83",
+   "nes": "$1B",
+   "nes_rgb": "008F32",
+   "de2000": 16.87,
+   "second": "$1C",
+   "second_de2000": 19.7,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$BA",
+   "atari_rgb": "00C2AB",
+   "nes": "$2C",
+   "nes_rgb": "48CDDE",
+   "de2000": 15.04,
+   "second": "$2B",
+   "second_de2000": 17.08,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$BC",
+   "atari_rgb": "4AE3D0",
+   "nes": "$3B",
+   "nes_rgb": "B3F3CC",
+   "de2000": 12.97,
+   "second": "$2C",
+   "second_de2000": 13.44,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$BE",
+   "atari_rgb": "7FFFF6",
+   "nes": "$3C",
+   "nes_rgb": "B5EBF2",
+   "de2000": 11.52,
+   "second": "$3B",
+   "second_de2000": 13.25,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$C0",
+   "atari_rgb": "001200",
+   "nes": "$0F",
+   "nes_rgb": "000000",
+   "de2000": 10.46,
+   "second": "$08",
+   "second_de2000": 17.56,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 16
+  },
+  {
+   "atari": "$C2",
+   "atari_rgb": "003B00",
+   "nes": "$09",
+   "nes_rgb": "0B4800",
+   "de2000": 4.42,
+   "second": "$0B",
+   "second_de2000": 6.22,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$C4",
+   "atari_rgb": "005F00",
+   "nes": "$0A",
+   "nes_rgb": "005200",
+   "de2000": 4.17,
+   "second": "$0B",
+   "second_de2000": 5.53,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 5
+  },
+  {
+   "atari": "$C6",
+   "atari_rgb": "00862B",
+   "nes": "$1B",
+   "nes_rgb": "008F32",
+   "de2000": 3.21,
+   "second": "$19",
+   "second_de2000": 6.3,
+   "poor": false,
+   "fair": false,
+   "seen_in_shots": 1
+  },
+  {
+   "atari": "$C8",
+   "atari_rgb": "009F4A",
+   "nes": "$1B",
+   "nes_rgb": "008F32",
+   "de2000": 5.83,
+   "second": "$1A",
+   "second_de2000": 8.17,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 2
+  },
+  {
+   "atari": "$CA",
+   "atari_rgb": "26C575",
+   "nes": "$2B",
+   "nes_rgb": "45E082",
+   "de2000": 6.91,
+   "second": "$2A",
+   "second_de2000": 14.24,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$CC",
+   "atari_rgb": "61E69A",
+   "nes": "$2B",
+   "nes_rgb": "45E082",
+   "de2000": 3.69,
+   "second": "$3A",
+   "second_de2000": 10.62,
+   "poor": false,
+   "fair": false,
+   "seen_in_shots": 5
+  },
+  {
+   "atari": "$CE",
+   "atari_rgb": "90FFC2",
+   "nes": "$3B",
+   "nes_rgb": "B3F3CC",
+   "de2000": 6.78,
+   "second": "$3A",
+   "second_de2000": 8.77,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$D0",
+   "atari_rgb": "000F00",
+   "nes": "$0F",
+   "nes_rgb": "000000",
+   "de2000": 8.66,
+   "second": "$08",
+   "second_de2000": 18.33,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$D2",
+   "atari_rgb": "003900",
+   "nes": "$09",
+   "nes_rgb": "0B4800",
+   "de2000": 5.09,
+   "second": "$0B",
+   "second_de2000": 6.88,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$D4",
+   "atari_rgb": "005D00",
+   "nes": "$0A",
+   "nes_rgb": "005200",
+   "de2000": 3.53,
+   "second": "$0B",
+   "second_de2000": 4.9,
+   "poor": false,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$D6",
+   "atari_rgb": "008300",
+   "nes": "$19",
+   "nes_rgb": "388700",
+   "de2000": 3.95,
+   "second": "$1A",
+   "second_de2000": 5.77,
+   "poor": false,
+   "fair": false,
+   "seen_in_shots": 12
+  },
+  {
+   "atari": "$D8",
+   "atari_rgb": "319C0D",
+   "nes": "$1A",
+   "nes_rgb": "0C9300",
+   "de2000": 3.65,
+   "second": "$19",
+   "second_de2000": 7.16,
+   "poor": false,
+   "fair": false,
+   "seen_in_shots": 3
+  },
+  {
+   "atari": "$DA",
+   "atari_rgb": "65C146",
+   "nes": "$2A",
+   "nes_rgb": "5CE430",
+   "de2000": 9.09,
+   "second": "$29",
+   "second_de2000": 9.49,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$DC",
+   "atari_rgb": "8EE36E",
+   "nes": "$2A",
+   "nes_rgb": "5CE430",
+   "de2000": 6.38,
+   "second": "$2B",
+   "second_de2000": 8.4,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$DE",
+   "atari_rgb": "B7FF98",
+   "nes": "$3A",
+   "nes_rgb": "BDF4AB",
+   "de2000": 5.12,
+   "second": "$39",
+   "second_de2000": 6.64,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$E0",
+   "atari_rgb": "000500",
+   "nes": "$0F",
+   "nes_rgb": "000000",
+   "de2000": 3.15,
+   "second": "$0C",
+   "second_de2000": 20.81,
+   "poor": false,
+   "fair": false,
+   "seen_in_shots": 17
+  },
+  {
+   "atari": "$E2",
+   "atari_rgb": "002F00",
+   "nes": "$09",
+   "nes_rgb": "0B4800",
+   "de2000": 8.64,
+   "second": "$0B",
+   "second_de2000": 10.32,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$E4",
+   "atari_rgb": "235300",
+   "nes": "$0A",
+   "nes_rgb": "005200",
+   "de2000": 3.43,
+   "second": "$0B",
+   "second_de2000": 4.3,
+   "poor": false,
+   "fair": false,
+   "seen_in_shots": 1
+  },
+  {
+   "atari": "$E6",
+   "atari_rgb": "537900",
+   "nes": "$19",
+   "nes_rgb": "388700",
+   "de2000": 6.82,
+   "second": "$18",
+   "second_de2000": 9.18,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 2
+  },
+  {
+   "atari": "$E8",
+   "atari_rgb": "709200",
+   "nes": "$19",
+   "nes_rgb": "388700",
+   "de2000": 9.85,
+   "second": "$1A",
+   "second_de2000": 11.34,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$EA",
+   "atari_rgb": "9AB729",
+   "nes": "$28",
+   "nes_rgb": "BCBE00",
+   "de2000": 7.88,
+   "second": "$29",
+   "second_de2000": 9.8,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$EC",
+   "atari_rgb": "BED956",
+   "nes": "$29",
+   "nes_rgb": "88D800",
+   "de2000": 8.31,
+   "second": "$39",
+   "second_de2000": 8.38,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 7
+  },
+  {
+   "atari": "$EE",
+   "atari_rgb": "E5FD82",
+   "nes": "$39",
+   "nes_rgb": "CFEF96",
+   "de2000": 6.43,
+   "second": "$38",
+   "second_de2000": 8.04,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$F0",
+   "atari_rgb": "030000",
+   "nes": "$0F",
+   "nes_rgb": "000000",
+   "de2000": 1.18,
+   "second": "$2D",
+   "second_de2000": 22.43,
+   "poor": false,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$F2",
+   "atari_rgb": "321E00",
+   "nes": "$07",
+   "nes_rgb": "561D00",
+   "de2000": 12.55,
+   "second": "$08",
+   "second_de2000": 15.12,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$F4",
+   "atari_rgb": "5A4300",
+   "nes": "$08",
+   "nes_rgb": "333500",
+   "de2000": 12.11,
+   "second": "$18",
+   "second_de2000": 16.67,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$F6",
+   "atari_rgb": "846900",
+   "nes": "$18",
+   "nes_rgb": "6B6D00",
+   "de2000": 9.6,
+   "second": "$17",
+   "second_de2000": 17.23,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 4
+  },
+  {
+   "atari": "$F8",
+   "atari_rgb": "9F8300",
+   "nes": "$18",
+   "nes_rgb": "6B6D00",
+   "de2000": 14.47,
+   "second": "$27",
+   "second_de2000": 17.34,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$FA",
+   "atari_rgb": "C7A831",
+   "nes": "$28",
+   "nes_rgb": "BCBE00",
+   "de2000": 10.4,
+   "second": "$27",
+   "second_de2000": 12.21,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$FC",
+   "atari_rgb": "EACA5D",
+   "nes": "$37",
+   "nes_rgb": "F7D8A5",
+   "de2000": 11.04,
+   "second": "$28",
+   "second_de2000": 11.18,
+   "poor": true,
+   "fair": false,
+   "seen_in_shots": 0
+  },
+  {
+   "atari": "$FE",
+   "atari_rgb": "FFEF88",
+   "nes": "$38",
+   "nes_rgb": "E4E594",
+   "de2000": 6.32,
+   "second": "$37",
+   "second_de2000": 11.85,
+   "poor": false,
+   "fair": true,
+   "seen_in_shots": 0
+  }
+ ],
+ "capture": {
+  "config": {
+   "video": "ntsc",
+   "machine": "800XL",
+   "artifact": "none"
+  },
+  "analysis_palette_hex": "0000000101011615172a292b3e3c3f514e5367646a7a767c837e85959098aaa4adbcb5c0cdc6d2dfd7e3f3ebf8fffcff000200001400072a00213d00364f004b60006275007686007f8e00929f00a7b327bac43fcbd555dde66af2f981ffff940c00002302003d1800512b00653d00784f008f6400a17500aa7e00bc8f1cd2a33ae4b450f5c564ffd678ffea8ffffba22800003f00005a00006f1500832900963c00ad5216c0642fc86d39db7e4ef09365ffa479ffb68cffc79effdbb4ffecc63600004d00006700007c0013901829a42e3ebb4556cd5769d66072e97285fe879bff99adffaabfffbcd1ffd0e7ffe1f833001049002563023d7808518c1a65a02c78b7428ec955a0d25da9e56fbbfa84d1ff96e3ffa7f4ffb8ffffccffffddff1a0a42320f564c156d621b807727938b36a6a14abbb45bcdbd64d6cf75e8e589fdf69affffabffffbcffffd0ffffe1ff00135f001972221f893b279c5134ae6643c17d56d69067e8996ff1ac80ffc194ffd3a5ffe5b6fff6c6ffffdaffffebff001463001a7600238d002fa0123eb2314ec44c62da6173ec6a7cf47d8dff94a1ffa6b2ffb9c2ffcbd3ffe0e7fff1f8ff000e4d00156100257800368b00489d005ab0006ec51780d82a88e04599f260aeff75bfff89d0ff9ce0ffb3f4ffc5ffff000421001536002c4d003f6100527400648700799d008baf0093b800a5ca22b9df45caf15edbff75ecff8effffa2ffff000b00001f00003512004828005b3c006d5000826700947a009c8300ad9600c2ab28d3be4ae3d064f4e17ffff694ffff001200002500003b00004d00005f0000710e00862b009741009f4a00b15e26c57548d68861e69a77f7ad90ffc2a4ffd4000f00002300003900004b00005d00006e00008300219400319c0d4bad2b65c1467ad25a8ee36ea1f382b7ff98c9ffab000500001800002f000441002353003a6400537900678a0070920084a3009ab729acc841bed956d0e96be5fd82f7ff95030000190700321e004630005a43006d5400846900967a009f8300b1940dc7a831d9b948eaca5dfcdb71ffef88ffff9b",
+  "rendered": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    22,
+    21,
+    23
+   ],
+   [
+    62,
+    60,
+    63
+   ],
+   [
+    103,
+    100,
+    106
+   ],
+   [
+    131,
+    126,
+    133
+   ],
+   [
+    170,
+    164,
+    173
+   ],
+   [
+    205,
+    198,
+    210
+   ],
+   [
+    243,
+    235,
+    248
+   ],
+   [
+    0,
+    2,
+    0
+   ],
+   [
+    7,
+    42,
+    0
+   ],
+   [
+    54,
+    79,
+    0
+   ],
+   [
+    98,
+    117,
+    0
+   ],
+   [
+    127,
+    142,
+    0
+   ],
+   [
+    167,
+    179,
+    39
+   ],
+   [
+    203,
+    213,
+    85
+   ],
+   [
+    242,
+    249,
+    129
+   ],
+   [
+    12,
+    0,
+    0
+   ],
+   [
+    61,
+    24,
+    0
+   ],
+   [
+    101,
+    61,
+    0
+   ],
+   [
+    143,
+    100,
+    0
+   ],
+   [
+    170,
+    126,
+    0
+   ],
+   [
+    210,
+    163,
+    58
+   ],
+   [
+    245,
+    197,
+    100
+   ],
+   [
+    255,
+    234,
+    143
+   ],
+   [
+    40,
+    0,
+    0
+   ],
+   [
+    90,
+    0,
+    0
+   ],
+   [
+    131,
+    41,
+    0
+   ],
+   [
+    173,
+    82,
+    22
+   ],
+   [
+    200,
+    109,
+    57
+   ],
+   [
+    240,
+    147,
+    101
+   ],
+   [
+    255,
+    182,
+    140
+   ],
+   [
+    255,
+    219,
+    180
+   ],
+   [
+    54,
+    0,
+    0
+   ],
+   [
+    103,
+    0,
+    0
+   ],
+   [
+    144,
+    24,
+    41
+   ],
+   [
+    187,
+    69,
+    86
+   ],
+   [
+    214,
+    96,
+    114
+   ],
+   [
+    254,
+    135,
+    155
+   ],
+   [
+    255,
+    170,
+    191
+   ],
+   [
+    255,
+    208,
+    231
+   ],
+   [
+    51,
+    0,
+    16
+   ],
+   [
+    99,
+    2,
+    61
+   ],
+   [
+    140,
+    26,
+    101
+   ],
+   [
+    183,
+    66,
+    142
+   ],
+   [
+    210,
+    93,
+    169
+   ],
+   [
+    250,
+    132,
+    209
+   ],
+   [
+    255,
+    167,
+    244
+   ],
+   [
+    255,
+    204,
+    255
+   ],
+   [
+    26,
+    10,
+    66
+   ],
+   [
+    76,
+    21,
+    109
+   ],
+   [
+    119,
+    39,
+    147
+   ],
+   [
+    161,
+    74,
+    187
+   ],
+   [
+    189,
+    100,
+    214
+   ],
+   [
+    229,
+    137,
+    253
+   ],
+   [
+    255,
+    171,
+    255
+   ],
+   [
+    255,
+    208,
+    255
+   ],
+   [
+    0,
+    19,
+    95
+   ],
+   [
+    34,
+    31,
+    137
+   ],
+   [
+    81,
+    52,
+    174
+   ],
+   [
+    125,
+    86,
+    214
+   ],
+   [
+    153,
+    111,
+    241
+   ],
+   [
+    193,
+    148,
+    255
+   ],
+   [
+    229,
+    182,
+    255
+   ],
+   [
+    255,
+    218,
+    255
+   ],
+   [
+    0,
+    20,
+    99
+   ],
+   [
+    0,
+    35,
+    141
+   ],
+   [
+    18,
+    62,
+    178
+   ],
+   [
+    76,
+    98,
+    218
+   ],
+   [
+    106,
+    124,
+    244
+   ],
+   [
+    148,
+    161,
+    255
+   ],
+   [
+    185,
+    194,
+    255
+   ],
+   [
+    224,
+    231,
+    255
+   ],
+   [
+    0,
+    14,
+    77
+   ],
+   [
+    0,
+    37,
+    120
+   ],
+   [
+    0,
+    72,
+    157
+   ],
+   [
+    0,
+    110,
+    197
+   ],
+   [
+    42,
+    136,
+    224
+   ],
+   [
+    96,
+    174,
+    255
+   ],
+   [
+    137,
+    208,
+    255
+   ],
+   [
+    179,
+    244,
+    255
+   ],
+   [
+    0,
+    4,
+    33
+   ],
+   [
+    0,
+    44,
+    77
+   ],
+   [
+    0,
+    82,
+    116
+   ],
+   [
+    0,
+    121,
+    157
+   ],
+   [
+    0,
+    147,
+    184
+   ],
+   [
+    34,
+    185,
+    223
+   ],
+   [
+    94,
+    219,
+    255
+   ],
+   [
+    142,
+    255,
+    255
+   ],
+   [
+    0,
+    11,
+    0
+   ],
+   [
+    0,
+    53,
+    18
+   ],
+   [
+    0,
+    91,
+    60
+   ],
+   [
+    0,
+    130,
+    103
+   ],
+   [
+    0,
+    156,
+    131
+   ],
+   [
+    0,
+    194,
+    171
+   ],
+   [
+    74,
+    227,
+    208
+   ],
+   [
+    127,
+    255,
+    246
+   ],
+   [
+    0,
+    18,
+    0
+   ],
+   [
+    0,
+    59,
+    0
+   ],
+   [
+    0,
+    95,
+    0
+   ],
+   [
+    0,
+    134,
+    43
+   ],
+   [
+    0,
+    159,
+    74
+   ],
+   [
+    38,
+    197,
+    117
+   ],
+   [
+    97,
+    230,
+    154
+   ],
+   [
+    144,
+    255,
+    194
+   ],
+   [
+    0,
+    15,
+    0
+   ],
+   [
+    0,
+    57,
+    0
+   ],
+   [
+    0,
+    93,
+    0
+   ],
+   [
+    0,
+    131,
+    0
+   ],
+   [
+    49,
+    156,
+    13
+   ],
+   [
+    101,
+    193,
+    70
+   ],
+   [
+    142,
+    227,
+    110
+   ],
+   [
+    183,
+    255,
+    152
+   ],
+   [
+    0,
+    5,
+    0
+   ],
+   [
+    0,
+    47,
+    0
+   ],
+   [
+    35,
+    83,
+    0
+   ],
+   [
+    83,
+    121,
+    0
+   ],
+   [
+    112,
+    146,
+    0
+   ],
+   [
+    154,
+    183,
+    41
+   ],
+   [
+    190,
+    217,
+    86
+   ],
+   [
+    229,
+    253,
+    130
+   ],
+   [
+    3,
+    0,
+    0
+   ],
+   [
+    50,
+    30,
+    0
+   ],
+   [
+    90,
+    67,
+    0
+   ],
+   [
+    132,
+    105,
+    0
+   ],
+   [
+    159,
+    131,
+    0
+   ],
+   [
+    199,
+    168,
+    49
+   ],
+   [
+    234,
+    202,
+    93
+   ],
+   [
+    255,
+    239,
+    136
+   ]
+  ],
+  "rendered_nonuniform_frames": 0,
+  "geometry": {
+   "hpos_30": [
+    8,
+    23
+   ],
+   "hpos_C8": [
+    312,
+    327
+   ],
+   "raw_size": [
+    336,
+    224
+   ],
+   "png_size": [
+    336,
+    224
+   ],
+   "vertical": {
+    "beam_y_written": 120,
+    "raw_rows": [
+     104
+    ],
+    "png_rows": [
+     104
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,84 @@
+{
+ "test_mode": 3,
+ "frames_stepped": 302,
+ "frames": 302,
+ "nmis": 302,
+ "vsync_calls": 0,
+ "nmi": {
+  "min": 977,
+  "max": 981
+ },
+ "nmi_to_a": {
+  "min": 1004,
+  "max": 1011
+ },
+ "win_a": {
+  "min": 9906,
+  "max": 9913
+ },
+ "band": {
+  "min": 11681,
+  "max": 11681
+ },
+ "work_b": {
+  "min": 2328,
+  "max": 2560
+ },
+ "free_b": {
+  "min": 4624,
+  "max": 4861
+ },
+ "win_b": {
+  "min": 7182,
+  "max": 7189
+ },
+ "frame": {
+  "min": 29779,
+  "max": 29782
+ },
+ "hit_sl": {
+  "min": 75,
+  "max": 75
+ },
+ "hit_dot": {
+  "min": 24,
+  "max": 44
+ },
+ "w_dot": {
+  "min": 287,
+  "max": 309
+ },
+ "w_count": {
+  "min": 103,
+  "max": 103
+ },
+ "w_sl_first": {
+  "min": 75,
+  "max": 75
+ },
+ "w_sl_last": {
+  "min": 177,
+  "max": 177
+ },
+ "dma": {
+  "min": 1,
+  "max": 1
+ },
+ "nmi_sl": {
+  "min": 241,
+  "max": 241
+ },
+ "x_dot": {
+  "min": 263,
+  "max": 285
+ },
+ "w_dot_restore": {
+  "min": 284,
+  "max": 304
+ },
+ "x_dot_restore": {
+  "min": 260,
+  "max": 280
+ },
+ "band_pixel_mismatches": 0
+}

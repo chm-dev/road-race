@@ -22,6 +22,7 @@
 | D10 | **MMC3 is not pre-approved.** It would be a sub-project of its own (new mapper glue, banking, IRQ); considered only if Stage 0/3 measurements show the default mapper cannot work, and only with the user | gate G0/G2 |
 | D11 | **Stage 0 feasibility check comes first** (Atari CPU budget in real play + a minimal per-scanline scroll test ROM in GBDK) | turns "realistic" into measured numbers before the survey |
 | D12 | **Per-line Atari colours become per-tile NES colours** (hardware limit); the compromise per region is still gate G3 | |
+| D14 | **Frame structure (Stage 2 decision 3a) = own NMI/`crt0`** (user, 2026-12-03) | NMI does OAM DMA + VRAM buffer + scroll every frame; `vsync()` unused; measured in `docs/FEASIBILITY.md` section 5 |
 | D13 | **Gate G0 = go** (user, 2026-12-03), on the Stage 0 evidence in `docs/FEASIBILITY.md` | conditions: hot game logic carried over as 6502 asm (D8), C only where cold; a per-scanline road uses the X+Y hblank kernel (X-only `$2005` ruled out); frame structure (own NMI/`crt0` vs `vsync()` split) settled in Stage 2; NES-only extras and road markings measured in Stage 3 before G2; default mapper kept |
 
 Standing rules (from `AGENTS.md`): the user runs playtests; no commits; work on `main`; extract art, never redraw it.
