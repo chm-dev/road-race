@@ -100,8 +100,7 @@ The user knows the game; these steer the RE but values and rules must still come
 - **Answered 2026-12-04 (sections 5c, 5g, 5i-5k, 6a):** steering (exact per-frame model, live), rain = longer contact
   skid, `$34` flags, dashboard dials/digits (live), map clock dial drawing, standings format (1,000 bytes), U.S. Tour
   ranking/MILES column (live by poke) and route mode `$35`, engine-blown and pump beeps (live).
-- Still open: the place line (`$84CE`, static), the Tour `#$34` branch (believed unreachable), the odometer glyph strip
-  order (static), a left curve (`$5E` bit7 clear) in the steering check, police-stop sounds, random source (G7), PMG
+- Still open: the place line (`$84CE`, static), the Tour `#$34` branch (believed unreachable), a left curve (`$5E` bit7 clear) in the steering check, police-stop sounds, random source (G7), PMG
   multiplexing. Note for old observations: a value read right after a frame gate can mix two logic frames (section 5i),
   which may explain the gear 1 seen while pushing (above).
 
@@ -246,6 +245,7 @@ states **reached by poke** (`$75`, `$74`). Coverage run `night`.
 | **night** | `$79` 3-8 (sky `$03/$04`, ground `$42 = 0` = black, dim car colours). Natural night (`$79` 5..3, tod `$17-$0C`) lasts 12 steps = **12,288 frames (3.4 min)** | `scene_colours $AF4B` | by poke: black ground, white road edges (`clk_night17.png`) |
 | **sky** `$00` (COLBK via VBI) | `tab_9211[$79]`: 0-1 `$86`, 2 `$84` (dawn), 3 `$04`, 4-8 `$03`, 9 `$40`, 10 `$84`, 11-15 `$86`; VBI override for tod `$2A..$24` (sunset ramp `tab_90F2`): `$84 $84 $74 $64 $54 $44 $34` (not in fog) | `$AF7F`, VBI `$BE13-$BE3B` | `$00` = `$86/$84/$40/$03` seen; sunset purple `clk_sunset28.png` |
 | **ground** `$42` | day (`tab_90FE[$79] != 0`): terrain colour `tab_90FE[$30]` (`$30` 9 `$E0`, `$0A` `$14`, `$0B` `$E2`, `$0C` `$C0`, `$0D` snow `$0E`, `$0E` fog `$02`); night: 0; fog: always `$02`; **snow at night: `$42=6`**; `$77 = $42*8` (bit6 = snow) | `scene_colours` | `$42`: `$14` day, 0 night, `$0E` snow, `$02` fog |
+| **skyline colours** (2026-12-04, static; `docs/CITY_SKYLINES_PER_CITY.md`) | VBI `$BE78-$BECB`, only once `skyline_rows $33 != 8` (from the first rise step): fog (terrain `$0E`): COLPF0 (`$13`)/COLPF1/COLPF2 all `$04`; else per `city_to $3D`: day `skyline_colpf0/1/2_day` (`tab_4592/45AB/45C4`), night (`$42` = 0 or 6) `skyline_colpf0/1/2_night` (`tab_45DD/45F6/460F`; `tab_45F6` is all 0, so value-2 pixels are black like the sky). While `$33 = 8` the horizon colours `tab_91E1/9201/91F1` apply (7c) | VBI `$BE83-$BEA6` | Albuquerque day only (render check, 7d); night/fog/other cities static |
 | **what night changes** (static) | colours (above); `$00 < 4` (night or fog): roadside objects are never type 0 (`roadside_pick $B2C1`), traffic variant at `$AEC3`, draw variant `$B568`; `$42 = 0/6`: other car sprite tables (VBI `$BE87`); `$79` also shifts the traffic speed (`hour_limit_adj`, section 5f) | - | - |
 | **SELECT STARTING TIME** | OPTION (debounce: repeat every `$30` = 48 frames while held): `$79 = ($79-1)&$0F`, leg reset to the route's first city and the next one (route 1: LA -> Las Vegas), ET cleared, `game_over_status` (`$5C=0`: the map ignores stick/fire), status line 3, `$42 = tab_90FE[$79]` (map background follows the hour). **START** then starts a normal game at that hour (`tod = $79*4`) with the normal first leg (LA -> Albuquerque) | `option_pressed $A4D0`, `start_pressed $A3BE` | x4 presses `$79` F -> B, held 120 frames -> 8, fire ignored, START: tod `$20`, night drive (`opt_drive.png`) |
 
@@ -410,10 +410,12 @@ All in `dash_digits $BA5A`, run on **odd driving frames only** (`drive_tail`, `$
 | **rpm digits** | `$7556/$7557` = BCD of `2 x min($54-$AC, $31)` via `tab_8C26` + the fixed "00": idle `$AC=$52` -> 0400, `$AC=$0B` -> 9800 (every frame, `$A90F`) | `$A90F-$A926` |
 | **mph digits** | `$756B-$756D`: hundreds = speed div `$32`, then `tab_8C26` (x2 in BCD) | `$BBC9-$BBF8` |
 | **timer** | `$7560/61` hours, `$7563/64` minutes (BCD via `digit_chars $1036`); player game only | `$BA60-$BA8D` |
-| **odometer** | miles to go: hundreds/tens/units/tenths as redefined characters `$7338/$7340/$7348/$7350` (charset `$7000`, CHBASE `$70` in the dashboard; the thousands '0' is fixed text), 8 glyph rows copied from a vertical digit strip at `$7400 + digit*8 + roll`. Roll: tenths `tab_8C58[dist_frac>>4]` (7..0); units `tab_8C62[tenths]` (0..7) always; tens the same but only while units = 9; hundreds only while tens = units = 9; on the map (`$3E` bit7) tens/hundreds do not roll. Static (the glyph strip order was not checked against a picture) | `$BA90-$BB1F` |
-| **P3 dashboard element** (probably a rev warning light; its graphic was not checked) | HPOSP3 (SMC `$8F10`) = `$40` (shown) normally and after a blow-up, blinking 0/`$40` (frame bit1) while over-revving in gear 0-2 with the trigger down | `overrev_check $A8F8` |
-| **fuel gauge** | missile 1 at HPOSM1 = `fuel/2 + $34`; gauge chars `$757E/$757F` flash below 8 units | DLI `$8F01`, `$A95F` |
-| **radar light** | HPOSM0 (SMC `$8F15`) `$C2`/0 by frame bit1 (2 frames on, 2 off) while `$17` bit7 | `$A97D-$A98B` |
+| **odometer** | miles to go: hundreds/tens/units/tenths as redefined characters `$7338/$7340/$7348/$7350` (charset `$7000`, CHBASE `$70` in the dashboard; the thousands '0' is fixed text), 8 glyph rows copied from a vertical digit strip at `$7400 + digit*8 + roll`. Roll: tenths `tab_8C58[dist_frac>>4]` (7..0); units `tab_8C62[tenths]` (0..7) always; tens the same but only while units = 9; hundreds only while tens = units = 9; on the map (`$3E` bit7) tens/hundreds do not roll. **Strip order** (`odo_digit_strip`, load image and RAM): digits 0-9 at `$7400 + 8d`, then a second 0 at `$7450` (rows 1-6 drawn, rows 0 and 7 blank), so the 9 -> 0 roll reads on into a 0 | `$BA90-$BB1F` |
+| **rpm digit box (P3)** | P3, quad width, colour `$80` (data `$0F`, rows 192-199: study render, unverified here). HPOSP3 (SMC `$8F10`) = `$40` (shown) normally and after a blow-up, **blinking 0/`$40` (frame bit1) while over-revving** in gear 0-2 with the trigger down: the "rev warning" is the rpm box itself blinking (`docs/DASHBOARD_G4.md`, 0-px render of 52 dumps) | `overrev_check $A8F8`, DLI `$8F0F` |
+| **timer box / mph box** | timer box = P2 quad, HPOSP2 `$6C`, colour `$80`; mph box = M2 + M3 quad (HPOS `$AB`, `$A3`), colour COLPM2/3 = `$80` (SIZEP2/3 `$FF`, SIZEM `$F1`). Digits in the boxes: GTIA hi-res rule, COLPF1 `$0A` luminance with the box hue = `$8A` (study) | DLI `$8EDA-$8F20` |
+| **fuel gauge** | missile 1, normal width, colour COLPM1 `$1C`, at HPOSM1 = `fuel/2 + $34` (fuel 0..`$2A`; rows 190-199 per study); gauge chars `$3A/$3B` at `$757E/$757F` flash with frame bit 3 below 8 units | DLI `$8F01`, `$A95F` |
+| **radar light** | missile 0, double width, colour COLPM0 `$4C` (rows 194-199 per study): HPOSM0 (SMC `$8F15`) `$C2`/0 by frame bit1 (2 frames on, 2 off) while `$17` bit7 | `$A97D-$A98B`, DLI `$8F14` |
+| **message line** | mode 6 (beam 37-44), narrow playfield (VBI `DMACTL=$31`, `$BF92`): 16 chars from colour clock `$40`; font = OS ROM (CHBASE `$E0` set in the VBI `$BD25`; the DLI switches to `$70` for the road). All text is PF0 and **COLPF0 = `frame_ctr $02` every frame** (`$BF75`), so the line cycles through every colour value. The 27 glyphs used are identical in AltirraOS and the XL OS ROM (study: 36 screenshots, 0 px) | VBI `$BF72-$BF77`, `msg_select $BEEA` |
 
 Needle positions live in code (SMC) and are not reset at a leg start: port them as two variables. The needles lag
 the target by one step per 2 frames (e.g. 0 -> 128 mph takes the mph needle 16 steps = 32 frames at least).
@@ -605,7 +607,26 @@ colours 1-3 = horizon COLPF0/1/2), rows 64-168 = the road: a right-angled triang
 one pixel wider per row) whose perspective and curves come entirely from the per-line window (7a). Edges and centre
 line use colour 1/2 (band colours, 7c), surface colour 3 (COLPF2 = road colour), outside colour 0 (COLBK = ground).
 Terrain changes only the horizon art (`$2269-$2AFD`: snow 768 bytes, fog 599 bytes differ from plains; extracted as
-`road_bitmap_2000_3fff_terrain0D/0E.*`; terrains 9, `$0B`, `$0C` not captured). Rows ~50-57 hold the city skyline (7a).
+`road_bitmap_2000_3fff_terrain0D/0E.*`).
+
+**Horizon art per leg (`horizon_blit $80FC`, 2026-12-04; `docs/CITY_SKYLINES_PER_CITY.md`, `tools/atari_skyline.py`).**
+Called at `warm_start $A132` and at every leg start (`map_start_drive $BA0F`). 10 block copies Y = 9..0 from
+`blit_src_hi/lo` (`tab_9543/9443`) to `blit_dst_lo/hi` (`tab_9243/9343`), `blit_count` (`tab_9043`) bytes in rows of
+`blit_width_m1`+1 (`tab_9143`); the source is read from its last byte down and rows are filled right to left, top row
+first (dest += `$30`), so **source blocks are stored bottom row first**.
+- Y 0-7: the **mesa strip**, 8 copies of one 6-byte x 13-row block at `$2266 + 6Y` (the 24-px periodic horizon, 7a).
+  Source per terrain (`map_start_drive $B9FE-$BA0D`, Y = terrain - 8): `mesa_src_hi/lo` (`tab_6FE4/6FEA`): 9 and `$0D`
+  `$44A8`, `$0A` `$445A`, `$0B` `$44F6`, `$0C` and `$0E` `$4544` (`$0E` reads one past the 6-entry tables and lands on
+  `$4544`). Then the ground strip `$24D6-$24E6` = `ground_strip_tab $973A[terrain]` (`$BA12`).
+- Y 8-9: the **destination city's skyline**, two halves of 14 bytes x 18 rows at `$27B2`/`$27C0` = **rows 41-58, bytes
+  2-29 (px 8-119)**. Sources per `city_to $3D` (`$B9E4-$B9FB`): `skyline_left_hi/lo` (`tab_6F81/6F9A`),
+  `skyline_right_hi/lo` (`tab_6FB3/6FCC`), in city order at `$4628 + 504*city`; **22 different skylines** (21 leg ends +
+  Seattle, which no leg reaches); Billings, El Paso and Charlotte reuse Albuquerque's pointers (`$5FC1/$60BD`) with
+  their own colours; Miami lies outside the run (`$75D8/$76D4`). Art is bottom-aligned at row 58, 9-18 art rows.
+- Nothing else writes rows 41-58 (the markings are the only bitmap writes while driving). Check (study): applying the
+  copies to the `day` bitmap reproduces all 7 trace bitmaps byte for byte (4 destinations, terrains `$0A/$0B/$0D/$0E`).
+  Colours: 5c "skyline colours". Extracted: `assets/atari/extracted/skyline_c*.bin/.png` (per city),
+  `skyline_mesa_src*.bin/.png` (13 rows x 6 bytes, top row first).
 
 **Markings = the 59-byte writes of Stage 0 (live: every bitmap change while driving is one of these).**
 `road_markings $B412`, **odd frames only** (30 Hz), skipped while a tune plays: `mark_phase $2B -= min(2*speed, $74)`;
@@ -664,8 +685,9 @@ warm_start), `$1000-$10FF`, `$1463+8k`, `$9072`, `$90AD-$90CA`, `$90E1`, `$90F1`
 **Traces** (NTSC, `tests/data/road_trace_*.json.gz`, every driving frame; natural input unless noted): `day` 1,990 frames
 (LA -> Albuquerque: straights, curves both ways, cruise, brake to 0 and restart, off-road weaves), `night` 600 (OPTION x8,
 start hour 7; dusk ramp by poke of tod), `snow` 600 (Billings -> Denver by poke of the map leg; snow at night by poke of
-tod), `fog` 300 (St. Louis -> Cincinnati by poke), `city` 388 (CITY LIMITS and arrival, distance by poke), `city_skyline`
-760 (see 7a), `steering` 300 (STEERING TEST leg Detroit -> Cincinnati by poke: hazard `$32=3` colour tables).
+tod), `fog` 300 (St. Louis -> Nashville by poke), `city` 388 (CITY LIMITS and arrival, distance by poke), `city_skyline`
+760 (see 7a), `steering` 300 (STEERING TEST leg Dallas -> Houston by poke: hazard `$32=3` colour tables). Leg names
+from the traces' `$3C`/`$3D` (fog 9 -> 16, steering 15 -> 20; corrected 2026-12-04).
 Run times 3-10 min each (`--lite` ~0.4 s/frame). **Result: 4,938 frames, every layer byte-exact on every frame except
 one `curve_step` frame on `steering`** (live `$5E=0` from the `$ADAE` object-spawn reset, model `$37`) (geometry and accumulate 995/995 and DL build
 995/995 on `day`, where those intermediate stops were recorded; the other traces check them end to end), every kernel
@@ -700,7 +722,11 @@ tune plays are not recorded (no driving logic runs).
 ### 7f. Open questions (Stage 3)
 
 - The horizon scroll `$AB9C` (steering delta -> `$07`/`$0A0F`/`$31`) is static only; steering itself is Stage 5.
-- Horizon art for terrains 9, `$0B`, `$0C` and other routes not extracted (built by `sub_80FC` at the leg start).
+- **Answered 2026-12-04 (7b):** the horizon art of every terrain (4 mesa sources: 9/`$0D`, `$0A`, `$0B`, `$0C`/`$0E`)
+  and all 22 city skylines are extracted from the load image (`horizon_blit`). Live-confirmed in bitmaps: mesas via
+  `$0A/$0B/$0D/$0E`, skylines Albuquerque, Denver, Nashville, Houston; on screen only Albuquerque by day. Still static:
+  terrains 9 and `$0C` (9 = same bytes as `$0D`), the other 17 skylines, night/fog skyline colours, the skyline pan
+  range and whether every art row shows in play (captures listed in `docs/CITY_SKYLINES_PER_CITY.md` section 5).
 - The left edge for HSCROL > 12 (p < HSCROL reads the previous byte) is outside Altirra's visible window; real TV overscan
   not checked. P/M hpos to screenshot mapping (x = 2*(hpos-`$2C`)) is derived from the playfield calibration only.
 - `$40B4` (`tab_40A6[14]`, avg-mph minutes) is overwritten by the markings: effect on the 14-minute avg mph not checked live.

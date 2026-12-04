@@ -131,10 +131,1260 @@
   "g_79": 15,
   "g_FC": 0,
   "g_hzlo": 103,
-  "g_hzhi": 34
+  "g_hzhi": 34,
+  "g_17": 0,
+  "g_19": 0,
+  "g_1B": 0,
+  "g_1D": 96,
+  "g_1F": 0,
+  "g_20": 0,
+  "g_23": 41,
+  "g_37": 18,
+  "g_38": 8,
+  "g_39": 64,
+  "g_3A": 131,
+  "g_3E": 64,
+  "g_6C": 144,
+  "g_BB22": 0,
+  "g_BB4F": 0,
+  "g_BBAB": 26
  },
  "persist": 5,
  "contrast": {
   "0F": 45
+ },
+ "l1": {
+  "msg_cols64": [
+   38,
+   61
+  ],
+  "top_scroll_x": 272,
+  "top_scroll_y": 10,
+  "hit": {
+   "line": 59,
+   "tile_row": 8,
+   "pixel_row": 5,
+   "col64": 63,
+   "screen_x": 232
+  },
+  "sky_tile": 16,
+  "overlay": {
+   "38,5": {
+    "road_tile": 0,
+    "what": "msg",
+    "index": 230
+   },
+   "39,5": {
+    "road_tile": 0,
+    "what": "msg",
+    "index": 231
+   },
+   "40,5": {
+    "road_tile": 0,
+    "what": "msg",
+    "index": 232
+   },
+   "41,5": {
+    "road_tile": 0,
+    "what": "msg",
+    "index": 233
+   },
+   "42,5": {
+    "road_tile": 0,
+    "what": "msg",
+    "index": 234
+   },
+   "43,5": {
+    "road_tile": 0,
+    "what": "msg",
+    "index": 235
+   },
+   "44,5": {
+    "road_tile": 0,
+    "what": "msg",
+    "index": 236
+   },
+   "45,5": {
+    "road_tile": 0,
+    "what": "msg",
+    "index": 237
+   },
+   "46,5": {
+    "road_tile": 0,
+    "what": "msg",
+    "index": 238
+   },
+   "47,5": {
+    "road_tile": 0,
+    "what": "msg",
+    "index": 239
+   },
+   "48,5": {
+    "road_tile": 0,
+    "what": "msg",
+    "index": 240
+   },
+   "49,5": {
+    "road_tile": 0,
+    "what": "msg",
+    "index": 241
+   },
+   "50,5": {
+    "road_tile": 0,
+    "what": "msg",
+    "index": 242
+   },
+   "51,5": {
+    "road_tile": 0,
+    "what": "msg",
+    "index": 243
+   },
+   "52,5": {
+    "road_tile": 0,
+    "what": "msg",
+    "index": 244
+   },
+   "53,5": {
+    "road_tile": 0,
+    "what": "msg",
+    "index": 245
+   },
+   "54,5": {
+    "road_tile": 0,
+    "what": "msg",
+    "index": 246
+   },
+   "55,5": {
+    "road_tile": 0,
+    "what": "msg",
+    "index": 247
+   },
+   "56,5": {
+    "road_tile": 0,
+    "what": "msg",
+    "index": 248
+   },
+   "57,5": {
+    "road_tile": 0,
+    "what": "msg",
+    "index": 249
+   },
+   "58,5": {
+    "road_tile": 0,
+    "what": "msg",
+    "index": 250
+   },
+   "59,5": {
+    "road_tile": 0,
+    "what": "msg",
+    "index": 251
+   },
+   "60,5": {
+    "road_tile": 0,
+    "what": "msg",
+    "index": 252
+   },
+   "61,5": {
+    "road_tile": 0,
+    "what": "msg",
+    "index": 253
+   },
+   "63,8": {
+    "road_tile": 0,
+    "what": "hit",
+    "index": 254
+   },
+   "32,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 0
+   },
+   "33,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 122
+   },
+   "34,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 123
+   },
+   "35,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 124
+   },
+   "36,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 192
+   },
+   "37,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 139
+   },
+   "38,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 139
+   },
+   "39,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 139
+   },
+   "40,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 125
+   },
+   "41,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 126
+   },
+   "42,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 127
+   },
+   "43,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 128
+   },
+   "44,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 129
+   },
+   "45,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 130
+   },
+   "46,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 131
+   },
+   "47,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 132
+   },
+   "48,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 133
+   },
+   "49,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 134
+   },
+   "50,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 135
+   },
+   "51,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 0
+   },
+   "52,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 136
+   },
+   "53,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 195
+   },
+   "54,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 196
+   },
+   "55,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 137
+   },
+   "56,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 138
+   },
+   "57,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 139
+   },
+   "58,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 139
+   },
+   "59,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 140
+   },
+   "60,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 141
+   },
+   "61,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 142
+   },
+   "62,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 0
+   },
+   "63,14": {
+    "road_tile": 0,
+    "what": "dash0",
+    "index": 0
+   },
+   "32,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 0
+   },
+   "33,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 143
+   },
+   "34,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 0
+   },
+   "35,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 144
+   },
+   "36,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 197
+   },
+   "37,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 198
+   },
+   "38,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 194
+   },
+   "39,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 194
+   },
+   "40,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 145
+   },
+   "41,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 199
+   },
+   "42,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 200
+   },
+   "43,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 201
+   },
+   "44,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 202
+   },
+   "45,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 146
+   },
+   "46,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 203
+   },
+   "47,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 204
+   },
+   "48,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 147
+   },
+   "49,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 205
+   },
+   "50,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 206
+   },
+   "51,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 148
+   },
+   "52,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 207
+   },
+   "53,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 208
+   },
+   "54,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 209
+   },
+   "55,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 210
+   },
+   "56,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 149
+   },
+   "57,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 211
+   },
+   "58,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 212
+   },
+   "59,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 213
+   },
+   "60,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 150
+   },
+   "61,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 151
+   },
+   "62,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 152
+   },
+   "63,15": {
+    "road_tile": 42,
+    "what": "dash1",
+    "index": 153
+   },
+   "32,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 0
+   },
+   "33,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 154
+   },
+   "34,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 155
+   },
+   "35,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 156
+   },
+   "36,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 157
+   },
+   "37,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 158
+   },
+   "38,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 159
+   },
+   "39,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 160
+   },
+   "40,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 161
+   },
+   "41,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 214
+   },
+   "42,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 215
+   },
+   "43,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 216
+   },
+   "44,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 217
+   },
+   "45,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 162
+   },
+   "46,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 163
+   },
+   "47,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 164
+   },
+   "48,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 165
+   },
+   "49,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 166
+   },
+   "50,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 167
+   },
+   "51,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 168
+   },
+   "52,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 218
+   },
+   "53,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 219
+   },
+   "54,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 220
+   },
+   "55,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 221
+   },
+   "56,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 169
+   },
+   "57,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 170
+   },
+   "58,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 171
+   },
+   "59,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 172
+   },
+   "60,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 173
+   },
+   "61,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 174
+   },
+   "62,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 175
+   },
+   "63,16": {
+    "road_tile": 0,
+    "what": "dash2",
+    "index": 176
+   },
+   "32,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 0
+   },
+   "33,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 177
+   },
+   "34,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 178
+   },
+   "35,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 179
+   },
+   "36,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 180
+   },
+   "37,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 181
+   },
+   "38,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 181
+   },
+   "39,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 181
+   },
+   "40,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 181
+   },
+   "41,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 182
+   },
+   "42,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 222
+   },
+   "43,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 223
+   },
+   "44,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 183
+   },
+   "45,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 0
+   },
+   "46,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 184
+   },
+   "47,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 224
+   },
+   "48,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 225
+   },
+   "49,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 226
+   },
+   "50,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 227
+   },
+   "51,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 0
+   },
+   "52,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 185
+   },
+   "53,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 228
+   },
+   "54,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 229
+   },
+   "55,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 186
+   },
+   "56,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 181
+   },
+   "57,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 181
+   },
+   "58,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 187
+   },
+   "59,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 188
+   },
+   "60,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 189
+   },
+   "61,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 190
+   },
+   "62,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 0
+   },
+   "63,17": {
+    "road_tile": 0,
+    "what": "dash3",
+    "index": 0
+   }
+  }
+ },
+ "kernel_timing": {
+  "head_cycles": 302,
+  "off59": 8,
+  "on60": 126,
+  "tail_off": 55,
+  "tail_on": 166,
+  "palette_write_cycles": 104
+ },
+ "dash": {
+  "units": 39,
+  "drawn_bytes": 39,
+  "vars": [
+   "rpm",
+   "mph",
+   "blink",
+   "rpm0",
+   "rpm1",
+   "mph0",
+   "mph1",
+   "mph2",
+   "odo0",
+   "odo1",
+   "odo2",
+   "odo3",
+   "timer0",
+   "timer1",
+   "timer2",
+   "timer3"
+  ],
+  "vaddr": [
+   7280,
+   7296,
+   7312,
+   7328,
+   7520,
+   7536,
+   7552,
+   7568,
+   7648,
+   7664,
+   7224,
+   7240,
+   7416,
+   7432,
+   7448,
+   7464,
+   7592,
+   7608,
+   7624,
+   7640,
+   7752,
+   7768,
+   9668,
+   9702,
+   7248,
+   7256,
+   7264,
+   7272,
+   7480,
+   7496,
+   7512,
+   7688,
+   7704,
+   7720,
+   7736,
+   7352,
+   7368,
+   7384,
+   7400
+  ],
+  "msg_lines": [
+   "msg0",
+   "msg1",
+   "msg2",
+   "msg3",
+   "msg4",
+   "msg5",
+   "msg6",
+   "msg7",
+   "msg8",
+   "msg9",
+   "msg10",
+   "msg11",
+   "msg12",
+   "msg13",
+   "attract_8A0C",
+   "attract_8A1B"
+  ],
+  "unit_cells": [
+   [
+    1,
+    9
+   ],
+   [
+    1,
+    10
+   ],
+   [
+    1,
+    11
+   ],
+   [
+    1,
+    12
+   ],
+   [
+    2,
+    9
+   ],
+   [
+    2,
+    10
+   ],
+   [
+    2,
+    11
+   ],
+   [
+    2,
+    12
+   ],
+   [
+    3,
+    10
+   ],
+   [
+    3,
+    11
+   ],
+   [
+    0,
+    21
+   ],
+   [
+    0,
+    22
+   ],
+   [
+    1,
+    20
+   ],
+   [
+    1,
+    21
+   ],
+   [
+    1,
+    22
+   ],
+   [
+    1,
+    23
+   ],
+   [
+    2,
+    20
+   ],
+   [
+    2,
+    21
+   ],
+   [
+    2,
+    22
+   ],
+   [
+    2,
+    23
+   ],
+   [
+    3,
+    21
+   ],
+   [
+    3,
+    22
+   ],
+   null,
+   null,
+   [
+    1,
+    4
+   ],
+   [
+    1,
+    4
+   ],
+   [
+    1,
+    5
+   ],
+   [
+    1,
+    5
+   ],
+   [
+    1,
+    25
+   ],
+   [
+    1,
+    26
+   ],
+   [
+    1,
+    27
+   ],
+   [
+    3,
+    15
+   ],
+   [
+    3,
+    16
+   ],
+   [
+    3,
+    17
+   ],
+   [
+    3,
+    18
+   ],
+   [
+    1,
+    14
+   ],
+   [
+    1,
+    15
+   ],
+   [
+    1,
+    17
+   ],
+   [
+    1,
+    18
+   ]
+  ],
+  "unit_planes": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   null,
+   null,
+   0,
+   1,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "unit_kinds": [
+   "tab",
+   "tab",
+   "tab",
+   "tab",
+   "tab",
+   "tab",
+   "tab",
+   "tab",
+   "tab",
+   "tab",
+   "tab",
+   "tab",
+   "tab",
+   "tab",
+   "tab",
+   "tab",
+   "tab",
+   "tab",
+   "tab",
+   "tab",
+   "tab",
+   "tab",
+   "nt",
+   "nt",
+   "tab2",
+   "tab2",
+   "tab2",
+   "tab2",
+   "xor",
+   "xor",
+   "xor",
+   "xor",
+   "xor",
+   "xor",
+   "xor",
+   "xor",
+   "xor",
+   "xor",
+   "xor"
+  ],
+  "unit_groups": [
+   "rpm",
+   "rpm",
+   "rpm",
+   "rpm",
+   "rpm",
+   "rpm",
+   "rpm",
+   "rpm",
+   "rpm",
+   "rpm",
+   "mph",
+   "mph",
+   "mph",
+   "mph",
+   "mph",
+   "mph",
+   "mph",
+   "mph",
+   "mph",
+   "mph",
+   "mph",
+   "mph",
+   "blink",
+   "blink",
+   "rpm_d",
+   "rpm_d",
+   "rpm_d",
+   "rpm_d",
+   "mph_d",
+   "mph_d",
+   "mph_d",
+   "odo",
+   "odo",
+   "odo",
+   "odo",
+   "timer_d",
+   "timer_d",
+   "timer_d",
+   "timer_d"
+  ],
+  "nt_dyn": [
+   9668,
+   9669,
+   9670,
+   9671,
+   9702,
+   9703
+  ]
+ },
+ "ground_copies": [
+  122,
+  254
+ ],
+ "chr1_first": 122,
+ "dash_line0": 179,
+ "ctrl_top": 185,
+ "ctrl_band": 168,
+ "dash_palettes": [
+  15,
+  1,
+  16,
+  34,
+  15,
+  53,
+  16,
+  38,
+  15,
+  16,
+  40,
+  40,
+  15,
+  15,
+  15,
+  15
+ ],
+ "queue": {
+  "entries": 24,
+  "entry_bytes": 10
+ },
+ "idx": {
+  "dash": 121,
+  "dash_tiles": 108,
+  "msg": 230,
+  "hit": 254
+ },
+ "sprites": {
+  "first": 32,
+  "n": 8,
+  "hit": 33,
+  "marker": [
+   35,
+   37
+  ],
+  "light": 39,
+  "palette0": [
+   "$28",
+   "$35",
+   "$0F"
+  ],
+  "palette1": [
+   "$06",
+   "$35",
+   "$0F"
+  ],
+  "marker_geo": {
+   "x": [
+    11,
+    19
+   ],
+   "width": 12,
+   "lines": 3,
+   "row_fuel0": 24,
+   "line_fuel0": 203,
+   "rule": "top row = row_fuel0 - fuel/2 (1 line per 2 fuel units), in front of BG",
+   "red_max_fuel": 10,
+   "fuel_max": 42
+  },
+  "light_geo": {
+   "x": 243,
+   "row0": 12,
+   "line0": 191,
+   "size": [
+    8,
+    6
+   ],
+   "rule": "behind BG, inside the ring (Atari M0)"
+  }
  }
 }

@@ -16,7 +16,7 @@ void main(void)
     frame_wait();              /* first NMI with the display on */
     rd_overruns = 0;
     for (;;) {
-        rd_kernel();           /* window A idle -> sprite-0 hit line 62 -> band lines 63-177 */
+        rd_kernel();           /* window A idle -> hit line 59 -> band lines 63-177 -> dashboard palettes */
         rd_frame();            /* window B: road logic of the next frame */
         rd_wait();             /* NMI: OAM DMA, palette, scroll */
     }

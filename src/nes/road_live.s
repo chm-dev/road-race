@@ -24,7 +24,8 @@
         .module road_live
 
         .globl  _rd_frame, _rd_reset, _rd_wait, _rd_wait_exit
-        .globl  _rd_jk, _rd_jh, _rd_vp, _rd_ytmp, _rd_dummy
+        .globl  _rd_jk, _rd_jh, _rd_vp, _rd_ytmp, _rd_dummy, _rd_road_z
+        .globl  _ds_every, _ds_tail, _ds_render, _ds_msgcol, _ds_msg_want
         .globl  _rd_pad, _rd_test_ctl, _rd_test_pad, _rd_overruns, _rd_nbegin, _rd_nend
         .globl  _rd_zwant, _rd_zcur, _rd_bandbase
         .globl  _rd_frame_begin, _rd_frame_end, _rd_pal_end, _rd_geo_begin, _rd_geo_end, _rd_jk_end
@@ -34,7 +35,7 @@
         .globl  _rd_var, _rd_a2n, _rd_ref_t, _rd_kh, _T1400, _T9273, _T90E1, _T91E1
         .globl  g_5E, g_60, g_6D, g_26, g_28, g_5F, g_2F, g_09, g_0A
         .globl  g_00, g_02, g_07, g_0B, g_27, g_29, g_2B, g_30, g_31, g_32, g_34, g_3F, g_42
-        .globl  g_5A, g_5B, g_5C, g_5D, g_61, g_69, g_6A, g_76, g_77, g_79, g_FC, g_hzlo, g_hzhi
+        .globl  g_5A, g_5B, g_5C, g_5D, g_61, g_69, g_6A, g_76, g_77, g_79, g_FC, g_hzlo, g_hzhi, g_17, g_19, g_23
 
 ; ground_colour_tab $90FE = _T90E1+0x1D; horizon $91F1 (COLPF0) = _T91E1+0x10, $9201 (COLPF1) = +0x20,
 ; sky_colour_tab $9211 = +0x30, band colour base $9218 = +0x37
@@ -42,6 +43,8 @@
 PAD_A     = 0x80
 PAD_B     = 0x40
 PAD_SEL   = 0x20
+PAD_UP    = 0x08
+PAD_DOWN  = 0x04
 PAD_LEFT  = 0x02
 PAD_RIGHT = 0x01
 
@@ -56,6 +59,7 @@ Z_NONE    = 0xFF
 _rd_vp::        .ds 2                   ; VAR row of the current marking phase (kernel: lda [vp],y)
 _rd_ytmp::      .ds 1                   ; kernel temp
 _rd_dummy::     .ds 1                   ; kernel `bit` target (3-cycle pad)
+_rd_road_z::    .ds 1                   ; road colour (NES): the kernel restores BG2 slot 3 ($3F0B) to it on line 59
 
         .area _BSS
 _rd_jk::        .ds 51                  ; a0 per road pair (kernel)
@@ -116,7 +120,7 @@ _rd_frame::
         lda     _rd_test_ctl            ; tests: bit 1 = freeze (state, palette, jk unchanged)
         and     #2
         beq     _rd_frame_begin
-        rts
+        jmp     _ds_render              ; frozen: the dashboard queue still drains / deferred cells still draw
 _rd_frame_begin::
         inc     _rd_nbegin
         bne     0$
@@ -151,6 +155,7 @@ _rd_steer_end::
 1$:     jsr     rd_colours              ; band ends, colours, palette shadow (before the slow part)
 _rd_pal_end::
         jsr     rd_horizon
+        jsr     _ds_every               ; dashboard inputs, every frame (dash.s)
         bit     *g_2F
         bmi     rdf_odd
 _rd_geo_begin::
@@ -163,6 +168,7 @@ _rd_jk_end::
 rdf_odd:
         jsr     rd_markings             ; odd frames
 rdf_end:
+        jsr     _ds_tail                ; dashboard frame on its parity (dash.s DS_PARITY)
         inc     _rd_nend
         bne     _rd_frame_end
         inc     _rd_nend+1
@@ -214,7 +220,30 @@ rd_placeholder:
 4$:     lda     g_79
         and     #0x0F
         sta     g_79
-        jmp     6$
+        txa                             ; dashboard test helpers (PLACEHOLDER, dash.s):
+        and     #PAD_UP                 ;   SELECT+up: next message line
+        beq     41$
+        lda     _ds_msg_want
+        clc
+        adc     #1
+        and     #0x0F
+        sta     _ds_msg_want
+41$:    txa
+        and     #PAD_DOWN               ;   SELECT+down: fuel -4 (from 0 back to full $2A)
+        beq     43$
+        lda     g_23
+        sec
+        sbc     #4
+        bcs     42$
+        lda     #0x2A
+42$:    sta     g_23
+43$:    txa
+        and     #PAD_B                  ;   SELECT+B: radar on/off ($17 bit7)
+        beq     44$
+        lda     g_17
+        eor     #0x80
+        sta     g_17
+44$:    jmp     6$
 5$:     lda     _rd_pad                 ; left -> PORTA bit 2 low, right -> bit 3 low
         and     #PAD_LEFT
         beq     51$
@@ -247,9 +276,13 @@ rd_placeholder:
         and     #15
         bne     9$
 82$:    lda     *g_5F
-        beq     9$
+        beq     83$
         dec     *g_5F
 9$:     rts
+83$:    lda     g_19                    ; PLACEHOLDER "repair": over-rev counter cleared at 0 mph (Stage 5: pump)
+        and     #0x7F
+        sta     g_19
+        rts
 
 ; =====================================================================================================
 ; steer_input $AADC .. $AC74 (falls into police_hold at $AC77 = return here).  PORTA -> _rd_porta.
@@ -702,8 +735,9 @@ rd_colours:
         lda     _rd_a2n,x
         sta     _rd_road_n
         sta     __crt0_paletteShadow+6
-        sta     __crt0_paletteShadow+9
         sta     __crt0_paletteShadow+12
+        sta     *_rd_road_z             ; BG2 slot 3 ($3F0B, shadow+9) holds the message colour above line 59
+        jsr     _ds_msgcol
 _rd_zone_begin::
         ; ---- zone band colours (ZoneColours): per zone y = 0..2, reference line threshold T_y:
         ;      band X = walk X = 6 down while $F5,X >= T_y; colour = base + 6 - X

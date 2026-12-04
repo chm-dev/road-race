@@ -5,18 +5,39 @@
 ; TC/TN/TX page-aligned (lda abs,y never crosses), no branches: constant 114/114/113 cycles.
 ;
         .module road_kernel
-        .globl  _rd_kernel, _rdk_hit, _rdk_done, _rd_jk_build, _rd_jk, _rd_jh
+        .globl  _rd_kernel, _rdk_hit, _rdk_band, _rdk_tail, _rdk_done, _rd_road_z, _shadow_PPUMASK, _rd_jk_build, _rd_jk, _rd_jh
         .globl  _rd_vp, _rd_ytmp, _rd_dummy, _rd_TX, _rd_TC, _rd_TN
         .area   _CODE
 _rd_kernel::
-        ldx     #0
+        ldx     #0x3F           ; preloaded: line-59 palette restore ($3F0B)
+        ldy     #0x0B
+        lda     #0
 1$:     bit     0x2002          ; previous frame's hit flag clears
         bvs     1$
-2$:     bit     0x2002          ; sprite-0 hit on line 62
+2$:     bit     0x2002          ; sprite-0 hit on line 59
         bvc     2$
 _rdk_hit::
-        bit     *_rd_dummy     ; 3
-        jsr     rd_sled_end-9  ; 30
+        nop
+        nop
+        sta     0x2001          ; 8: rendering off (hblank 59)
+        stx     0x2006
+        sty     0x2006          ; v = $3F0B
+        lda     *_rd_road_z     ; road colour (the NMI uploaded the message colour into BG2 slot 3)
+        sta     0x2007          ; 23: $3F0B restored; v = $3F0C (sky copy): line 60 shows the sky
+        lda     #0x04
+        sta     0x2006          ; NT bit of the top region
+        lda     #71
+        sta     0x2005          ; Y of line 61 (a blank road row)
+        lda     #16
+        sta     0x2005          ; X 272
+        lda     #0x02
+        sta     0x2006          ; 47: v <- t
+        jsr     rd_sled_end-30  ; 72
+        lda     *_shadow_PPUMASK
+        sta     0x2001          ; 126: rendering on (hblank 60)
+        jsr     rd_sled_end-54  ; 120
+        jsr     rd_sled_end-22  ; 56
+_rdk_band::
         ; ---- line 0 beam 70 NES 63 row Y 96 (114 cycles)
         lda     #96
         sta     *_rd_ytmp
@@ -34,7 +55,7 @@ _rdk_hit::
         lda     _rd_TX,y
         sta     0x2005          ; X: fine X now (hblank)
         stx     0x2006          ; v <- t
-        lda     #0x88
+        lda     #0xA8
         sta     0x2000          ; BG table $0000 for the band
         bit     *_rd_dummy     ; 3
         jsr     rd_sled_end-21  ; 54
@@ -2079,19 +2100,47 @@ _rdk_hit::
         stx     0x2006          ; v <- t
         bit     *_rd_dummy     ; 3
         jsr     rd_sled_end-24  ; 60
-        ; ---- restore (line 178): NT1, row BOTTOM_Y, X 0, BG $1000
+_rdk_tail::
         bit     *_rd_dummy     ; 3
-        jsr     rd_sled_end-5  ; 22
-        lda     #0x04
-        sta     0x2006
-        lda     #216
-        sta     0x2005
-        ldx     #0x60
-        ldy     #0x99
+        jsr     rd_sled_end-13  ; 38
+        ldy     #0xB9
+        sty     0x2000          ; 47: BG $1000, NT1 (t only)
         lda     #0
-        sta     0x2005          ; X
-        stx     0x2006          ; v <- t
-        sty     0x2000
+        ldx     #0x3F
+        sta     0x2001          ; 55: rendering off (hblank 177)
+        stx     0x2006
+        sta     0x2006          ; v = $3F00
+        ldx     #0x10
+        ldy     #0x28
+        lda     #0x0F
+        sta     0x2007          ; $3F00 = $0F
+        sta     0x2007          ; $3F01 = $0F
+        sta     0x2007          ; $3F02 = $0F
+        sta     0x2007          ; $3F03 = $0F
+        sta     0x2007          ; $3F04 = $0F
+        lda     #0x01
+        sta     0x2007          ; $3F05 = $01
+        stx     0x2007          ; $3F06 = $10
+        lda     #0x22
+        sta     0x2007          ; $3F07 = $22
+        stx     0x2007          ; $3F08 (never shown)
+        lda     #0x35
+        sta     0x2007          ; $3F09 = $35
+        stx     0x2007          ; $3F0A = $10
+        lda     #0x26
+        sta     0x2007          ; $3F0B = $26
+        stx     0x2007          ; $3F0C (never shown)
+        stx     0x2007          ; $3F0D = $10
+        sty     0x2007          ; $3F0E = $28
+        sty     0x2007          ; $3F0F = $28
+        lda     #0x05
+        sta     0x2006
+        lda     #0xC0
+        sta     0x2006          ; v = $05C0: T14 row 0 of NT1 (fine Y 0), x 0 (v was on $3F10 = black)
+        lda     #0
+        sta     0x2005          ; fine X 0
+        lda     *_shadow_PPUMASK
+        sta     0x2001          ; 166: rendering on (hblank 178)
 _rdk_done::
         rts
 

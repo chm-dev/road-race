@@ -1,81 +1,81 @@
 {
- "frames_band": 2623,
- "even_frames": 1274,
- "odd_frames": 1273,
- "nmis": 2623,
- "logic_even_mean": 7257,
- "logic_odd_mean": 1734,
+ "frames_band": 3455,
+ "even_frames": 1511,
+ "odd_frames": 1512,
+ "nmis": 3455,
+ "logic_even_mean": 7835,
+ "logic_odd_mean": 3705,
  "nmi": {
-  "min": 845,
-  "max": 850
+  "min": 871,
+  "max": 2079
  },
  "win_a": {
-  "min": 8555,
-  "max": 38348
+  "min": 7061,
+  "max": 38053
  },
  "kpoll": {
-  "min": 8281,
-  "max": 8547
+  "min": 7046,
+  "max": 8257
  },
  "band": {
-  "min": 13160,
-  "max": 13160
+  "min": 13540,
+  "max": 13540
  },
  "win_b": {
-  "min": 7181,
-  "max": 7190
+  "min": 7070,
+  "max": 7079
  },
  "logic_even": {
-  "min": 7031,
-  "max": 7393
+  "min": 7446,
+  "max": 8165
  },
  "logic_odd": {
-  "min": 1487,
-  "max": 1913
+  "min": 2864,
+  "max": 5934
  },
  "free_b": {
-  "min": 89,
-  "max": 5669
+  "min": 1115,
+  "max": 4181
  },
  "frame": {
-  "min": 29778,
-  "max": 29783
+  "min": 29777,
+  "max": 29784
  },
  "geo": {
-  "min": 5082,
-  "max": 5250
+  "min": 4946,
+  "max": 5252
  },
  "jk": {
   "min": 573,
-  "max": 573
+  "max": 1474
  },
  "steer": {
   "min": 189,
   "max": 520
  },
  "colours": {
-  "min": 941,
-  "max": 1119
+  "min": 975,
+  "max": 1153
  },
  "zone": {
   "min": 468,
-  "max": 618
+  "max": 594
  },
  "pre_geo": {
-  "min": 1306,
-  "max": 1781
+  "min": 1330,
+  "max": 1821
  },
  "logic_end_sl": {
-  "min": 191,
-  "max": 250
+  "min": 204,
+  "max": 258
  },
  "hit_sl": {
-  "min": 62,
-  "max": 62
+  "min": 59,
+  "max": 59
  },
  "hit_dot": {
-  "min": 24,
-  "max": 43
+  "min": 240,
+  "max": 259
  },
  "x_dot": {
   "min": 263,
@@ -86,20 +86,20 @@
   "max": 296
  },
  "c2000_dot": {
-  "min": 288,
+  "min": 293,
   "max": 312
  },
  "x_count": {
-  "min": 116,
-  "max": 116
+  "min": 115,
+  "max": 115
  },
  "vt_count": {
-  "min": 116,
-  "max": 116
+  "min": 115,
+  "max": 115
  },
  "c2000_count": {
-  "min": 2,
-  "max": 2
+  "min": 1,
+  "max": 1
  },
  "dma": {
   "min": 1,
@@ -110,14 +110,89 @@
   "max": 241
  },
  "overrun_logic": {
-  "min": 7172,
-  "max": 7393
+  "min": 7446,
+  "max": 8165
  },
  "idle": {
-  "min": 8281,
-  "max": 15696
+  "min": 7102,
+  "max": 14686
  },
- "overruns": 228,
- "frames_stepped": 2547,
- "captures": 38
+ "off59_dot": {
+  "min": 263,
+  "max": 282
+ },
+ "on60_dot": {
+  "min": 276,
+  "max": 295
+ },
+ "off177_dot": {
+  "min": 288,
+  "max": 307
+ },
+ "on178_dot": {
+  "min": 280,
+  "max": 299
+ },
+ "w2001_count": {
+  "min": 4,
+  "max": 4
+ },
+ "ds_every": {
+  "min": 356,
+  "max": 709
+ },
+ "ds_dash": {
+  "min": 952,
+  "max": 3599
+ },
+ "nmi_stripes": {
+  "min": 0,
+  "max": 12
+ },
+ "nmi_end_sl": {
+  "min": 248,
+  "max": 259
+ },
+ "nmi_dash": {
+  "min": 967,
+  "max": 2079
+ },
+ "rpm_gap": {
+  "min": 4,
+  "max": 4
+ },
+ "mph_gap": {
+  "min": 4,
+  "max": 4
+ },
+ "ds_built": {
+  "min": 0,
+  "max": 12
+ },
+ "logic_end_a": {
+  "min": 65535,
+  "max": 0
+ },
+ "logic_end_b": {
+  "min": 204,
+  "max": 258
+ },
+ "counters": {
+  "pal179_bad": 0,
+  "pal63_bad": 0,
+  "msgcol_bad": 0,
+  "msgcol_distinct": 52,
+  "rpm_bad": 0,
+  "mph_bad": 0,
+  "steps": 1512,
+  "draw_bad": 0,
+  "w2001_other": 0,
+  "blink_bad": 0,
+  "blink_off": 32,
+  "builds": 1512
+ },
+ "overruns": 232,
+ "skipped_builds": 0,
+ "frames_stepped": 3023,
+ "captures": 54
 }

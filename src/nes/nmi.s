@@ -5,6 +5,7 @@
 ; the middle of game logic; it never has to sit in vsync()):
 ;   1. OAM DMA from page __shadow_OAM_base (0 = skip)            ~514 cycles
 ;   2. palette shadow -> $3F00 (32 bytes)
+;   3a. dashboard / message CHR stripes (dash.s _ds_drain, at most 12 per NMI)
 ;   3. VRAM transfer buffer drain, unless main holds the buffer lock
 ;   4. scroll, PPUCTRL (NMI forced on), PPUMASK last, from main's shadows
 ;   5. sys_time += 1 (the frame flag frame_wait() waits on)
@@ -17,7 +18,7 @@
         .module nmi
         .include    "global.s"
 
-        .globl  .nmi_draw_list
+        .globl  .nmi_draw_list, _ds_drain
         .globl  __vram_transfer_buffer_valid, __vram_transfer_buffer_num_cycles_x8
 
 .macro WRITE_PALETTE_SHADOW
@@ -66,6 +67,9 @@ _nmi_handler::
         sta PPUCTRL
         WRITE_PALETTE_SHADOW
 
+        ; 3a. dashboard / message CHR stripes (dash.s queue): at most 12, the rest next NMI
+        lda #12
+        jsr _ds_drain
         ; 3. transfer buffer (bit 7 clear = locked by main or empty)
         bit *__vram_transfer_buffer_valid
         bpl 2$

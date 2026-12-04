@@ -136,24 +136,25 @@ L_80E5:
 * 80F7  E9 06     SBC #$06
 * 80F9  4C C7 BF  JMP L_BFC7
 
-; ---- sub_80FC   (called from $A132, $BA0F)
-sub_80FC:
+; ---- horizon_blit   (called from $A132, $BA0F)
+; 10 block copies Y=9..0 into the road bitmap: src blit_src_hi/lo[Y] read from its last byte down (source blocks stored bottom row first), dst blit_dst_lo/hi[Y], rows of blit_width_m1+1 bytes filled right to left, top row first (dst += $30), blit_count bytes. Y 0-7: mesa strip (8 x 6 bytes x 13 rows at $2266+6Y), Y 8-9: skyline halves (14 bytes x 18 rows at $27B2/$27C0 = rows 41-58, px 8-119). From warm_start $A132 and map_start_drive $BA0F (sources patched per city/terrain at $B9E4-$BA0D). Spec 7b, docs/CITY_SKYLINES_PER_CITY.md
+horizon_blit:
 * 80FC  A0 0A     LDY #$0A
 L_80FE:
 * 80FE  88        DEY
 * 80FF  30 43     BMI L_8144
 * 8101  84 B3     STY $B3
-* 8103  B9 43 95  LDA tab_9543,Y
+* 8103  B9 43 95  LDA blit_src_hi,Y
 * 8106  85 A8     STA $A8
-* 8108  B9 43 94  LDA tab_9443,Y
+* 8108  B9 43 94  LDA blit_src_lo,Y
 * 810B  85 A7     STA $A7
-* 810D  B9 43 92  LDA tab_9243,Y
+* 810D  B9 43 92  LDA blit_dst_lo,Y
 * 8110  85 CB     STA $CB
-* 8112  B9 43 93  LDA tab_9343,Y
+* 8112  B9 43 93  LDA blit_dst_hi,Y
 * 8115  85 CC     STA $CC
-* 8117  B9 43 91  LDA tab_9143,Y
+* 8117  B9 43 91  LDA blit_width_m1,Y
 * 811A  85 A9     STA $A9
-* 811C  BE 43 90  LDX tab_9043,Y
+* 811C  BE 43 90  LDX blit_count,Y
 L_811F:
 * 811F  A4 A9     LDY $A9
 L_8121:
@@ -1450,7 +1451,7 @@ L_9013:
   9030  .byte $00,$00,$00,$00,$00,$00,$00,$00,$0C,$0C,$1E,$12,$12,$00,$1E,$0C
   9040  .byte $0C,$0C,$0C
 
-tab_9043:   ; read by $811C
+blit_count:   ; read by $811C
   9043  .byte $4E,$4E,$4E,$4E,$4E,$4E,$4E,$4E,$FC,$FC,$00,$00,$00,$26,$29,$2C
   9053  .byte $2C,$07,$25,$32,$00,$35,$30,$1F,$00,$00,$00,$00,$00,$00,$00,$00
   9063  .byte $00,$00,$00,$00,$00,$00,$00,$0C,$1E,$12,$00,$3F,$0C,$0C,$0C
@@ -1514,7 +1515,7 @@ tab_912B:   ; read by $B526
   912B  .byte $07,$03,$01,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
   913B  .byte $0C,$0C,$0C,$21,$21,$00,$00,$00
 
-tab_9143:   ; read by $8117
+blit_width_m1:   ; read by $8117
   9143  .byte $05,$05,$05,$05,$05,$05,$05,$05,$0D,$0D,$00,$00,$00,$00,$2C,$2F
   9153  .byte $37,$00,$26,$35,$25,$2C,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
   9163  .byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$0C,$0C,$00,$21,$00,$00,$00
@@ -1562,7 +1563,7 @@ L_9229:
   9230  .byte $00,$00,$00,$00,$00,$00,$00,$00,$C3,$FF,$BD,$BD,$FF,$FF,$FF,$3C
   9240  .byte $3C,$3C,$18
 
-tab_9243:   ; read by $810D
+blit_dst_lo:   ; read by $810D
   9243  .byte $66,$6C,$72,$78,$7E,$84,$8A,$90,$B2,$C0,$00,$00,$00,$2F,$35,$34
   9253  .byte $00,$2F,$26,$00,$27,$21,$33,$00,$00,$00,$00,$00,$00,$00,$00,$00
   9263  .byte $00,$00,$00,$00,$00,$00,$00,$00,$42,$5A,$5A,$7E,$7E,$18,$18,$18
@@ -1598,7 +1599,7 @@ tab_9328:   ; read by $B9A1
   9328  .byte $0F,$07,$07,$0D,$18,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
   9338  .byte $00,$00,$42,$42,$00,$00,$00,$42,$00,$00,$24
 
-tab_9343:   ; read by $8112
+blit_dst_hi:   ; read by $8112
   9343  .byte $22,$22,$22,$22,$22,$22,$22,$22,$27,$27,$00,$25,$2E,$27,$29,$2E
   9353  .byte $25,$00,$22,$2C,$2F,$37,$2E,$01,$00,$00,$00,$00,$00,$00,$00,$00
   9363  .byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$24,$24,$00,$00,$24,$00,$00
@@ -1658,7 +1659,7 @@ tab_9415:   ; read by $815A
   9425  .byte $95,$39,$68,$8D,$11,$75,$B6,$59,$39,$66,$66,$00,$00,$00,$00,$00
   9435  .byte $00,$00,$00,$C3,$DB,$FF,$99,$99,$99,$FF,$7E,$7E,$3C,$18
 
-tab_9443:   ; read by $8108, $A11D, $BA09
+blit_src_lo:   ; read by $8108, $A11D, $BA09
   9443  .byte $5A,$5A,$5A,$5A,$5A,$5A,$5A,$5A
 
 tab_944B:   ; read by $B9EF
@@ -1689,7 +1690,7 @@ tab_9516:   ; read by $808D, $80F3, $B96F, $BFD7
   9526  .byte $88,$7D,$97,$A0,$A4,$9F,$91,$86,$AD,$5F,$00,$00,$00,$00,$00,$00
   9536  .byte $00,$00,$00,$00,$00,$66,$66,$66,$00,$00,$00,$00,$00
 
-tab_9543:   ; read by $8103, $A122, $BA03
+blit_src_hi:   ; read by $8103, $A122, $BA03
   9543  .byte $44,$44,$44,$44,$44,$44,$44,$44
 
 tab_954B:   ; read by $B9E9
@@ -1769,7 +1770,7 @@ tab_9718:   ; read by $BC26, $BC78
   9728  .byte $B3,$A1,$13,$14,$16,$17,$17,$18,$00,$00,$00,$00,$00,$00,$00,$00
   9738  .byte $00,$00
 
-tab_973A:   ; read by $BA14
+ground_strip_tab:   ; read by $BA14
   973A  .byte $66,$18,$7E,$00,$18,$7E,$00,$18,$18,$55,$FF,$00,$FF,$55,$00,$00
   974A  .byte $00,$00,$E6,$56,$00,$00,$00,$00,$00,$00,$00,$00,$E6,$17,$00,$00
   975A  .byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00

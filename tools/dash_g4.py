@@ -23,7 +23,17 @@ Rules (hi-res columns 0-7 of a char -> 6 NES columns; a group = OR of its source
 Outputs: shots/dashboard/*.png, assets/nes/dashboard/<rule>/ (CHR, nametable, attributes, palettes, layout.json),
 tests/data/dash_g4.json.
 
+Runtime data for the main ROM (D24 rule B keep34, layout L1; `--runtime`): assets/nes/dashboard/B_keep34/runtime.json
+= per dynamic cell and bitplane an update "unit" (TAB: one variable, deduplicated 8-byte rows per value: needles,
+rpm-box blink, low-fuel glyphs; XOR: base row ^ per-char tables, digits and the rolling odometer strip), the fuel bar
+and radar light as sprites, and the static CHR with those two removed.  Every unit is checked against the Atari
+renderer (dash_atari.py) on every single-variable state and on random combinations of all variables at once.
+`--check-shots STATES.json` compares Mesen screenshots of the NES dashboard (lines 179-210) with the Atari render
+of the dashboard values the NES state holds (tests/nes_smoke.mjs).
+
 Usage:  python -I tools/dash_g4.py [--ref shots/atari/survey/drive_cruise_600]
+        python -I tools/dash_g4.py --runtime
+        python -I tools/dash_g4.py --check-shots tests/data/nes_stage4_dash.json
 """
 
 from __future__ import annotations
@@ -408,8 +418,14 @@ def atari_strip(rgb336: np.ndarray, sx: int, sy: int) -> Image.Image:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--ref", type=Path, default=REF)
+    ap.add_argument("--runtime", action="store_true", help="emit + verify the main-ROM runtime data (rule B)")
+    ap.add_argument("--check-shots", type=Path, help="NES dashboard screenshots vs the Atari render (smoke test)")
     args = ap.parse_args()
     stem = args.ref if args.ref.is_absolute() else ROOT / args.ref
+    if args.runtime:
+        return runtime_emit(stem)
+    if args.check_shots:
+        return check_shots(stem, args.check_shots)
     ram = (stem.parent / (stem.name + "_ram.bin")).read_bytes()
     shot = np.asarray(Image.open(stem.parent / (stem.name + ".png")).convert("RGB"))
     at = Atari(ram)
@@ -642,6 +658,376 @@ def write_assets(rule: str, an: dict, imgs: dict, base_key, pal: Pal, states):
     if not ok:
         print(f"  WARNING {rule}: decoded CHR/NT/attr differs from the NES image "
               f"({int((dec != legal).sum())} px; areas over 3 colours?)")
+
+
+# ----------------------------------------------------------------------------------------- main-ROM runtime (rule B)
+RT_RULE = "B_keep34"
+RT_JSON = OUT_ASSETS / RT_RULE / "runtime.json"
+DASH_LINE0 = 179            # NES line of dashboard row 0 (D25: the Atari's beam 185 -> NES 178, moved down one line)
+BD = 0x0F
+DIGIT_FIELDS = [("rpm", 2), ("timer", 4), ("mph", 3)]
+TAB_VARS = {"rpm": 0x25, "mph": 0x2C, "blink": 2, "lowfuel": 2}   # needle positions (rpm drawn clamped to $24)
+# unit priority = runtime order (needles first: a needle is always drawn whole in one queue build)
+GROUP_ORDER = ["rpm", "mph", "blink", "rpm_d", "mph_d", "odo", "timer_d", "lowfuel"]
+
+
+def x_hpos(h: int) -> int:
+    """D15: NES x of colour clock h (= X_ATARI_TO_NES in src/config.h)."""
+    return (((h - 0x2C) * 3) >> 1) + 2
+
+
+class RT:
+    """Atari RAM for a set of NES dashboard values, rendered and encoded as the rule-B NES dashboard."""
+
+    def __init__(self, stem: Path):
+        ram = (stem.parent / (stem.name + "_ram.bin")).read_bytes()
+        self.at = Atari(ram)
+        self.pal = Pal()
+        self.dparts = d_partitions(ram, self.at.strip)
+        self.static = self.at.static_ram()
+
+    def ram(self, v: dict, sprites: bool = False) -> bytearray:
+        """v: rpm/mph needle position, rpm0-1/timer0-3/mph0-2 digits, odo0-3 strip offsets (or odo_rows<k>: 8 glyph
+        rows), blink (rpm box shown), lowfuel, fuel, radar.  Missing keys keep the static frame."""
+        at, r = self.at, bytearray(self.static)
+        if v.get("rpm") is not None:
+            at.set_needle(r, "rpm", v["rpm"])
+        if v.get("mph") is not None:
+            at.set_needle(r, "mph", v["mph"])
+        for field, n in DIGIT_FIELDS:
+            for i in range(n):
+                k = f"{field}{i}"
+                if k in v:
+                    row, col = FIELDS[field][i]
+                    r[DA.LMS + 48 * row + col] = DIGIT_CODES[v[k]]
+        for k in range(4):
+            rows = v.get(f"odo_rows{k}")
+            if rows is None and f"odo{k}" in v:
+                rows = at.strip[v[f"odo{k}"]:v[f"odo{k}"] + 8]
+            if rows is not None:
+                for y in range(8):
+                    r[DA.CHSET + ODO_CODES[k] * 8 + y] = rows[y]
+        if "blink" in v:
+            r[0x8F0F + 1] = 0x40 if v["blink"] else 0x00
+        if v.get("lowfuel"):
+            r[DA.LMS + 48 * 2 + 4], r[DA.LMS + 48 * 2 + 5] = 0x3A, 0x3B
+        if sprites:
+            r[0x23] = v.get("fuel", r[0x23])
+            r[0x8F14 + 1] = 0xC2 if v.get("radar") else 0x00
+        else:
+            for b in range(DA.BEAM0, DA.BEAM0 + ROWS):
+                r[0x0B00 + b] &= ~0x0C                 # fuel bar (M1) off: it is a sprite on the NES
+            r[0x8F14 + 1] = 0x00                       # radar light (M0) off: sprite
+        return r
+
+    def img(self, r) -> np.ndarray:
+        cols, setm, under = DA.render_parts(bytes(r))
+        return self.pal.nes_idx(nes_from(under, setm, screen_codes(r), RT_RULE, self.dparts))
+
+
+def runtime_emit(stem: Path) -> int:
+    rt = RT(stem)
+    at = rt.at
+    # the same analysis as the G4 assets (palettes, slot orders, dynamic cells)
+    imgs = {(g, json.dumps(lab)): rt.img(r) for g, lab, r in at.states()}
+    base_key = ("static", json.dumps("static"))
+    an = analyse(imgs, base_key, BD, 0)
+    base = an["placed"][base_key]
+    asset = OUT_ASSETS / RT_RULE
+    dchr = (asset / "dash.chr").read_bytes()
+    dnt = (asset / "dash_nt.bin").read_bytes()
+    lay = json.loads((asset / "layout.json").read_text(encoding="utf-8"))
+
+    def slots(ty, tx):
+        return [BD] + an["orders"][an["area_pal"][(ty // 2, tx // 2)]]
+
+    def enc(img, ty, tx) -> bytes:
+        return encode(tile(img, ty, tx), slots(ty, tx), tile(base, ty, tx))
+
+    # assets consistent with this analysis (static frame, phase 0)
+    for ty in range(4):
+        for tx in range(32):
+            k = dnt[ty * 32 + tx]
+            if dchr[16 * k:16 * k + 16] != encode(tile(base, ty, tx), slots(ty, tx)):
+                raise SystemExit(f"assets/nes/dashboard/{RT_RULE} differ from the analysis at cell {ty},{tx}: rerun dash_g4.py")
+    cells = {(ty, tx): info for (ty, tx), info in an["cells"].items()}
+    tile_of = {(ty, tx): dnt[ty * 32 + tx] for ty in range(4) for tx in range(32)}
+
+    # sprite-free static frame (fuel bar M1 and radar light M0 become sprites)
+    img_ns = rt.img(rt.ram({}))
+    chr_rt = bytearray(dchr)
+    sprite_cells = []
+    for (ty, tx) in cells:
+        e = enc(img_ns, ty, tx)
+        if e != encode(tile(base, ty, tx), slots(ty, tx)):
+            if not set(cells[(ty, tx)]["groups"]) <= {"fuel_bar", "radar"}:
+                raise SystemExit(f"cell {ty},{tx}: sprite removal changes a non-sprite cell")
+        if set(cells[(ty, tx)]["groups"]) <= {"fuel_bar", "radar"}:
+            sprite_cells.append((ty, tx))
+            k = tile_of[(ty, tx)]
+            chr_rt[16 * k:16 * k + 16] = e
+        elif {"fuel_bar", "radar"} & set(cells[(ty, tx)]["groups"]):
+            raise SystemExit(f"cell {ty},{tx} mixes a sprite element with BG elements")
+
+    # renders per variable value (sprites off)
+    var_img: dict[str, dict[int, np.ndarray]] = {}
+    for var, n in TAB_VARS.items():
+        var_img[var] = {x: rt.img(rt.ram({var: x})) for x in range(n)}
+    digit_vars = [f"{f}{i}" for f, n in DIGIT_FIELDS for i in range(n)]
+    for var in digit_vars:
+        var_img[var] = {d: rt.img(rt.ram({var: d})) for d in range(10)}
+    strip = list(at.strip)
+    svals = sorted(set(strip))
+    odo_zero = rt.img(rt.ram({f"odo_rows{k}": [0] * 8 for k in range(4)}))
+    odo_g = {k: {v: rt.img(rt.ram({f"odo_rows{k}": [v] * 8})) for v in svals} for k in range(4)}
+    odo_z1 = {k: rt.img(rt.ram({f"odo_rows{k}": [0] * 8})) for k in range(4)}
+    print(f"runtime: rendered {sum(len(v) for v in var_img.values()) + 1 + 4 * (len(svals) + 1)} states")
+
+    units = []
+    plane = lambda b, p: list(b[8 * p:8 * p + 8])                      # noqa: E731
+    xorb = lambda a, b: [x ^ y for x, y in zip(a, b)]                   # noqa: E731
+    for (ty, tx) in sorted(cells):
+        if (ty, tx) in sprite_cells:
+            continue
+        b0 = enc(img_ns, ty, tx)
+        for p in (0, 1):
+            aff = []
+            for var, d in var_img.items():
+                if any(plane(enc(im, ty, tx), p) != plane(b0, p) for im in d.values()):
+                    aff.append(var)
+            odo_f = {}
+            for k in range(4):
+                z = plane(enc(odo_z1[k], ty, tx), p)
+                f = {}
+                for v in svals:
+                    fy = xorb(plane(enc(odo_g[k][v], ty, tx), p), z)
+                    if len(set(fy)) != 1:
+                        raise SystemExit(f"odometer char {k} in cell {ty},{tx} plane {p}: row-dependent mapping")
+                    f[v] = fy[0]
+                if any(f.values()):
+                    odo_f[k] = f
+                    aff.append(f"odo{k}")
+            if not aff:
+                continue
+            u = {"cell": [ty, tx], "tile": tile_of[(ty, tx)], "plane": p}
+            tabs = [a for a in aff if a in TAB_VARS]
+            if tabs:
+                if len(aff) != 1:
+                    raise SystemExit(f"cell {ty},{tx} plane {p}: {aff} (a TAB variable must be alone)")
+                var = tabs[0]
+                rows, ids = [], []
+                for x in range(TAB_VARS[var]):
+                    rr = plane(enc(var_img[var][x], ty, tx), p)
+                    if rr not in rows:
+                        rows.append(rr)
+                    ids.append(rows.index(rr))
+                u.update(kind="tab", var=var, group=var, rows=rows, ids=ids)
+            elif all(a.startswith("odo") for a in aff):
+                if len(aff) > 2:
+                    raise SystemExit(f"cell {ty},{tx}: more than 2 odometer chars")
+                u.update(kind="xor", group="odo", vars=aff, base=plane(enc(odo_zero, ty, tx), p),
+                         tables=[[odo_f[int(a[3:])][strip[i]] for i in range(len(strip))] for a in aff])
+            elif all(a in digit_vars for a in aff):
+                if len(aff) > 2:
+                    raise SystemExit(f"cell {ty},{tx}: more than 2 digit chars")
+                tabs_ = []
+                for a in aff:
+                    t = []
+                    for d in range(10):
+                        t += xorb(plane(enc(var_img[a][d], ty, tx), p), plane(b0, p))
+                    tabs_.append(t)
+                grp = {"rpm": "rpm_d", "tim": "timer_d", "mph": "mph_d"}[aff[0][:3]]
+                u.update(kind="xor", group=grp, vars=aff, base=plane(b0, p), tables=tabs_)
+            else:
+                raise SystemExit(f"cell {ty},{tx} plane {p}: mixed variables {aff}")
+            units.append(u)
+    units.sort(key=lambda u: (GROUP_ORDER.index(u["group"]), u["cell"], u["plane"]))
+
+    def unit_out(u, v) -> list[int]:
+        if u["kind"] == "tab":
+            return u["rows"][u["ids"][v[u["var"]]]]
+        out = list(u["base"])
+        for a, t in zip(u["vars"], u["tables"]):
+            off = v[a] if a.startswith("odo") else 8 * v[a]
+            out = xorb(out, t[off:off + 8])
+        return out
+
+    # ---- verification: random combinations of every variable at once (sprites off), every dynamic cell + plane
+    rng = np.random.default_rng(1985)
+    bad, ncmp = [], 0
+    combos = []
+    for n in range(40):
+        v = {"rpm": int(rng.integers(0x25)), "mph": int(rng.integers(0x2C)), "blink": int(rng.integers(2)),
+             "lowfuel": int(rng.integers(2))}
+        for a in digit_vars:
+            v[a] = int(rng.integers(10))
+        for k in range(4):
+            v[f"odo{k}"] = int(rng.integers(80))
+        combos.append(v)
+    combos.append({"rpm": 0, "mph": 0, "blink": 1, "lowfuel": 0, **{a: 0 for a in digit_vars}, **{f"odo{k}": 0 for k in range(4)}})
+    for v in combos:
+        im = rt.img(rt.ram(v))
+        for (ty, tx) in cells:
+            if (ty, tx) in sprite_cells:
+                continue
+            e = enc(im, ty, tx)
+            got = {p: plane(enc(img_ns, ty, tx), p) for p in (0, 1)}
+            for u in units:
+                if tuple(u["cell"]) == (ty, tx):
+                    got[u["plane"]] = unit_out(u, v)
+            for p in (0, 1):
+                ncmp += 1
+                if got[p] != plane(e, p):
+                    bad.append({"cell": [ty, tx], "plane": p, "v": v})
+    if bad:
+        print(json.dumps(bad[:5]))
+        raise SystemExit(f"runtime units differ from the Atari render: {len(bad)} of {ncmp} cell planes")
+
+    # ---- sprites: fuel bar (M1) and radar light (M0), from the render difference against the sprite-free frame
+    def sprite_of(diffs: list[tuple[np.ndarray, int]], colmap: dict, ref: np.ndarray) -> dict:
+        """diffs: (NES image with the object, x0 of the object) vs ref without it; one tile shape, colours via colmap."""
+        shape = None
+        for im, x0 in diffs:
+            d = im != ref
+            ys, xs = np.nonzero(d)
+            cs = {int(c) for c in im[d]}
+            if not cs <= set(colmap):
+                raise SystemExit(f"sprite colours {sorted(cs)} not in {colmap}")
+            pix = {(int(y), int(x) - x0): colmap[int(im[y, x])] for y, x in zip(ys, xs)}
+            if min(x for _, x in pix) < 0 or max(x for _, x in pix) > 7:
+                raise SystemExit("sprite wider than 8 px")
+            if shape is None:
+                shape = pix
+            for (y, x), c in pix.items():
+                if shape.get((y, x), c) != c:
+                    raise SystemExit("sprite colour differs between positions")
+            shape.update(pix)
+        # every shape pixel shows its colour at every position (static pixels already of that colour)
+        inv = {c: n for n, c in colmap.items()}
+        for im, x0 in diffs:
+            for (y, x), c in shape.items():
+                if int(im[y, x0 + x]) != inv[c]:
+                    raise SystemExit("sprite shape pixel not shown by the Atari at one position")
+        y0 = min(y for y, _ in shape)
+        if max(y for y, _ in shape) - y0 > 15:
+            raise SystemExit("sprite taller than 16 lines")
+        t = np.zeros((16, 8), dtype=np.uint8)
+        for (y, x), c in shape.items():
+            t[y - y0, x] = c
+        tb = b""
+        for half in (0, 1):
+            blk = t[8 * half:8 * half + 8]
+            tb += np.packbits(blk & 1, axis=1).tobytes() + np.packbits(blk >> 1, axis=1).tobytes()
+        return {"row0": y0, "line0": DASH_LINE0 + y0, "tiles": list(tb), "pixels": len(shape)}
+
+    spal = [0x28, 0x35, 0x26]
+    fuel = []
+    for f in range(0x2B):
+        im = rt.img(rt.ram({"fuel": f}, sprites=True))
+        fuel.append((im, x_hpos((f >> 1) + 0x34)))
+    fs = sprite_of(fuel, {0x28: 1}, img_ns)
+    imr0 = rt.img(rt.ram({"fuel": 0x2A}, sprites=True))
+    imr = rt.img(rt.ram({"fuel": 0x2A, "radar": 1}, sprites=True))
+    xr = x_hpos(0xC2)
+    rs = sprite_of([(imr, xr)], {0x28: 1, 0x35: 2, 0x26: 3}, imr0)
+    sprites = {"palette": [f"${c:02X}" for c in spal],
+               "fuel": {**fs, "x": "X_ATARI_TO_NES(fuel/2 + $34)", "fuel_max": 0x2A},
+               "radar": {**rs, "x": xr, "hpos": "$C2"}}
+
+    nunits = len(units)
+    rep = {"generated_by": "tools/dash_g4.py --runtime", "rule": RT_RULE, "dash_line0": DASH_LINE0,
+           "static_chr": chr_rt.hex(), "nt": list(dnt), "attr": list((asset / "dash_attr.bin").read_bytes()),
+           "palettes": lay["palettes"], "sprite_cells": [list(c) for c in sprite_cells],
+           "digit_codes": DIGIT_CODES, "units": units, "sprites": sprites,
+           "check": {"combos": len(combos), "cell_planes_compared": ncmp, "differ": 0,
+                     "fuel_positions": len(fuel), "radar": 1},
+           "counts": {"units": nunits, "tab": sum(u["kind"] == "tab" for u in units),
+                      "xor": sum(u["kind"] == "xor" for u in units),
+                      "tab_rows": sum(len(u["rows"]) for u in units if u["kind"] == "tab"),
+                      "xor_table_bytes": sum(len(t) for u in units if u["kind"] == "xor" for t in u["tables"])}}
+    RT_JSON.write_text(json.dumps(rep, indent=0) + "\n", encoding="utf-8")
+    print(f"runtime: {nunits} units {rep['counts']}, sprite cells {sprite_cells}; {len(combos)} combos x every "
+          f"dynamic cell plane ({ncmp}) = Atari render; fuel bar sprite rows {fs['row0']}+ ({fs['pixels']} px), "
+          f"radar sprite x {xr} rows {rs['row0']}+ -> {RT_JSON.relative_to(ROOT)}")
+    return 0
+
+
+def expected_rgb(rt: RT, v: dict) -> np.ndarray:
+    """What the NES dashboard must show for display values v: the rule-B encoding of the Atari render without the
+    fuel bar / radar light, as the PPU decodes it with the static palettes, plus the two objects' pixels in their
+    Atari colours (independent of the runtime tables)."""
+    asset = OUT_ASSETS / RT_RULE
+    pal_bytes = [int(s[1:], 16) for s in json.loads((asset / "layout.json").read_text(encoding="utf-8"))["palettes"]]
+    attr = (asset / "dash_attr.bin").read_bytes()
+    off = rt.img(rt.ram(v))
+    on = rt.img(rt.ram(v, sprites=True))
+    out = np.zeros((ROWS, 256), dtype=np.int64)
+    for ty in range(4):
+        for tx in range(32):
+            a = attr[(ty // 4) * 8 + tx // 4]
+            pi = (a >> (((ty >> 1) & 1) * 4 + ((tx >> 1) & 1) * 2)) & 3
+            sl = pal_bytes[4 * pi:4 * pi + 4]
+            sl[0] = BD
+            blk = tile(off, ty, tx)
+            dec = np.full((8, 8), BD, dtype=np.int64)
+            for c in sl[1:]:
+                dec[blk == c] = c
+            out[8 * ty:8 * ty + 8, 8 * tx:8 * tx + 8] = dec
+    d = on != off
+    out[d] = on[d]
+    return rt.pal.rgb(out)
+
+
+MSG_LINE0, MSG_X0 = 30, 32        # message line on NES lines 30-37, x 32-223 (dash_msg.py, layout L1)
+
+
+def check_shots(stem: Path, states_path: Path, expected=None) -> int:
+    """tests/nes_smoke.mjs captures: dashboard rows vs the Atari render of the NES values; the message line vs the
+    message tiles of the line shown (text = any non-sky pixel); lines 0-62 outside the message = sky except the
+    sprite-0 hit pixel (line 59).  expected(rt, v) -> (32, 256, 3) RGB replaces the rule-B dashboard reference
+    (D26: tools/dash_relayout.py --check-shots)."""
+    rt = RT(stem)
+    expected_rgb_ = expected or expected_rgb
+    states = json.loads(states_path.read_text(encoding="utf-8"))
+    mchr = (OUT_ASSETS / "msg" / "msg.chr").read_bytes()
+    mnt = (OUT_ASSETS / "msg" / "msg_nt.bin").read_bytes()
+    res, msg_bad, sky_bad, msg_n = [], [], [], 0
+    for st in states:
+        v = st["dash"]
+        exp = expected_rgb_(rt, v)
+        im = np.asarray(Image.open(st["shot"]).convert("RGB")).astype(np.int16)
+        shot = im[DASH_LINE0:DASH_LINE0 + ROWS]
+        d = np.any(shot != exp.astype(np.int16), axis=2)
+        res.append({"shot": st["shot"], "px": int(d.sum()),
+                    "rows": sorted({int(y) for y in np.nonzero(d)[0]})[:8]})
+        sky = np.array(rt.pal.nes_rgb[st["sky"]], dtype=np.int16)
+        nonsky = np.any(im[0:63] != sky, axis=2)
+        hit = st["hit"]
+        want = np.zeros((63, 256), dtype=bool)
+        want[hit["line"], hit["screen_x"]] = nonsky[hit["line"], hit["screen_x"]]   # hit pixel: ground colour (may equal the sky)
+        m = st["msg"]
+        if m["next"] >= 48 and m["cur"] == m["want"] and st["msgcol"] != st["sky"]:
+            msg_n += 1
+            for y in range(8):
+                for s in range(24):
+                    b = mchr[16 * mnt[24 * m["cur"] + s] + y]
+                    for x in range(8):
+                        want[MSG_LINE0 + y, MSG_X0 + 8 * s + x] = bool((b >> (7 - x)) & 1)
+            dm = nonsky[MSG_LINE0:MSG_LINE0 + 8] != want[MSG_LINE0:MSG_LINE0 + 8]
+            if dm.any():
+                msg_bad.append({"shot": st["shot"], "line": m["cur"], "px": int(dm.sum())})
+        else:
+            want[MSG_LINE0:MSG_LINE0 + 8] = nonsky[MSG_LINE0:MSG_LINE0 + 8]   # being rewritten: not judged
+        rest = nonsky != want
+        rest[MSG_LINE0:MSG_LINE0 + 8] = False
+        if rest.any():
+            ys = sorted({int(y) for y in np.nonzero(rest)[0]})
+            sky_bad.append({"shot": st["shot"], "lines": ys[:8], "px": int(rest.sum())})
+    bad = [r for r in res if r["px"]]
+    print(json.dumps({"states": len(res), "bad": len(bad), "results": bad[:6], "msg_checked": msg_n,
+                      "msg_bad": len(msg_bad), "msg_examples": msg_bad[:4], "sky_bad": len(sky_bad),
+                      "sky_examples": sky_bad[:4]}, indent=1))
+    return 1 if bad or msg_bad or sky_bad else 0
 
 
 if __name__ == "__main__":

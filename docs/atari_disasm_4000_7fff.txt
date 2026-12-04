@@ -115,27 +115,27 @@ tab_444A:   ; read by $83FE
   457A  .byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
   458A  .byte $00,$00,$00,$00,$00,$00,$00,$00
 
-tab_4592:   ; read by $BE94
+skyline_colpf0_day:   ; read by $BE94
   4592  .byte $20,$14,$00,$00,$00,$20,$60,$02,$02,$00,$00,$72,$60,$10,$32,$00
   45A2  .byte $10,$00,$32,$32,$00,$00,$30,$32,$04
 
-tab_45AB:   ; read by $BE90
+skyline_colpf1_day:   ; read by $BE90
   45AB  .byte $52,$02,$04,$F2,$F2,$42,$62,$E4,$80,$72,$92,$02,$F2,$42,$E4,$42
   45BB  .byte $42,$04,$E4,$12,$42,$42,$F2,$10,$70
 
-tab_45C4:   ; read by $BE8D
+skyline_colpf2_day:   ; read by $BE8D
   45C4  .byte $1A,$12,$08,$7C,$08,$1A,$7A,$EA,$88,$7C,$7C,$7A,$1C,$7C,$EA,$7A
   45D4  .byte $08,$7A,$EA,$E4,$28,$28,$1C,$20,$88
 
-tab_45DD:   ; read by $BEA2
+skyline_colpf0_night:   ; read by $BEA2
   45DD  .byte $0C,$04,$04,$04,$04,$04,$04,$04,$04,$0C,$04,$0C,$04,$04,$04,$04
   45ED  .byte $04,$04,$04,$04,$04,$04,$04,$04,$04
 
-tab_45F6:   ; read by $BE9E
+skyline_colpf1_night:   ; read by $BE9E
   45F6  .byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
   4606  .byte $00,$00,$00,$00,$00,$00,$00,$00,$00
 
-tab_460F:   ; read by $BE9B
+skyline_colpf2_night:   ; read by $BE9B
   460F  .byte $0C,$08,$0C,$08,$0C,$08,$0C,$08,$08,$0C,$08,$0C,$08,$0C,$08,$0C
   461F  .byte $08,$0C,$08,$0C,$08,$0C,$08,$0C,$08,$9A,$59,$57,$66,$EE,$D6,$FE
   462F  .byte $59,$B9,$69,$5E,$A6,$62,$77,$BA,$59,$56,$B6,$F3,$C6,$FE,$5E,$A9
@@ -801,26 +801,26 @@ tab_460F:   ; read by $BE9B
   6F6F  .byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
   6F7F  .byte $00,$00
 
-tab_6F81:   ; read by $B9E6
+skyline_left_hi:   ; read by $B9E6
   6F81  .byte $46,$5F,$48,$4A,$4C,$4E,$50,$51,$53,$55,$57,$59,$5B,$5D,$5F,$61
   6F91  .byte $63,$65,$67,$5F,$69,$6B,$6D,$5F,$75
 
-tab_6F9A:   ; read by $B9EC
+skyline_left_lo:   ; read by $B9EC
   6F9A  .byte $28,$C1,$20,$18,$10,$09,$01,$F9,$F1,$E9,$E1,$D9,$D1,$C9,$C1,$B9
   6FAA  .byte $B1,$A9,$A1,$C1,$99,$91,$89,$C1,$D8
 
-tab_6FB3:   ; read by $B9F2
+skyline_right_hi:   ; read by $B9F2
   6FB3  .byte $47,$60,$49,$4B,$4D,$4F,$50,$52,$54,$56,$58,$5A,$5C,$5E,$60,$62
   6FC3  .byte $64,$66,$68,$60,$6A,$6C,$6E,$60,$76
 
-tab_6FCC:   ; read by $B9F8
+skyline_right_lo:   ; read by $B9F8
   6FCC  .byte $24,$BD,$1C,$14,$0D,$05,$FD,$F5,$ED,$E5,$DD,$D5,$CD,$C5,$BD,$B5
   6FDC  .byte $AD,$A5,$9D,$BD,$95,$8D,$85,$BD
 
-tab_6FE4:   ; read by $BA00
+mesa_src_hi:   ; read by $BA00
   6FE4  .byte $D4,$44,$44,$44,$45,$44
 
-tab_6FEA:   ; read by $BA06
+mesa_src_lo:   ; read by $BA06
   6FEA  .byte $45,$A8,$5A,$F6,$44,$A8,$44,$00,$00,$00,$00,$00,$00,$00,$00,$00
   6FFA  .byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
   700A  .byte $00,$00,$00,$1F,$18,$18,$00,$00,$00,$00,$00,$F8,$18,$18,$00,$00
@@ -896,6 +896,8 @@ tab_7350:   ; read by $BAB0
   73D0  .byte $00,$00,$80,$00,$00,$00,$00,$00,$00,$00,$00,$01,$03,$06,$0C,$00
   73E0  .byte $2F,$61,$ED,$A9,$E9,$29,$2D,$00,$F0,$11,$53,$56,$5C,$58,$50,$00
   73F0  .byte $FE,$80,$3A,$A2,$BA,$8A,$BA,$00,$00,$00,$E9,$AD,$AF,$AB,$E9,$00
+
+odo_digit_strip:
   7400  .byte $00,$3C,$66,$66,$66,$66,$3C,$00
 
 tab_7408:   ; read by $BAEF

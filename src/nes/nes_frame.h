@@ -3,8 +3,9 @@
  *
  *   NMI (nmi.s, line 241)  OAM DMA + palette + VRAM buffer + scroll, every frame
  *   rd_wait()              returns after the NMI that follows the last rd_frame()   -> window A
- *   rd_kernel()            window A idle until the sprite-0 hit on line 62, then the 115-line
- *                          X+Y kernel: horizon lines 63-75, road lines 76-177       -> window B
+ *   rd_kernel()            window A idle until the sprite-0 hit on line 59 (message colour restored,
+ *                          line 60 blank), then the 115-line X+Y kernel: horizon lines 63-75, road
+ *                          lines 76-177, then the dashboard palettes (line 178 blank) -> window B
  *   rd_frame()             window B: one Atari driving frame of road logic (asm, road_live.s);
  *                          palette shadow for the next NMI, jk/jh/vp for the next band
  */
@@ -27,5 +28,8 @@ void rd_frame(void) NO_OVERLAY_LOCALS;
 void rd_wait(void) NO_OVERLAY_LOCALS;        /* overrun guard: returns at once if the NMI already came */
 void rd_kernel(void) NO_OVERLAY_LOCALS;
 extern uint8_t rd_overruns;
+
+/* dash.s: dashboard + message line (layout L1); called by road_init with the display off */
+void ds_boot(void) NO_OVERLAY_LOCALS;
 
 #endif /* NES_FRAME_H */

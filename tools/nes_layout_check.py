@@ -6,10 +6,15 @@ NT1 = half R at $2400), 30 tile rows, one attribute table per half (16x16 quadra
 Prototype A band (lines 63-177) renders through BG table $0000; the top region (lines 0-62) and the bottom
 region (178-239) render through $1000, where the road tile indices are blank.
 
-Inputs (read only): the as-built nametables/CHR/attributes in src/nes/gen/road_init.s, the zones in
-src/nes/gen/road_gen.json, the row rules of tools/spike_a_layout.py, the dashboard candidate
-assets/nes/dashboard/C_or34/ (CHR count, attributes; all 4 rules have the same counts), the per-city skyline
-budget tests/data/city_skylines_per_city.json.
+Inputs (read only): the as-built nametables/CHR/attributes in src/nes/gen/road_init.s, the zones, the L1 overlay
+cells (with the road tile each one replaces) and the ground-copy range in src/nes/gen/road_gen.json, the row rules
+of tools/spike_a_layout.py, the dashboard of D26 assets/nes/dashboard/M1_user/ (CHR count, attributes), the
+per-city skyline budget tests/data/city_skylines_per_city.json.
+
+As built (2026-12-04, D25): the plan's positions are derived from the road tiles the overlays replace and must equal
+the generated overlay cells; every overlay cell is solid ground on the band rows both in the road art it replaces
+and in its as-built $0000 tile; the dashboard attributes are the D24 palettes on BG1-BG3; the bottom region shows
+dashboard row 0 on line 179 (D25: one line below the plan's first draft, line 178 blank).
 
     python -I tools/nes_layout_check.py            # check the recommended layout L1 (exit 1 on any failure)
     python -I tools/nes_layout_check.py strict     # pair count of the layouts WITHOUT double-duty cells
@@ -34,7 +39,7 @@ import spike_a_layout as L  # noqa: E402
 
 ROOT = L.ROOT
 GEN = ROOT / "src" / "nes" / "gen"
-DASH = ROOT / "assets" / "nes" / "dashboard" / "C_or34"
+DASH = ROOT / "assets" / "nes" / "dashboard" / "M1_user"       # D26 (M1 square pixels, the user's layout)
 SKY_JSON = ROOT / "tests" / "data" / "city_skylines_per_city.json"
 LINE = 341 / 3                                   # CPU cycles per scanline (NTSC)
 HBLANK = (341 - 257) / 3                         # dots 257-340: 28 cycles
@@ -50,7 +55,8 @@ MSG_LINE0 = 30                                   # message on NES lines 30-37 (b
 HIT_LINE = 59                                    # sprite-0 hit moved 62 -> 59 (top palette restore)
 TOP_Y = (8 * MSG_T - MSG_LINE0) % 240            # NMI scroll Y: line 30 shows row 8*MSG_T
 BOTTOM_BLANK = 1                                 # line 178 blanked by the dashboard palette write
-DB_PAL_MAP = {0: 1, 1: 2, 2: 3}                  # dash_g4 palettes P0-P2 -> BG1-BG3 (ground-compatible)
+DASH_ROW0_LINE = 179                             # D25: dashboard row 0 on line 179 (dashboard moved down 1 line)
+DB_PAL_MAP = {0: 1, 1: 2, 2: 3}                  # dashboard palettes P0-P2 -> BG1-BG3 (ground-compatible)
 
 
 def db_bytes(txt: str, name: str) -> list[int]:
@@ -67,10 +73,27 @@ class Built:
     def __init__(self):
         txt = (GEN / "road_init.s").read_text(encoding="utf-8")
         self.nt = [db_bytes(txt, "_rd_nt0"), db_bytes(txt, "_rd_nt1")]
-        self.chr0 = db_bytes(txt, "_rd_chr0")
         self.meta = json.loads((GEN / "road_gen.json").read_text(encoding="utf-8"))
+        chr0 = db_bytes(txt, "_rd_chr0")                 # road + horizon tiles; boot adds the ground copies
+        self.road_tiles = len(chr0) // 16
+        self.chr0 = chr0 + [0] * (4096 - len(chr0))
+        g0, g1 = self.meta["ground_copies"]
+        for k in range(g0, g1 + 1):
+            self.chr0[16 * k:16 * k + 16] = chr0[:16]
+        self.chr1 = [0] * (16 * self.meta["chr1_first"]) + db_bytes(txt, "_rd_chr1")
+        # the road tile each overlay cell replaces: the plan is checked on the road art
+        self.road_nt = [list(self.nt[0]), list(self.nt[1])]
+        self.overlay = {}
+        for key, o in self.meta["l1"]["overlay"].items():
+            c, t = (int(v) for v in key.split(","))
+            self.road_nt[c // 32][t * 32 + c % 32] = o["road_tile"]
+            self.overlay[(t, c)] = o
 
     def tile(self, t: int, col64: int) -> int:
+        """road tile (before the L1 overlays)"""
+        return self.road_nt[col64 // 32][t * 32 + col64 % 32]
+
+    def built(self, t: int, col64: int) -> int:
         return self.nt[col64 // 32][t * 32 + col64 % 32]
 
     def attr(self, half: int, t: int, col64: int) -> int:
@@ -80,6 +103,24 @@ class Built:
 
     def chr_row(self, idx: int, r: int) -> tuple[int, int]:
         return self.chr0[idx * 16 + r], self.chr0[idx * 16 + 8 + r]
+
+
+def nt_swap_indices(b: Built) -> set:
+    """tile indices the dashboard nametable units write (tools/nes_road_gen.py nt_index of runtime.json)"""
+    rt = json.loads((DASH / "runtime.json").read_text(encoding="utf-8"))
+    out = set()
+    for u in rt["units"]:
+        if u["kind"] == "nt":
+            for x in u["bytes"]:
+                for k in x.get("tiles", [x.get("k", 0)]):
+                    out.add(0 if k == 0 else b.meta["idx"]["dash"] + k)
+    return out
+
+
+def sprite_cells(b: Built) -> set:
+    """dashboard cells whose $1000 art differs from dash.chr on purpose: the fuel bar / radar light are sprites"""
+    rt = json.loads((DASH / "runtime.json").read_text(encoding="utf-8"))
+    return {(DB_T[0] + ty, 32 * DB_HALF + tx) for ty, tx in rt["sprite_cells"]}
 
 
 def band_rows() -> dict[int, tuple[str, int]]:
@@ -151,14 +192,62 @@ def run(args) -> int:
     rep["hit"] = {"line": HIT_LINE, "row": hit_row, "tile_row": hit_t, "pixel_row": hit_r, "col64": hit_col,
                   "screen_x": None if hit_col is None else ((hit_col * 8 - x_top) % 512)}
 
+    # ---- C10 as built: the generator put the overlays exactly where the plan derives them, with ground copies in
+    #      $0000 and their art in $1000; every other cell keeps a road index (blank in $1000)
+    built_ov = {k: v["what"] for k, v in b.overlay.items()}
+    plan_ov = {k: v for k, v in ov.items()}
+    if built_ov != plan_ov:
+        diff = sorted(set(built_ov.items()) ^ set(plan_ov.items()))[:6]
+        fails.append(f"as built: overlay cells differ from the plan: {diff}")
+    g0, g1 = b.meta["ground_copies"]
+    dchr = (DASH / "dash.chr").read_bytes()
+    for (t, c), o in b.overlay.items():
+        idx = b.built(t, c)
+        if idx != o["index"] or not (idx == 0 or g0 <= idx <= g1):
+            fails.append(f"as built: overlay T{t} col {c} index {idx} is no ground copy")
+    # D26: every tile a dashboard nametable unit can write (rpm-box blink swaps) is a ground copy with its art in $1000
+    for idx in nt_swap_indices(b):
+        k = idx - b.meta["idx"]["dash"]
+        if idx and (not g0 <= idx <= g1 or tuple(b.chr1[16 * idx:16 * idx + 16]) != tuple(dchr[16 * k:16 * k + 16])):
+            fails.append(f"as built: nametable-swap tile {idx} is no ground copy / differs from dash.chr")
+    # sprite tiles: $1000 pool indices, never a road index (the top/bottom windows show road indices only)
+    sp = b.meta["sprites"]
+    if not (32 <= sp["first"] and sp["first"] + sp["n"] <= 122):
+        fails.append(f"sprite tiles {sp['first']}-{sp['first'] + sp['n'] - 1} outside the $1000 pool indices 32-121")
+        if o["what"].startswith("dash") and idx:
+            k = idx - b.meta["idx"]["dash"]
+            art = b.chr1[16 * idx:16 * idx + 16]
+            if k < 1 or (tuple(art) != tuple(dchr[16 * k:16 * k + 16]) and (t, c) not in sprite_cells(b)):
+                fails.append(f"as built: dashboard tile {idx} at T{t} col {c} differs from dash.chr")
+    for half in (0, 1):
+        for t in range(30):
+            for c in range(32):
+                if (t, 32 * half + c) not in b.overlay and b.built(t, 32 * half + c) >= b.meta["chr1_first"]:
+                    fails.append(f"as built: T{t} col {32 * half + c} uses $1000 art index {b.built(t, 32 * half + c)}")
+    hit_idx = b.meta["l1"]["overlay"].get(f"{hit_col},{hit_t}", {}).get("index") if hit_col is not None else None
+    if hit_idx is None or b.chr1[16 * hit_idx + hit_r] == 0:
+        fails.append("as built: hit tile has no opaque pixel on the hit row")
+    if (b.meta["l1"]["top_scroll_x"], b.meta["l1"]["top_scroll_y"]) != (x_top, TOP_Y):
+        fails.append(f"as built: top scroll {b.meta['l1']['top_scroll_x']},{b.meta['l1']['top_scroll_y']} != plan {x_top},{TOP_Y}")
+    dattr0 = (DASH / "dash_attr.bin").read_bytes()
+    for d, t in enumerate(DB_T):
+        for c in range(32):
+            q = c // 2
+            want = DB_PAL_MAP[dattr0[q // 2] >> ((d // 2) * 4 + (q & 1) * 2) & 3]
+            if b.attr(DB_HALF, t, 32 * DB_HALF + c) != want:
+                fails.append(f"as built: attribute T{t} col {c} = {b.attr(DB_HALF, t, 32 * DB_HALF + c)}, dashboard needs BG{want}")
+                break
+    rep["as_built"] = {"overlay_cells": len(built_ov), "ground_copies": [g0, g1], "kernel": b.meta.get("kernel_timing")}
+
     # ---- C3 double duty: every overlay cell shows solid ground on every band-displayed pixel row
     for (t, c), what in sorted(ov.items()):
-        idx = b.tile(t, c)
+        idx, bidx = b.tile(t, c), b.built(t, c)
         for r in range(8):
             y = 8 * t + r
             if y in rows and rows[y][0] != "sky":
-                if b.chr_row(idx, r) != sg:
-                    fails.append(f"double duty {what} at T{t} col {c}: band row {y} is tile {idx}, not ground")
+                if b.chr_row(idx, r) != sg or b.chr_row(bidx, r) != sg:
+                    fails.append(f"double duty {what} at T{t} col {c}: band row {y}: road tile {idx} / as built "
+                                 f"{bidx} not ground")
                     break
             elif y in rows:
                 fails.append(f"double duty {what} at T{t}: row {y} is a sky (pool) row")
@@ -220,9 +309,9 @@ def run(args) -> int:
                 fails.append(f"top line {ln}: row {y} col {c} tile {b.tile(t, c)} is not $1000-blank")
                 break
     # ---- C5 bottom region: line 178 blank, 179.. dashboard rows (half R, X = 256), then $1000-blank rows
-    y0 = 8 * DB_T[0] + BOTTOM_BLANK
-    for ln in range(178 + BOTTOM_BLANK, 240):
-        y = (y0 + ln - 178 - BOTTOM_BLANK) % 240
+    y0 = 8 * DB_T[0]                               # D25: row 0 of the dashboard on line 179
+    for ln in range(DASH_ROW0_LINE, 240):
+        y = (y0 + ln - DASH_ROW0_LINE) % 240
         for (t, c) in window_cells(y, 256 * DB_HALF):
             o = ov.get((t, c))
             if o and o.startswith("dash"):
@@ -258,11 +347,14 @@ def run(args) -> int:
     t0 = {"road": len(road_idx), "pool (mesa/skyline, per leg)": pool, "dashboard ground copies": db_slots,
           "message ground copies": 24, "hit ground copy": 1}
     t1 = {"road indices blank": len(road_idx), "dashboard": db_slots, "message": 24, "hit": 1}
+    if b.meta["ground_copies"][1] - b.meta["ground_copies"][0] + 1 != db_slots + 25:
+        fails.append(f"ground copies {b.meta['ground_copies']} != dashboard {db_slots} + message 24 + hit 1")
     u0, u1 = sum(t0.values()), sum(t1.values())
     if u0 > 256 or u1 > 256:
         fails.append(f"CHR overflow: $0000 {u0}, $1000 {u1}")
     rep["chr"] = {"$0000": t0, "$0000_used": u0, "$0000_free": 256 - u0, "$1000": t1, "$1000_used": u1,
-                  "$1000_free_incl_pool_indices": 256 - u1, "sprite_slots": (256 - u0) + (256 - u1)}
+                  "$1000_free_incl_pool_indices": 256 - u1, "sprite_tiles_in_pool": b.meta["sprites"]["n"],
+                  "sprite_slots": (256 - u0) + (256 - u1)}
 
     # ---- C8 palette writes (cycle estimates, not measured)
     top = {"sta $2001 off": 4, "stx $2006": 4, "sty $2006": 4, "lda zp": 3, "sta $2007": 4}

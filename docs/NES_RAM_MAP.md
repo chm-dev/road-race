@@ -1,49 +1,57 @@
 # NES RAM map (2 KB internal RAM)
 
-Stage 4 layout (2026-12-04): own crt0/NMI (`src/nes/crt0.s`, `src/nes/nmi.s`) + prototype A road driven live
-(`src/nes/road_live.s`, `src/nes/atari_road.s`, generated `src/nes/gen/*`). Addresses of linker-placed variables
-move with every build: tests read them from `roms/road_race.noi`. `build.ps1` checks every boundary below and
-prints the free bytes. Numbers are from the Stage 4 build.
+Stage 4 layout L1 (2026-12-04): own crt0/NMI (`src/nes/crt0.s`, `src/nes/nmi.s`) + prototype A road driven live
+(`src/nes/road_live.s`, `src/nes/atari_road.s`, generated `src/nes/gen/*`) + dashboard and message line
+(`src/nes/dash.s`, generated `src/nes/gen/dash_gen.s`). Addresses of linker-placed variables move with every build:
+tests read them from `roms/road_race.noi`. `build.ps1` checks every boundary below and prints the free bytes.
+Numbers are from the Stage 4 L1 build.
 
 | Range | Size | Owner | Contents |
 |---|---|---|---|
 | `$0000-$000F` | 16 | `OSEG` (linker) | SDCC overlay locals / helper parameters (4 used) |
 | `$0010-$001F` | 16 | `GBDKOVR` (linker) | GBDK library parameter overlay |
 | `$0020-$002E` | 15 | crt0 `_ZP` | runtime: `__shadow_OAM_base`, `__current_bank`, `_sys_time` (16-bit, +1 per NMI), `_shadow_PPUCTRL/MASK`, `_bkg_scroll_x/y`, attribute dirty flags, `__oam_valid_display_on`, `__SYSTEM`, NMI temps `nmi_dl_addr`/`nmi_dl_sp` |
-| `$002F-$0032` | 4 | `road_live.s` `_ZP` | kernel: `_rd_vp` (2, marking-variant row pointer, `lda [vp],y`), `_rd_ytmp`, `_rd_dummy` |
-| `$0033-$003B` | 9 | `gen/road_state.s` `_ZP` | Atari state in zero page (remapped): `g_5E` road_curve, `g_60` curve_dist, `g_6D` view_x, `g_26`, `g_28`, `g_5F` speed, `g_2F` odd_frame, `g_09/g_0A` band_tab_ptr (hi = page of `_T1400`, not `$14`) |
-| `$003C-$0051` | 22 | `_ZP` (linker) | VRAM transfer-buffer state, SDCC `DPTR`/`REGTEMP`/`___SDCC_m6502_ret0-7` |
-| `$0052-$0077` | 38 | free | zero page (the build fails if `_ZP` reaches `$78`) |
+| `$002F-$003A` | 12 | `dash.s` `_ZP` | stripe queue offsets `ds_qw` (build), `_ds_qn` (published end), `_ds_qh` (NMI drain), NMI count, temps, message row / tile pointers |
+| `$003B-$003F` | 5 | `road_live.s` `_ZP` | kernel: `_rd_vp` (2, marking-variant row pointer, `lda [vp],y`), `_rd_ytmp`, `_rd_dummy`, `_rd_road_z` (road colour: the kernel restores `$3F0B` to it on line 59) |
+| `$0040-$0048` | 9 | `gen/road_state.s` `_ZP` | Atari state in zero page (remapped): `g_5E` road_curve, `g_60` curve_dist, `g_6D` view_x, `g_26`, `g_28`, `g_5F` speed, `g_2F` odd_frame, `g_09/g_0A` band_tab_ptr (hi = page of `_T1400`, not `$14`) |
+| `$0049-$005F` | 23 | `_ZP` (linker) | VRAM transfer-buffer state, SDCC `DPTR`/`REGTEMP`/`___SDCC_m6502_ret0-7` |
+| `$0060-$0077` | 24 | free | zero page (the build fails if `_ZP` reaches `$78`) |
 | `$0078-$00E5` | 110 | Atari work area | used **at the Atari's own addresses** by the carried-over code: geometry temps (`$78`, `$97-$99`, `$A0/$A1`, `$A4`, `$A7-$AB`, `$BB-$C4`), segment slopes `$7D-$96`, `$7C`, pair positions `$E5..$81` (odd), per-line slopes (even, scratch), `$CA` stick_bits (overwritten by accumulate later in the frame, as on the Atari) |
 | `$00E6-$00F4` | 15 | free | zero page |
 | `$00F5-$00FB` | 7 | `road_live.s` | band ends `$F5-$FB` at their own addresses (band_tables, read by the zone colour rule) |
 | `$00FC-$00FF` | 4 | free | zero page (Atari `$FC` is remapped to `g_FC`) |
-| `$0100-$017F` | 128 | NMI + library | VRAM transfer buffer (drained by the NMI through the stack pointer); unused by the road |
+| `$0100-$017F` | 128 | NMI + library | VRAM transfer buffer (drained by the NMI through the stack pointer); unused by the game |
 | `$0180-$0187` | 8 | - | unused gap (stack page) |
 | `$0188-$01C7` | 64 | library | attribute shadow (`NES_LOMEM`) |
 | `$01C8-$01FF` | 56 | CPU | hardware stack |
-| `$0200-$02FF` | 256 | main loop / NMI | shadow OAM (sprite 0 = hit sprite), copied by OAM DMA in **every** NMI |
+| `$0200-$02FF` | 256 | main loop / NMI | shadow OAM, copied by OAM DMA in **every** NMI: entry 0 = sprite-0 hit sprite, 1-2 = fuel marker (left 8 px / right 4 px, palette 0 yellow or 1 red), 3 = radar light (`dash.s`, every frame; D26) |
 | `$0300` | 1 | `_DATA` | library |
-| `$0301-$031A` | 26 | crt0 `_BSS` | `__crt0_paletteShadow` (25: backdrop + 8 x 3, uploaded by every NMI), `.mode` |
-| `$031B-$036C` | 82 | `road_live.s` `_BSS` | `_rd_jk[51]` (a0 per road pair), `_rd_jh`, pad + test hooks (`_rd_test_ctl`: bit 0 pad override, bit 1 freeze), overrun counter, frame counters, band colour base, ground/road colours, zone colour state (wanted/shown/candidate/age x 3) |
-| `$036D-$0386` | 26 | `gen/road_state.s` `_BSS` | Atari state (remapped): `$00 $02 $07 $0B $27 $29 $2B $30 $31 $32 $34 $3F $42 $5A $5B $5C $5D $61 $69 $6A $76 $77 $79 $FC`, horizon LMS `$0A0F/$0A10` |
-| `$0387-$038D` | 7 | linker `_BSS` | C / library |
-| `$038E-$07FF` | 1,138 | free | game state (Stage 5). `$0700-$07FF` is used by `tests/nes_smoke.mjs` as the Lua probe mailbox |
-
-The Stage 2 per-line kernel tables (`_KTRAM` `$069A-$07CB`, 306 bytes) are gone: the prototype A kernel reads
-`_rd_jk`/`_rd_jh`/`_rd_vp` and does its table lookups in ROM (`_ROADTAB`).
+| `$0301-$031A` | 26 | crt0 `_BSS` | `__crt0_paletteShadow` (25: backdrop + 8 x 3, uploaded by every NMI; +9 = `$3F0B` = message colour, +13..15 sprite palette 0), `.mode` |
+| `$031B-$0329` | 15 | `dash.s` `_BSS` | placeholder rpm byte `_ds_ac`, P3/M0 HPOS (`_ds_hposp3` blink, `_ds_hposm0` radar), message want/current/next stripe, counters for tests (`_ds_nframes`, `_ds_nbuilds`, `_ds_built`, `_ds_skipped`), needle-step inputs, `_ds_v_lowfuel` (`$A95F` flag, kept, not drawn since D26) |
+| `$032A-$037B` | 82 | `road_live.s` `_BSS` | `_rd_jk[51]`, `_rd_jh`, pad + test hooks (`_rd_test_ctl`: bit 0 pad override, bit 1 freeze), overrun counter, frame counters, band colour base, ground/road colours, zone colour state |
+| `$037C-$03B5` | 58 | `gen/dash_gen.s` `_BSS` | dashboard values `_ds_v_*` (needle positions, blink, digit x 8, odometer strip offsets), `_ds_drawn[39]` (drawn key per unit, `$FF` = redraw), `_ds_turn` (needle turn), needles last drawn (D26 M1 units) |
+| `$03B6-$03DF` | 42 | `gen/road_state.s` `_BSS` | Atari state (remapped): `$00 $02 $07 $0B $27 $29 $2B $30 $31 $32 $34 $3F $42 $5A $5B $5C $5D $61 $69 $6A $76 $77 $79 $FC`, horizon LMS `$0A0F/$0A10`, dashboard inputs `$17 $19 $1B $1D $1F $20 $23 $37 $38 $39 $3A $3E $6C` and the SMC bytes `$BB22` (rpm target), `$BB4F` / `$BBAB` (needle positions) |
+| `$03E7-$03ED` | 7 | linker `_BSS` | C / library |
+| `$03E7-$05FF` | 537 | free | game state (Stage 5) (D26 build) |
+| `$0600-$06EF` | 240 | `dash.s` (absolute) | dashboard / message stripe queue `_ds_q`: 24 x (VRAM hi, lo, 8 bytes); the build fails if C/asm RAM reaches `$0600` |
+| `$06F0-$06FF` | 16 | free | |
+| `$0700-$07FF` | 256 | tests only | `tests/nes_smoke.mjs` Lua probe mailbox (free for the game: move the mailbox if needed) |
 
 ## Fixed bank and bank 0
 
 - `$C000-$FFF9` (fixed): `_CODE` from `$C000` (crt0 first: `.identity` table in page `$C000`, the transfer-buffer
-  copy loop in page `$C100`), road logic, the unrolled kernel (4,807 bytes; its hit-poll loops must stay in one
-  page, checked), `_HOME` (NMI, library), `_RODATA` (small Atari tables, colour LUT, start state); `_ROADTAB` at
-  `$F000` (page-aligned: `TX TC TN` scroll tables, `VAR` marking rows, Atari pages `$0800` / `$1400` / `$9377`);
-  vectors at `$FFFA`. The build fails if code reaches `$F000` or `_ROADTAB` reaches `$FFFA`.
-- Bank 0 (`$8000`, selected at reset, never switched yet): `_ROADINIT` = road CHR, label font, both nametables
-  (used once at boot). The build fails on any other area in bank 0.
+  copy loop in page `$C100`), road logic, `dash.s` (logic, queue build, NMI drain), the unrolled kernel (4,931 bytes;
+  its hit-poll loops must stay in one page, checked), `_HOME` (NMI, library), `_RODATA` (small Atari tables, colour
+  LUT, start state); `_ROADTAB` at `$F000` (page-aligned: `TX TC TN` scroll tables, `VAR` marking rows, Atari pages
+  `$0800` / `$1400` / `$9377`); vectors at `$FFFA`. The build fails if code reaches `$F000` or `_ROADTAB` reaches
+  `$FFFA`. **823 bytes free below `_ROADTAB`** (D26 build) + 1,530 after it.
+- Bank 0 (`$8000`, selected at reset, never switched, so mapped at all times): `_ROADINIT` = road CHR, the `$1000`
+  table from tile 122 (dashboard, message slots, hit), the sprite tiles `_rd_spr1` (`$1000` 32-39), both nametables (used once at boot), **plus the dashboard update units
+  (code) and their tables, the message tiles and line table** (`gen/dash_gen.s`): 13,770 bytes, 2,614 free (D26 build). The build
+  fails on any other area in bank 0. A future bank switch must keep bank 0 mapped while the dashboard code runs.
 
 ## Not reserved yet
 
-- A second shadow-OAM page (256 bytes) for double buffering: the game logic now runs across the NMI on even
-  frames (window B + window A), so the NMI can copy a half-updated shadow OAM once the logic writes sprites.
+- A second shadow-OAM page (256 bytes) for double buffering: the game logic runs across the NMI on even frames
+  (and now on some odd frames: window B + window A), so the NMI can copy a half-updated shadow OAM once the logic
+  writes many sprites.

@@ -1,5 +1,47 @@
 # NES screen layout for the main ROM: nametables, CHR and palettes
 
+## As built, D26 update (2026-12-04): M1 dashboard in the user's layout
+
+Supersedes the CHR and sprite lines of the D24 list below (`docs/DASHBOARD_SQUARE.md` "As built in the main ROM"):
+
+- **CHR:** `$0000` ground copies **122-254** (dashboard 108 tiles at 122-229, message slots 230-253, hit 254); free
+  `$0000` slots: **31, 255** (was 9). `$1000`: dashboard art 122-229 (index 121 + k), message 230-253, hit tile 254.
+- **Sprites** in the `$1000` pool indices (never shown by the top/bottom windows): sprite 0 = 32/33 (OAM tile 33),
+  fuel marker 34-37 (OAM 35, 37), radar light 38/39 (OAM 39). OAM entries 1-2 marker, 3 light.
+- **Nametable swaps:** the rpm-box blink writes 8 NT cells of rows T14/T15 (x 4-11 and 6-13 of NT1) per blink edge
+  instead of CHR planes; every tile those cells can hold is a ground copy (checked by `nes_layout_check.py`).
+- Dashboard palettes (BG1-BG3) `$01 $10 $22`, `$35 $10 $26`, `$10 $28 $28`; `python -I tools/nes_layout_check.py` PASS.
+
+## As built (2026-12-04, D24 + D25)
+
+Layout L1 is in the main ROM (`tools/nes_road_gen.py gen` -> `src/nes/gen/*`, `src/nes/dash.s`; measurements in
+`docs/FEASIBILITY.md` "Stage 4: dashboard + L1 (as built)"). Differences from the plan below:
+
+- **Dashboard one line lower (D25):** line 178 blank, dashboard row 0 on **line 179** (`v` = `$05C0`: T14 row 0 of
+  NT1, fine Y 0, X 256), all 32 rows kept; it ends on line 210, lines 211-239 show road variant rows (blank, black).
+- **Glyph rule B keep34 (D24)**: `assets/nes/dashboard/B_keep34/` (the plan counted with C_or34; same counts).
+- **CHR as built:** `$0000` road/horizon 0-53 (pool reserved to 121), solid-ground copies of tile 0 in **122-248**
+  (written at boot); `$1000` dashboard tile k at 121 + k (122-222; blank dashboard cells use index 0), message slots
+  223-246, hit tile 248 (pixel row 5, column 0), **8x16 sprites**: sprite 0 = 248/249 (OAM tile 249), fuel bar
+  250/251, radar light 252/253.
+- **Fuel bar and radar light are sprites** (sprite palette 0 = `$28 $35 $26`), not CHR rewrites; their dashboard
+  cells hold the frame without them. rpm-box blink = CHR rewrite of plane 0 of its 6 cells.
+- **Message text = colour 3** of BG2 (both planes written: 48 stripes / 384 B per message, 8 stripes per build);
+  while a new line is written the message colour is the sky (no half-drawn text).
+- **Palette writes as built** (generated into `gen/road_kernel.s`): line 59: rendering off 8 cycles after the hit
+  (dots 263-282), `$3F0B` = road colour, `v` -> `$3F0C` (sky copy), scroll for line 61, on at dots 276-295 of line
+  60 (118 cycles later). Lines 177/178: PPUCTRL (BG `$1000`, NT1) at cycle 47 of the 116th line block, off at dots
+  288-307, `$3F00-$3F0F` written in sequence (black, BG0 dummies, the 3 dashboard palettes on BG1-BG3; `v` ends on
+  `$3F10` = black), `v` = `$05C0`, fine X 0, on at dots 280-299 of line 178 (111 cycles after off). Kernel
+  13,540 cycles (was 13,160: +269 head, +111 tail).
+- **Line 178 shows a streak** of the colours being written (x ~0-200, the palette hack while `v` walks
+  `$3F05-$3F0F`), as risk 4 predicted; line 60 shows the sky; the hit pixel (x 232, line 59, ground colour) is
+  visible as today's was. `tools/nes_layout_check.py` now checks the as-built data (overlay cells where the plan
+  derives them, their replaced road tiles and their `$0000` copies ground on every band row, dashboard attributes =
+  D24 palettes on BG1-3, `$1000` art only in overlay cells) and the D25 bottom mapping.
+
+---
+
 2026-12-04. This is a plan; nothing in `src/` is changed. It covers what must share screen memory once the city
 skyline (D20 option A), the dashboard (`docs/DASHBOARD_G4.md`) and the message line are added to the prototype A
 road (D19). Inputs (all read only): the as-built nametables, CHR and attributes in `src/nes/gen/road_init.s`, the
@@ -9,6 +51,7 @@ All cycle numbers below are **estimates** from instruction counts. Nothing was m
 
 ```powershell
 python -I tools/nes_layout_check.py          # checks layout L1 against the real generated data; exit 1 on failure
+                                             # (build.ps1 -Gen runs it after every regeneration)
 python -I tools/nes_layout_check.py strict   # pair count of the layouts without double-duty cells
 python -I tools/nes_layout_check.py trim     # fallback only: per-city bottom trim to 16 skyline rows (~20 s)
 ```
@@ -107,7 +150,8 @@ turns rendering back on, it sets `v` = T14 pixel row 1 at X = 256 (NT1). Lines 1
 (T14-T17 R). Lines 210-239 show T18-T21 R, which are road variant rows, so they are blank and appear black.
 
 Line 178 is blank, so dashboard pixel row 0 is lost: 4 px in the static frame. To keep that row, shift the
-dashboard down by one line instead. That is a user choice, listed under the risks.
+dashboard down by one line instead. That is a user choice, listed under the risks. **Decided (D25) and built: the
+dashboard is one line lower, row 0 on line 179 (`v` = T14 row 0), lines 179-210.**
 
 ## 4. CHR map
 

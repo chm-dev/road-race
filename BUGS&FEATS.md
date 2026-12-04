@@ -5,6 +5,22 @@ Each entry: who reported it and when, what happens, the cause once known, and wh
 
 # BUGS
 
+- [x] **Dashboard with square, integer pixels instead of the 1.5x Atari look** (user, 2026-12-04). Mockups first
+  (`docs/DASHBOARD_SQUARE.md`, `shots/dashboard/square/`), implement only after the user picks one.
+  User picked M1 (1 hi-res px = 1 NES px) with a re-layout: no "fuel"/"radar" labels, vertical fuel gauge, radar
+  light only. User then supplied the target layout (`shots/dashboard/square/relayout/manual_relayout*.png`) and
+  dropped the low-fuel glyph: fuel marker turns red in the bottom 1/4 of the tank (D26). Built
+  2026-12-04 (`assets/nes/dashboard/M1_user/`, `tools/dash_relayout.py`, `src/nes/dash.s`); red at fuel <= 10 of `$2A`
+  (NES `$06`); dashboard lines match the user's images 0 px after NES quantisation (10 off-palette pixels in
+  `manual_relayout.png` treated as editor slips, crop `d26_off_palette_px_8x.png`). Playtest passed (user, 2026-12-04).
+
+- [x] **Stage 4: layout L1 + dashboard + message line** (agent, 2026-12-04, `roms/road_race.nes`; playtest passed, user 2026-12-04). D24 rule B glyphs,
+  D25 dashboard from line 179 (line 178 blank, palette write), needles redrawn at 15 Hz (D21), fuel bar + radar as
+  sprites, rpm-box blink as CHR rewrite, message line at lines 30-37 with frame-counter colour; hit moved to line 59.
+  Atari dashboard logic `$A8CA-$AA55`, `$BA5A-$BBF8` carried over (BCD without decimal mode). Files: `src/nes/dash.s`,
+  `gen/dash_gen.s`, `nmi.s`, `road_live.s`, `tools/nes_road_gen.py`, `tools/dash_g4.py`. Known: 1-line colour streak
+  on line 178; test helpers SELECT+up/down/B (message, fuel, radar).
+
 - [x] **Stage 4: live road in the main ROM** (agent, 2026-12-04, `roms/road_race.nes`; playtest passed, user 2026-12-04). Prototype A kernel + road
   logic carried over from `$A566`..`$B412` run live (no trace); runtime zone colours; placeholder speed from A/B,
   hour via SELECT+left/right. Fixed on the way: band pointer high byte `$14` hit mirrored RAM (`rd_reset` now points

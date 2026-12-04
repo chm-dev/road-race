@@ -9,13 +9,21 @@ the spike's own outputs in tests/spike_a/gen are NOT touched).  Differences from
     it from the band ends $F5-$FB (walk X = 6 down while $F5,X >= T_ref), its colour $C1,X, the contrast
     rule and a 5-frame hold (spike_a_layout.ZoneColours).  T_ref is fitted here and checked on every frame
     of the checked traces against the DLI kernel model (road_model.decode);
-  * D15 geometry is read from src/config.h and must agree with the layout constants.
+  * D15 geometry is read from src/config.h and must agree with the layout constants;
+  * screen layout L1 (docs/NES_SCREEN_LAYOUT.md, D25/D26): label rows dropped, dashboard / message / hit tile as
+    double-duty cells (ground copies in $0000 from 122, art in $1000), dashboard attributes, the kernel head (hit
+    on line 59 + message-colour restore) and tail (dashboard palettes, v for line 179) patched into the spike
+    kernel, the dashboard update units from assets/nes/dashboard/M1_user/runtime.json (D26 M1 square pixels, the
+    user's layout: tools/dash_relayout.py --runtime); sprite tiles in the $1000 pool indices 32-39.
+    tools/nes_layout_check.py must PASS on the output (build.ps1 -Gen runs it).
 
 Outputs (all generated, do not edit):
   src/nes/gen/road_data.s    page-aligned tables (_ROADTAB: TX TC TN VAR T0800 T1400 T9377) + small Atari tables,
                              colour LUT, reference thresholds, KH (_RODATA)
-  src/nes/gen/road_init.s    CHR + nametables + attributes (_ROADINIT, bank 0, used once at boot)
-  src/nes/gen/road_kernel.s  115-line kernel + jk build (spike_a_gen.kernel_asm, symbols renamed _spk_ -> _rd_)
+  src/nes/gen/road_init.s    CHR + nametables + attributes + the $1000 table from tile 122 (_ROADINIT, bank 0, boot)
+  src/nes/gen/road_kernel.s  115-line kernel + jk build (spike_a_gen.kernel_asm, symbols renamed _spk_ -> _rd_,
+                             L1 head/tail: kernel_l1)
+  src/nes/gen/dash_gen.s     dashboard update units (code + tables) and message tiles (_ROADINIT, bank 0)
   src/nes/gen/road_state.s   Atari game-state variables (ZP + BSS, remapped low Atari addresses) + start values
   src/nes/gen/road_gen.h     constants for C (checked against src/config.h at compile time)
 
@@ -84,6 +92,23 @@ STATE = [
     ("g_FC", 0xFC, False),  # speed - traffic_speed
     ("g_hzlo", 0x0A0F, False),  # horizon LMS lo (DL $0A0F)
     ("g_hzhi", 0x0A10, False),  # horizon LMS hi (DL $0A10)
+    # dashboard inputs (Stage 4 L1; src/nes/dash.s); appended so the order above stays as the smoke test reads it
+    ("g_17", 0x17, False),  # radar (bit7 radar on)
+    ("g_19", 0x19, False),  # overrev counter (bit7 engine blown)
+    ("g_1B", 0x1B, False),  # car_state (bit7 pushing, bit6 dead)
+    ("g_1D", 0x1D, False),  # fuel_sub
+    ("g_1F", 0x1F, False),  # gear (PLACEHOLDER: from speed until Stage 5)
+    ("g_20", 0x20, False),  # pump flags (bit6 at the pump)
+    ("g_23", 0x23, False),  # fuel 0..$2A
+    ("g_37", 0x37, False),  # timer_lo (BCD minutes)
+    ("g_38", 0x38, False),  # timer_hi (BCD hours)
+    ("g_39", 0x39, False),  # dist_lo (BCD, miles to go x10)
+    ("g_3A", 0x3A, False),  # dist_hi
+    ("g_3E", 0x3E, False),  # mode (bit7 map)
+    ("g_6C", 0x6C, False),  # dist_frac (BCD)
+    ("g_BB22", 0xBB22, False),  # SMC: rpm needle target raw ($54 - $AC, 0 while pushing)
+    ("g_BB4F", 0xBB4F, False),  # SMC: rpm needle position
+    ("g_BBAB", 0xBBAB, False),  # SMC: mph needle position
 ]
 
 # Atari tables copied from the memory image (address, length, NES label)
@@ -93,7 +118,35 @@ ATARI_SMALL = [
     (0x9273, 16, "_T9273"),        # sub_93AD steering step (frame_ctr & 15)
     (0x90E1, 45, "_T90E1"),        # road colour [$30/$79]; ground_colour_tab $90FE = _T90E1 + $1D
     (0x91E1, 72, "_T91E1"),        # horizon COLPF2; $91F1 COLPF0, $9201 COLPF1, $9211 sky, $9218 band base
+    (0x8C26, 50, "_T8C26"),        # bcd_double_tab: BCD of 2x (rpm/mph digits)
+    (0x8C58, 10, "_T8C58"),        # odometer tenths roll [dist_frac >> 4]
+    (0x8C62, 10, "_T8C62"),        # odometer roll of the next digit [tenths]
+    (0x9173, 24, "_T9173"),        # distance step per speed / 4 (BCD hundredths)
+    (0x9283, 8, "_T9283"),         # auto_gear table [speed >> 4] (PLACEHOLDER gear source)
 ]
+
+# --------------------------------------------------------------------------- layout L1 (docs/NES_SCREEN_LAYOUT.md)
+DASH_RT = ROOT / "assets" / "nes" / "dashboard" / "M1_user" / "runtime.json"   # D26
+MSG_DIR = ROOT / "assets" / "nes" / "dashboard" / "msg"
+MSG_T, MSG_LINE0 = 5, 30          # message cells in T5 of NT1, shown on NES lines 30-37
+HIT_LINE = 59                     # sprite-0 hit (moved 62 -> 59: the message colour is restored in its hblank)
+OLD_HIT_LINE, OLD_HIT_X = 62, 16  # the kernel generator's timing reference (spike_a_gen: hit line 62, x 16)
+DB_T0 = 14                        # dashboard tile rows T14-T17 of NT1
+DASH_LINE0 = 179                  # D25: dashboard row 0 on NES line 179 (line 178 blank: palette write)
+TOP_Y = (8 * MSG_T - MSG_LINE0) % 240
+IDX_DASH = 121                    # dashboard tile k (>= 1) -> $1000 / $0000 index 121 + k (122..121 + N)
+DASH_TILES = len(bytes.fromhex(json.loads(DASH_RT.read_text(encoding="utf-8"))["static_chr"])) // 16  # N + 1 (0 blank)
+IDX_MSG = IDX_DASH + DASH_TILES   # 24 message slots after the dashboard tiles
+IDX_HIT = IDX_MSG + 24            # BG hit tile ($1000 art, $0000 ground copy)
+IDX_GROUND0, IDX_GROUND1 = 122, IDX_HIT   # $0000: solid-ground copies of tile 0 (written at boot)
+if IDX_GROUND1 > 255:
+    raise SystemExit(f"L1: {IDX_GROUND1 - 255} ground-copy slots short (dashboard {DASH_TILES - 1} tiles)")
+SPR1_FIRST = 32                   # sprite tiles in the $1000 pool indices (never shown by the top/bottom windows)
+SPR_HIT, SPR_MARK_L, SPR_MARK_R, SPR_LIGHT = 33, 35, 37, 39   # 8x16 OAM tile numbers (odd = $1000: tiles n-1, n)
+SPR1_N = 8                        # tiles 32-39
+CTRL_TOP = 0xB9                   # NMI on, 8x16 sprites, BG $1000, NT1 (top and bottom regions)
+CTRL_BAND = 0xA8                  # NMI on, 8x16 sprites, BG $0000 (the band)
+Q_ENTRIES, Q_ENTRY = 24, 10       # dashboard stripe queue (src/nes/dash.s): 24 x (addr hi, lo, 8 bytes)
 
 
 # --------------------------------------------------------------------------- config.h (D15)
@@ -109,7 +162,8 @@ def check_config() -> dict[str, int]:
     c = config_values()
     want = {"ATARI_WIN_CLOCK0": 0x20 + L.VIS0, "ATARI_WIDTH": L.VIS1 - L.VIS0, "NES_X_MARGIN": L.MARGIN,
             "ROAD_TOP_NES": 83 - L.NES_DY, "ROAD_LINES": 102, "HORIZON_LINES": len(L.HZ),
-            "BAND_TOP_NES": 70 - L.NES_DY, "BAND_HIT_LINE": 70 - L.NES_DY - 1, "ROAD_RESTORE_LINE": 185 - L.NES_DY}
+            "BAND_TOP_NES": 70 - L.NES_DY, "BAND_HIT_LINE": HIT_LINE, "ROAD_RESTORE_LINE": 185 - L.NES_DY,
+            "DASH_TOP_LINE": DASH_LINE0}
     for k, v in want.items():
         if c.get(k) != v:
             raise SystemExit(f"src/config.h {k} = {c.get(k)} but the prototype A layout needs {v}")
@@ -146,26 +200,89 @@ def fit_ref_thresholds(names: list[str]) -> tuple[list[int], dict]:
     return res, {"frames": n, "valid_T": {Lr: [min(ok[Lr]), max(ok[Lr])] for Lr in REF_LINES}}
 
 
-# --------------------------------------------------------------------------- nametables with Stage 4 labels
-def nametables(lay, rows, zones):
-    order, nt, nts, t1000, used1000 = S.build_nametables(lay, rows, zones)
-    fidx = {c: L.FONT_BASE + k for k, c in enumerate(S.FONT_CHARS)}
+# --------------------------------------------------------------------------- nametables, layout L1
+def nametables_l1(lay, rows, zones, rt: dict):
+    """Road nametables as built + L1: label rows dropped (T28-T29 = sky), dashboard / message / hit tile as
+    double-duty cells over solid-ground road cells (their index = a ground copy in $0000, the art in $1000).
+    Returns the road CHR order, both nametables, the $1000 image from IDX_GROUND0 and the layout facts."""
+    order, _nt, nts, _t1000, _ = S.build_nametables(lay, rows, zones)
+    if len(order) > IDX_GROUND0:
+        raise SystemExit(f"{len(order)} road/horizon tiles: L1 reserves $0000 indices {IDX_GROUND0}+ for ground copies")
+    t0 = order[0]
+    if t0[:8] != b"\xff" * 8 or t0[8:] != bytes(8):
+        raise SystemExit("road tile 0 is not solid ground (value 1)")
+    if bytes(16) not in order:
+        raise SystemExit("no all-sky tile in the road/horizon set")
+    sky = order.index(bytes(16))
     nts = [bytearray(b) for b in nts]
-    for half in (0, 1):
+    for half in (0, 1):                                 # T28-T29: former labels -> sky (skyline rows 17-21 later)
         for ty in (28, 29):
             for tx in range(32):
-                nts[half][ty * 32 + tx] = fidx[" "]
+                nts[half][ty * 32 + tx] = sky
+    orig = {}                                           # overlay cell -> road tile index it replaces
 
-    def text(half, ty, tx, s):
-        assert tx + len(s) <= 32, s
-        for k, ch in enumerate(s):
-            nts[half][ty * 32 + tx + k] = fidx[ch]
-    text(0, 28, 3, "ROAD RACE NES - STAGE 4")
-    text(0, 29, 3, "LIVE ROAD / PLACEHOLDER DRIVE")
-    nts[0][29 * 32 + L.HIT_COL] = 0xFF                 # BG sprite-0 hit tile (line 62)
-    text(1, 28, 2, "A GAS  B BRAKE  LEFT/RIGHT")
-    text(1, 29, 2, "SELECT+LEFT/RIGHT: HOUR")
-    return order, [bytes(b) for b in nts], t1000
+    def put(half, ty, tx, idx, what):
+        orig[f"{half * 32 + tx},{ty}"] = {"road_tile": nts[half][ty * 32 + tx], "what": what, "index": idx}
+        nts[half][ty * 32 + tx] = idx
+    # message: first run of 24 solid-ground cells in T5 of NT1
+    c0 = next((c for c in range(0, 9) if all(nts[1][MSG_T * 32 + c + k] == 0 for k in range(24))), None)
+    if c0 is None:
+        raise SystemExit(f"no 24 solid-ground cells in T{MSG_T} of NT1 for the message line")
+    x_top = (8 * (32 + c0 - 4)) % 512                   # message at screen x 32..223
+    hit_row = (TOP_Y + HIT_LINE) % 240
+    hit_t, hit_r = divmod(hit_row, 8)
+    hit_c = None
+    for sc in (31, 30, 29, 28, 1, 2, 3):                 # as tools/nes_layout_check.py: prefer the right edge
+        c = (x_top // 8 + sc) % 64
+        if nts[c // 32][hit_t * 32 + c % 32] == 0 and not (hit_t == MSG_T and c // 32 == 1 and c0 <= c % 32 < c0 + 24):
+            hit_c = c
+            break
+    if hit_c is None:
+        raise SystemExit(f"no solid-ground cell for the hit tile in T{hit_t}")
+    hit_x = (hit_c * 8 - x_top) % 512
+    for s in range(24):
+        put(1, MSG_T, c0 + s, IDX_MSG + s, "msg")
+    put(hit_c // 32, hit_t, hit_c % 32, IDX_HIT, "hit")
+    dchr = bytes.fromhex(rt["static_chr"])
+    if any(dchr[:16]):
+        raise SystemExit("dashboard tile 0 is not blank")
+    for d in range(4):
+        for tx in range(32):
+            k = rt["nt"][d * 32 + tx]
+            put(1, DB_T0 + d, tx, 0 if k == 0 else IDX_DASH + k, f"dash{d}")
+    # attributes of the dashboard rows (NT1): dash_g4 palettes P0-P2 -> BG1-BG3 (ground is colour 1 there)
+    a = rt["attr"]
+    if DB_T0 % 4 != 2:
+        raise SystemExit("dashboard attribute patch assumes T14 = lower half of an attribute row")
+    for bx in range(8):
+        top = sum((((a[bx] >> (2 * q)) & 3) + 1) << (2 * q) for q in range(2))           # d0-d1 quadrants
+        bot = sum((((a[bx] >> (4 + 2 * q)) & 3) + 1) << (2 * q) for q in range(2))       # d2-d3 quadrants
+        r0, r1 = 960 + (DB_T0 // 4) * 8 + bx, 960 + (DB_T0 // 4 + 1) * 8 + bx
+        nts[1][r0] = (nts[1][r0] & 0x0F) | (top << 4)
+        nts[1][r1] = (nts[1][r1] & 0xF0) | bot
+    if any(((a[bx] >> s) & 3) == 3 for bx in range(8) for s in range(0, 8, 2)):
+        raise SystemExit("dashboard uses a 4th palette: L1 maps P0-P2 to BG1-BG3 only")
+    # $1000 image from IDX_GROUND0: dashboard static tiles, message slots (blank), hit tile
+    t1 = bytearray((IDX_GROUND1 + 1 - IDX_GROUND0) * 16)
+
+    def put1(idx, data):
+        t1[(idx - IDX_GROUND0) * 16:(idx - IDX_GROUND0) * 16 + len(data)] = data
+    for k in range(1, len(dchr) // 16):
+        put1(IDX_DASH + k, dchr[16 * k:16 * k + 16])
+    hit = bytearray(16)
+    hit[hit_r] = 0x80                                    # one opaque pixel (colour 1), column 0, row 5
+    put1(IDX_HIT, hit)
+    # sprite tiles ($1000 from SPR1_FIRST): sprite 0 (hit pixel + blank), fuel marker left/right, radar light
+    spr = bytearray(SPR1_N * 16)
+    spr[0:16] = hit
+    sp = rt["sprites"]
+    spr[32:64] = bytes(sp["marker"]["tiles_left"])
+    spr[64:96] = bytes(sp["marker"]["tiles_right"])
+    spr[96:128] = bytes(sp["light"]["tiles"])
+    meta = {"msg_cols64": [32 + c0, 32 + c0 + 23], "top_scroll_x": x_top, "top_scroll_y": TOP_Y,
+            "hit": {"line": HIT_LINE, "tile_row": hit_t, "pixel_row": hit_r, "col64": hit_c, "screen_x": hit_x},
+            "sky_tile": sky, "overlay": orig}
+    return order, [bytes(b) for b in nts], bytes(t1), bytes(spr), meta
 
 
 # --------------------------------------------------------------------------- outputs
@@ -176,6 +293,280 @@ def rename(asm: str) -> str:
     if "spk" in asm:
         raise SystemExit("kernel rename left a spk symbol")
     return asm
+
+
+def delay_rd(n: int) -> list[str]:
+    """exactly n cycles (S.delay, any length): nop sled calls of <= 132 cycles."""
+    out = []
+    while n > 132 + 12:
+        out += S.delay(120)
+        n -= 120
+    return [s.replace("_spk_", "_rd_").replace("spk_sled_end", "rd_sled_end") for s in out + S.delay(n)]
+
+
+def kernel_l1(asm: str, hit_x: int, x_top: int, pal: list[int]) -> tuple[str, dict]:
+    """L1 changes to the generated kernel: hit on line 59 + message-colour restore and blank line 60 (head),
+    8x16 sprites, dashboard palette write on line 177/178 + scroll for line 179 (tail)."""
+    head_old = ("_rd_kernel::\n        ldx     #0\n1$:     bit     0x2002          ; previous frame's hit flag clears\n"
+                "        bvs     1$\n2$:     bit     0x2002          ; sprite-0 hit on line 62\n        bvc     2$\n"
+                "_rdk_hit::\n        bit     *_rd_dummy     ; 3\n        jsr     rd_sled_end-9  ; 30\n")
+    if asm.count(head_old) != 1:
+        raise SystemExit("kernel head differs from the expected spike_a_gen output")
+    # timing: the line-0 X write must keep its dot.  Old: hit (line 62, x 16) + 80 cycles; new hit (line 59, x hit_x)
+    # fires (3 lines - (hit_x - 16) dots) earlier, so the head is that much longer than the old 33-cycle delay.
+    dots = (OLD_HIT_LINE - HIT_LINE) * 341 - (hit_x - OLD_HIT_X)
+    if dots % 3:
+        raise SystemExit(f"hit x {hit_x}: head delay {dots} dots is not whole cycles")
+    head_len = 33 + dots // 3                            # _rdk_hit -> line-0 block
+    t_off = 8                                            # sta $2001 (off) ends 8 cycles after _rdk_hit
+    t_on = t_off + 118                                   # on in hblank 60 (window 112-125 cycles after off)
+    y61 = (TOP_Y + 61) % 240
+    head_on = t_on
+    h = ["_rd_kernel::",
+         "        ldx     #0x3F           ; preloaded: line-59 palette restore ($3F0B)",
+         "        ldy     #0x0B",
+         "        lda     #0",
+         "1$:     bit     0x2002          ; previous frame's hit flag clears",
+         "        bvs     1$",
+         f"2$:     bit     0x2002          ; sprite-0 hit on line {HIT_LINE}",
+         "        bvc     2$",
+         "_rdk_hit::",
+         "        nop",
+         "        nop",
+         "        sta     0x2001          ; 8: rendering off (hblank 59)",
+         "        stx     0x2006",
+         "        sty     0x2006          ; v = $3F0B",
+         "        lda     *_rd_road_z     ; road colour (the NMI uploaded the message colour into BG2 slot 3)",
+         "        sta     0x2007          ; 23: $3F0B restored; v = $3F0C (sky copy): line 60 shows the sky",
+         f"        lda     #0x{0x04 if x_top & 256 else 0:02X}",
+         "        sta     0x2006          ; NT bit of the top region",
+         f"        lda     #{y61}",
+         "        sta     0x2005          ; Y of line 61 (a blank road row)",
+         f"        lda     #{x_top & 255}",
+         f"        sta     0x2005          ; X {x_top}",
+         f"        lda     #0x{(((x_top >> 3) & 31) | ((y61 >> 3) & 7) << 5):02X}",
+         "        sta     0x2006          ; 47: v <- t"]
+    h += delay_rd(t_on - 7 - 47)
+    h += ["        lda     *_shadow_PPUMASK",
+          f"        sta     0x2001          ; {t_on}: rendering on (hblank 60)"]
+    h += delay_rd(head_len - t_on)
+    h += ["_rdk_band::"]
+    asm = asm.replace(head_old, "\n".join(h) + "\n")
+    if asm.count("        lda     #0x88\n        sta     0x2000") != 1:
+        raise SystemExit("kernel line-0 PPUCTRL write not found")
+    asm = asm.replace("        lda     #0x88\n        sta     0x2000", f"        lda     #0x{CTRL_BAND:02X}\n        sta     0x2000")
+    i0 = asm.index("        ; ---- restore (line 178)")
+    i1 = asm.index("_rdk_done::")
+    # tail, in the cycles of the 116th line block (X write would end at 47, v <- t at 51): BG $1000 + NT1 at 47,
+    # off at 55 (hblank 177), $3F00-$3F0F (black backdrop + dashboard palettes P0-P2 -> BG1-BG3; v ends on $3F10 =
+    # the black backdrop), v = T14 row 0 of NT1, fine X 0, on in hblank 178 (window 104-117 cycles after off).
+    vals = [pal[0]] * 5 + pal[1:4] + [None] + pal[5:8] + [None] + pal[9:12]
+    regs = {"x": None, "y": None, "a": None}
+    cnt = {}
+    for v in vals:
+        if v is not None and v != pal[0]:
+            cnt[v] = cnt.get(v, 0) + 1
+    common = sorted(cnt, key=lambda v: (-cnt[v], v))[:2]
+    t = ["_rdk_tail::"]
+    t += delay_rd(41)
+    t += [f"        ldy     #0x{CTRL_TOP:02X}", "        sty     0x2000          ; 47: BG $1000, NT1 (t only)",
+          "        lda     #0", "        ldx     #0x3F", "        sta     0x2001          ; 55: rendering off (hblank 177)",
+          "        stx     0x2006", "        sta     0x2006          ; v = $3F00"]
+    cyc = 63
+    t += [f"        ldx     #0x{common[0]:02X}", f"        ldy     #0x{common[1]:02X}", f"        lda     #0x{pal[0]:02X}"]
+    regs = {"x": common[0], "y": common[1], "a": pal[0]}
+    cyc += 6
+    for k, v in enumerate(vals):
+        if v is None:
+            t.append(f"        stx     0x2007          ; $3F{k:02X} (never shown)")
+        else:
+            r = next((n for n in ("a", "x", "y") if regs[n] == v), None)
+            if r is None:
+                t.append(f"        lda     #0x{v:02X}")
+                regs["a"] = v
+                r = "a"
+                cyc += 2
+            t.append(f"        st{r}     0x2007          ; $3F{k:02X} = ${v:02X}")
+        cyc += 4
+    vhi, vlo = 0x04 | ((DB_T0 >> 3) & 3), (DB_T0 & 7) << 5   # v: fine Y 0 (bits 12-14 clear), NT1, coarse Y DB_T0
+    t += [f"        lda     #0x{vhi:02X}", "        sta     0x2006", f"        lda     #0x{vlo:02X}",
+          f"        sta     0x2006          ; v = ${vhi:02X}{vlo:02X}: T{DB_T0} row 0 of NT1 (fine Y 0), x 0 (v was on $3F10 = black)",
+          "        lda     #0", "        sta     0x2005          ; fine X 0"]
+    cyc += 18
+    t_on = 55 + 111
+    if cyc + 7 > t_on:
+        raise SystemExit(f"dashboard palette tail too long: {cyc + 7} > {t_on}")
+    t += delay_rd(t_on - 7 - cyc)
+    t += ["        lda     *_shadow_PPUMASK", f"        sta     0x2001          ; {t_on}: rendering on (hblank 178)"]
+    asm = asm[:i0] + "\n".join(t) + "\n" + asm[i1:]
+    asm = asm.replace(".globl  _rd_kernel, _rdk_hit, _rdk_done,", ".globl  _rd_kernel, _rdk_hit, _rdk_band, _rdk_tail, _rdk_done, _rd_road_z, _shadow_PPUMASK,")
+    timing = {"head_cycles": head_len, "off59": t_off, "on60": head_on, "tail_off": 55, "tail_on": 55 + 111,
+              "palette_write_cycles": cyc - 55}
+    return asm, timing
+
+
+def dash_asm(rt: dict) -> tuple[str, dict]:
+    """gen/dash_gen.s: dashboard update units (tools/dash_g4.py --runtime, checked there against the Atari render)
+    as unrolled code + tables, message CHR/NT.  Everything goes to bank 0 (_ROADINIT: mapped at all times).
+    A unit = one bitplane of one dynamic cell; if its key (variable values) differs from the drawn key it appends
+    one stripe (VRAM address hi/lo + 8 bytes) to the queue _ds_q at Y = *ds_qw; queue full -> stop (deferred)."""
+    units = rt["units"]
+    sp = rt["sprites"]
+    vars_ = []
+    for u in units:
+        for v in ([u["var"]] if u["kind"] == "tab" else u["vars"]):
+            if v not in vars_:
+                vars_.append(v)
+
+    def ndrawn(u) -> int:
+        return 1 if u["kind"] in ("tab", "tab2") else len(u["vars"])
+
+    def nt_index(k: int) -> int:
+        return 0 if k == 0 else IDX_DASH + k
+    pal0 = [int(s[1:], 16) for s in sp["palette0"]]
+    pal1 = [int(s[1:], 16) for s in sp["palette1"]]
+    mk, li = sp["marker"], sp["light"]
+    o = [";", "; dash_gen.s - GENERATED by tools/nes_road_gen.py from assets/nes/dashboard/M1_user/runtime.json",
+         ";   (tools/dash_relayout.py --runtime, D26) and assets/nes/dashboard/msg (tools/dash_msg.py).  Do not edit.", ";",
+         "        .module dash_gen",
+         "        .globl  _ds_build_units, _ds_drawn, _ds_turn, _ds_shown_rpm, _ds_shown_mph, _ds_q, ds_qw",
+         "        .globl  _ds_msg_chr, _ds_msg_nt, _ds_unit_vaddr",
+         "        .globl  " + ", ".join(f"_ds_v_{v}" for v in vars_),
+         "; ---- constants for src/nes/dash.s (global absolute symbols)",
+         f"DSC_DRAWN_N == {sum(ndrawn(u) for u in units)}",
+         f"DSC_SPR_PAL01 == 0x{pal0[0]:02X}", f"DSC_SPR_PAL02 == 0x{pal0[1]:02X}", f"DSC_SPR_PAL03 == 0x{pal0[2]:02X}",
+         f"DSC_SPR_PAL11 == 0x{pal1[0]:02X}", f"DSC_SPR_PAL12 == 0x{pal1[1]:02X}", f"DSC_SPR_PAL13 == 0x{pal1[2]:02X}",
+         f"DSC_SPR_MARK_L == {SPR_MARK_L}", f"DSC_SPR_MARK_R == {SPR_MARK_R}", f"DSC_SPR_LIGHT == {SPR_LIGHT}",
+         f"DSC_MARK_OAMY0 == {DASH_LINE0 + mk['row_fuel0'] - 1}      ; OAM Y of the marker at fuel 0/1 (- fuel/2)",
+         f"DSC_MARK_X == {mk['x'][0]}", f"DSC_MARK_RED == {mk['red_max_fuel'] + 1}      ; fuel < this: red (palette 1)",
+         f"DSC_LIGHT_OAMY == {DASH_LINE0 + li['row0'] - 1}", f"DSC_LIGHT_X == {li['x']}",
+         f"DSC_MSG_VRAM == 0x{0x1000 + 16 * IDX_MSG:04X}",
+         f"DSC_QLIM == {Q_ENTRIES * Q_ENTRY}",
+         "        .area   _BSS"]
+    for v in vars_:
+        kind = "needle position" if v in ("rpm", "mph") else "0/1" if v in ("blink", "lowfuel") else \
+            "strip offset" if v.startswith("odo") else "digit * 8"
+        o.append(f"_ds_v_{v}::   .ds 1           ; {kind}")
+    nd = sum(ndrawn(u) for u in units)
+    o += [f"_ds_drawn::     .ds {nd}          ; drawn key per unit ($FF = unknown: redraw)",
+          "_ds_turn::      .ds 1           ; needle turn: 0 = rpm, 1 = mph (D21: each needle at 15 Hz)",
+          "_ds_shown_rpm:: .ds 1           ; needle positions last drawn (tests)",
+          "_ds_shown_mph:: .ds 1",
+          "        .area   _ROADINIT", "_ds_build_units::"]
+    lim = Q_ENTRIES * Q_ENTRY
+    di = 0
+    vaddrs = []
+    code_groups = {"rpm": [], "mph": [], "rest": []}
+    nt_dyn = []
+    for ui, u in enumerate(units):
+        end = f"dsu{ui}_end"
+        if u["kind"] == "nt":
+            # nametable stripe: 8 cells of dashboard row u["row"] from u["x0"]; variable cells from tables
+            va = 0x2400 + 32 * (DB_T0 + u["row"]) + u["x0"]
+            vaddrs.append(va)
+            c = [f"; unit {ui}: nametable ${va:04X} (row {u['row']} x {u['x0']}-{u['x0'] + 7}) {'+'.join(u['vars'])}"]
+            for k, v in enumerate(u["vars"]):
+                c += [f"        lda     _ds_v_{v}", f"        cmp     _ds_drawn+{di + k}", f"        bne     dsu{ui}_d"]
+            c += [f"        jmp     {end}", f"dsu{ui}_d:", "        ldy     *ds_qw", f"        cpy     #{lim}",
+                  f"        bcc     dsu{ui}_go", "        jmp     ds_full", f"dsu{ui}_go:"]
+            for k, v in enumerate(u["vars"]):
+                c += [f"        lda     _ds_v_{v}", f"        sta     _ds_drawn+{di + k}"]
+            c += [f"        lda     #0x{va >> 8:02X}", "        sta     _ds_q,y", f"        lda     #0x{va & 255:02X}",
+                  "        sta     _ds_q+1,y"]
+            for j, b in enumerate(u["bytes"]):
+                if "k" in b:
+                    c += [f"        lda     #{nt_index(b['k'])}"]
+                else:
+                    nt_dyn.append(va + j)
+                    c += [f"        lda     _ds_v_{b['var']}"]
+                    if b["var"] != "blink":
+                        c += ["        lsr     a", "        lsr     a", "        lsr     a"]
+                    c += ["        tax", f"        lda     dsu{ui}_b{j},x"]
+                c += [f"        sta     _ds_q+{2 + j},y"]
+            di += len(u["vars"])
+            c += ["        tya", "        clc", f"        adc     #{Q_ENTRY}", "        sta     *ds_qw", f"{end}:"]
+            code_groups["rest"].append(c)
+            continue
+        va = 0x1000 + 16 * (IDX_DASH + u["tile"]) + 8 * u["plane"]
+        vaddrs.append(va)
+        c = [f"; unit {ui}: cell {u['cell']} tile {IDX_DASH + u['tile']} plane {u['plane']} {u['kind']} "
+             f"{u.get('var') or '+'.join(u['vars'])}"]
+        if u["kind"] in ("tab", "tab2"):
+            if len(u["rows"]) > 32:
+                raise SystemExit(f"unit {ui}: {len(u['rows'])} rows > 32")
+            if u["kind"] == "tab":
+                c += [f"        ldx     _ds_v_{u['var']}"]
+            else:                                   # key = 10 * blink + digit (rpm digit cell inside the blinking box)
+                b, dv = u["vars"]
+                c += [f"        lda     _ds_v_{dv}", "        lsr     a", "        lsr     a", "        lsr     a",
+                      f"        ldx     _ds_v_{b}", f"        beq     dsu{ui}_k", "        clc", "        adc     #10",
+                      f"dsu{ui}_k:", "        tax"]
+            c += [f"        lda     dsu{ui}_ids,x", f"        cmp     _ds_drawn+{di}",
+                  f"        bne     dsu{ui}_d", f"        jmp     {end}", f"dsu{ui}_d:", "        ldy     *ds_qw", f"        cpy     #{lim}", f"        bcc     dsu{ui}_go",
+                  "        jmp     ds_full", f"dsu{ui}_go:", f"        sta     _ds_drawn+{di}",
+                  "        asl     a", "        asl     a", "        asl     a", "        tax",
+                  f"        lda     #0x{va >> 8:02X}", "        sta     _ds_q,y", f"        lda     #0x{va & 255:02X}",
+                  "        sta     _ds_q+1,y"]
+            for j in range(8):
+                c += [f"        lda     dsu{ui}_rows+{j},x", f"        sta     _ds_q+{2 + j},y"]
+            di += 1
+        else:
+            v1 = u["vars"][0]
+            v2 = u["vars"][1] if len(u["vars"]) > 1 else None
+            c += [f"        lda     _ds_v_{v1}", f"        cmp     _ds_drawn+{di}"]
+            if v2:
+                c += [f"        bne     dsu{ui}_d", f"        lda     _ds_v_{v2}", f"        cmp     _ds_drawn+{di + 1}"]
+            c += [f"        bne     dsu{ui}_d", f"        jmp     {end}", f"dsu{ui}_d:", "        ldy     *ds_qw", f"        cpy     #{lim}",
+                  f"        bcc     dsu{ui}_go", "        jmp     ds_full", f"dsu{ui}_go:",
+                  f"        ldx     _ds_v_{v1}", f"        stx     _ds_drawn+{di}",
+                  f"        lda     #0x{va >> 8:02X}", "        sta     _ds_q,y", f"        lda     #0x{va & 255:02X}",
+                  "        sta     _ds_q+1,y"]
+            for j in range(8):
+                c.append(f"        lda     dsu{ui}_t0+{j},x")
+                if u["base"][j]:
+                    c.append(f"        eor     #0x{u['base'][j]:02X}")
+                c.append(f"        sta     _ds_q+{2 + j},y")
+            if v2:
+                c += [f"        ldx     _ds_v_{v2}", f"        stx     _ds_drawn+{di + 1}"]
+                for j in range(8):
+                    c += [f"        lda     dsu{ui}_t1+{j},x", f"        eor     _ds_q+{2 + j},y", f"        sta     _ds_q+{2 + j},y"]
+            di += len(u["vars"])
+        c += ["        tya", "        clc", f"        adc     #{Q_ENTRY}", "        sta     *ds_qw", f"{end}:"]
+        code_groups[u["group"] if u["group"] in ("rpm", "mph") else "rest"].append(c)
+    o += ["        lda     _ds_turn", "        beq     ds_rpm", "        jmp     ds_mph", "ds_rpm:"]
+    for c in code_groups["rpm"]:
+        o += c
+    o += ["        lda     _ds_v_rpm", "        sta     _ds_shown_rpm", "        jmp     ds_rest", "ds_mph:"]
+    for c in code_groups["mph"]:
+        o += c
+    o += ["        lda     _ds_v_mph", "        sta     _ds_shown_mph", "ds_rest:"]
+    for c in code_groups["rest"]:
+        o += c
+    o += ["ds_full:", "        rts", "; ---- tables"]
+    for ui, u in enumerate(units):
+        if u["kind"] in ("tab", "tab2"):
+            o += [f"dsu{ui}_ids:", S.db(u["ids"]), f"dsu{ui}_rows:", S.db(sum(u["rows"], []))]
+        elif u["kind"] == "nt":
+            for j, b in enumerate(u["bytes"]):
+                if "var" in b:
+                    o += [f"dsu{ui}_b{j}:", S.db([nt_index(k) for k in b["tiles"]])]
+        else:
+            for k, t in enumerate(u["tables"]):
+                o += [f"dsu{ui}_t{k}:", S.db(t)]
+    o += ["_ds_unit_vaddr::      ; VRAM address per unit (tests)", S.db(sum(([a >> 8, a & 255] for a in vaddrs), []))]
+    msg_chr = (MSG_DIR / "msg.chr").read_bytes()
+    msg_nt = (MSG_DIR / "msg_nt.bin").read_bytes()
+    if any(msg_chr[16 * k + 8:16 * k + 16] != bytes(8) for k in range(len(msg_chr) // 16)):
+        raise SystemExit("message tiles use plane 1")
+    o += [f"_ds_msg_chr::         ; {len(msg_chr) // 16} message tiles, plane 0 only (8 B each; written to both planes)",
+          S.db(b"".join(msg_chr[16 * k:16 * k + 8] for k in range(len(msg_chr) // 16))),
+          "_ds_msg_nt::          ; 16 lines x 24 slots: tile per slot (dash_msg.py line order)", S.db(msg_nt), ""]
+    lines = list(json.loads((MSG_DIR / "layout.json").read_text(encoding="utf-8"))["lines"])
+    info = {"units": len(units), "drawn_bytes": nd, "vars": vars_, "vaddr": vaddrs, "msg_lines": lines,
+            "unit_cells": [u.get("cell") for u in units], "unit_planes": [u.get("plane") for u in units],
+            "unit_kinds": [u["kind"] for u in units], "unit_groups": [u["group"] for u in units],
+            "nt_dyn": nt_dyn}
+    return "\n".join(o), info
 
 
 def state_asm(init: dict[str, int]) -> str:
@@ -216,7 +607,8 @@ def generate(check_names: list[str]) -> None:
     if zones != [[7, 0], [1, 2, 3], [4, 5]]:
         raise SystemExit(f"zone split {zones} differs from the spike's: check the attribute code")
     T, tinfo = fit_ref_thresholds(check_names)
-    order, nts, t1000 = nametables(lay, rows, zones)
+    rt = json.loads(DASH_RT.read_text(encoding="utf-8"))
+    order, nts, t1000, spr1, l1 = nametables_l1(lay, rows, zones, rt)
     tx, tc, tn = S.scroll_tables()
     doc0 = load(ROOT / "tests" / "data" / "road_trace_day.json.gz")
     mem0 = base_memory(doc0)
@@ -227,7 +619,7 @@ def generate(check_names: list[str]) -> None:
     zg = rec0["zg"]
     init = {}
     for n, a, _ in STATE:
-        init[n] = rec0["hz_lo"] if a == 0x0A0F else rec0["hz_hi"] if a == 0x0A10 else zg[a]
+        init[n] = rec0["hz_lo"] if a == 0x0A0F else rec0["hz_hi"] if a == 0x0A10 else zg[a] if a < 0x100 else rec0["mem"][a]
     init["g_2F"] = 0x80                     # the first frame toggles it: even, geometry runs
     init["g_0A"] = 0x14                     # rd_reset points it at the NES copy (_T1400)
     init["g_FC"] = 0
@@ -263,27 +655,51 @@ def generate(check_names: list[str]) -> None:
 
     i = [";", "; road_init.s - GENERATED by tools/nes_road_gen.py (do not edit).  Boot-time VRAM data, bank 0.", ";",
          "        .module road_init",
-         "        .globl  _rd_chr0, _rd_chr1, _rd_nt0, _rd_nt1",
+         "        .globl  _rd_chr0, _rd_chr1, _rd_spr1, _rd_nt0, _rd_nt1",
          "        .area   _ROADINIT",
          "_rd_chr0::           ; road + horizon tiles, $0000 table", S.db(b"".join(order)),
-         "_rd_chr1::           ; $1000 table from tile $C0: label font, sprite-0 tile $FE, BG hit tile $FF", S.db(t1000),
+         f"_rd_chr1::           ; $1000 table from tile {IDX_GROUND0}: dashboard {IDX_DASH + 1}-{IDX_DASH + len(rt['nt'])}, message "
+         f"{IDX_MSG}-{IDX_MSG + 23} (blank), hit {IDX_HIT}",
+         S.db(t1000),
+         f"_rd_spr1::           ; $1000 sprite tiles {SPR1_FIRST}-{SPR1_FIRST + SPR1_N - 1}: sprite 0 {SPR_HIT}, fuel marker "
+         f"{SPR_MARK_L}/{SPR_MARK_R}, radar light {SPR_LIGHT} (8x16 pairs, pool indices)",
+         S.db(spr1),
          "_rd_nt0::", S.db(nts[0]), "_rd_nt1::", S.db(nts[1]), ""]
     (OUT / "road_init.s").write_text("\n".join(i), encoding="utf-8")
-    (OUT / "road_kernel.s").write_text(rename(S.kernel_asm(lay)), encoding="utf-8")
+    pal = [int(s[1:], 16) for s in rt["palettes"]]
+    kern, ktiming = kernel_l1(rename(S.kernel_asm(lay)), l1["hit"]["screen_x"], l1["top_scroll_x"], pal)
+    (OUT / "road_kernel.s").write_text(kern, encoding="utf-8")
+    dash_s, dinfo = dash_asm(rt)
+    (OUT / "dash_gen.s").write_text(dash_s, encoding="utf-8")
     (OUT / "road_state.s").write_text(state_asm(init), encoding="utf-8")
     hdr = ["/* road_gen.h - GENERATED by tools/nes_road_gen.py (do not edit) */", "#ifndef ROAD_GEN_H", "#define ROAD_GEN_H",
            f"#define RD_CHR0_BYTES {len(order) * 16}u", f"#define RD_CHR0_TILES {len(order)}u",
-           f"#define RD_FONT_BASE 0x{L.FONT_BASE:02X}u", f"#define RD_CHR1_BYTES {len(t1000)}u",
-           f"#define RD_TOP_SCROLL_Y {L.TOP_SCROLL_Y}u", f"#define RD_CTRL_TOP 0x{S.CTRL_TOP:02X}u",
-           f"#define RD_HIT_X {L.HIT_COL * 8}u",
-           f"#define RD_HIT_LINE {70 - L.NES_DY - 1}u", f"#define RD_BAND_TOP_NES {70 - L.NES_DY}u",
+           f"#define RD_CHR1_FIRST {IDX_GROUND0}u", f"#define RD_CHR1_BYTES {len(t1000)}u",
+           f"#define RD_GROUND_FIRST {IDX_GROUND0}u", f"#define RD_GROUND_LAST {IDX_GROUND1}u",
+           f"#define RD_TOP_SCROLL_X {l1['top_scroll_x'] & 255}u", f"#define RD_TOP_NT {1 if l1['top_scroll_x'] & 256 else 0}u",
+           f"#define RD_TOP_SCROLL_Y {TOP_Y}u", f"#define RD_CTRL_TOP 0x{CTRL_TOP:02X}u",
+           f"#define RD_HIT_X {l1['hit']['screen_x']}u", f"#define RD_HIT_ROW {l1['hit']['pixel_row']}u",
+           f"#define RD_SPR1_FIRST {SPR1_FIRST}u", f"#define RD_SPR1_BYTES {len(spr1)}u",
+           f"#define RD_SPR_HIT {SPR_HIT}u", f"#define RD_SPR_MARK_L {SPR_MARK_L}u", f"#define RD_SPR_MARK_R {SPR_MARK_R}u",
+           f"#define RD_SPR_LIGHT {SPR_LIGHT}u",
+           f"#define RD_MSG_SLOT0 {IDX_MSG}u", f"#define RD_DASH_LINE0 {DASH_LINE0}u",
+           f"#define RD_DS_UNITS {dinfo['units']}u", f"#define RD_DS_DRAWN {dinfo['drawn_bytes']}u",
+           f"#define RD_HIT_LINE {HIT_LINE}u", f"#define RD_BAND_TOP_NES {70 - L.NES_DY}u",
            f"#define RD_ROAD_TOP_NES {83 - L.NES_DY}u", f"#define RD_RESTORE_LINE {185 - L.NES_DY}u",
            f"#define RD_BAND_LINES {len(L.BAND)}u", f"#define RD_KH {lay.KH}u",
            f"#define RD_STATE_ZP {sum(1 for s in STATE if s[2])}u", f"#define RD_STATE_BSS {sum(1 for s in STATE if not s[2])}u",
            "#endif", ""]
     (OUT / "road_gen.h").write_text("\n".join(hdr), encoding="utf-8")
     meta = {"zones": zones, "ref_lines": list(REF_LINES), "ref_T": T, "ref_fit": tinfo, "D": lay.D, "KH": lay.KH,
-            "chr0_tiles": len(order), "init": init, "persist": L.PERSIST, "contrast": {f"{k:02X}": v for k, v in L.CONTRAST.items()}}
+            "chr0_tiles": len(order), "init": init, "persist": L.PERSIST, "contrast": {f"{k:02X}": v for k, v in L.CONTRAST.items()},
+            "l1": l1, "kernel_timing": ktiming, "dash": dinfo, "ground_copies": [IDX_GROUND0, IDX_GROUND1],
+            "chr1_first": IDX_GROUND0, "dash_line0": DASH_LINE0, "ctrl_top": CTRL_TOP, "ctrl_band": CTRL_BAND,
+            "dash_palettes": pal, "queue": {"entries": Q_ENTRIES, "entry_bytes": Q_ENTRY},
+            "idx": {"dash": IDX_DASH, "dash_tiles": DASH_TILES - 1, "msg": IDX_MSG, "hit": IDX_HIT},
+            "sprites": {"first": SPR1_FIRST, "n": SPR1_N, "hit": SPR_HIT, "marker": [SPR_MARK_L, SPR_MARK_R],
+                        "light": SPR_LIGHT, "palette0": rt["sprites"]["palette0"], "palette1": rt["sprites"]["palette1"],
+                        "marker_geo": {k: v for k, v in rt["sprites"]["marker"].items() if not k.startswith("tiles")},
+                        "light_geo": {k: v for k, v in rt["sprites"]["light"].items() if k != "tiles"}}}
     (OUT / "road_gen.json").write_text(json.dumps(meta, indent=1) + "\n", encoding="utf-8")
     print(f"gen: {len(order)} road/horizon tiles, ref thresholds {T} (valid ranges {tinfo['valid_T']} on "
           f"{tinfo['frames']} frames of {','.join(check_names)}), KH {lay.KH}, zones {zones}, config.h D15 values match")
@@ -314,7 +730,8 @@ def check(states_path: Path) -> int:
         m = bytearray(rec0["mem"])                  # DL, bitmap etc. of a real driving frame
         m[0:0x100] = rec0["zd"]
         for n, a, _ in STATE:
-            m[a] = g[n]
+            if n in g:
+                m[a] = g[n]
         m[0x33] = 8
         m[0x0A] = 0x14                              # Atari page of the band table
         errs = []
@@ -375,7 +792,8 @@ def render_diff(lay, rows, meta, st, g, nes_rgb) -> dict:
     """What the kernel shows for jk/jh/vp(phase)/palette of the state, vs the Mesen screenshot, lines 63-177."""
     from PIL import Image
     shot = np.asarray(Image.open(st["shot"]).convert("RGB")).astype(np.int16)
-    pal = st["pal"]
+    pal = list(st["pal"])
+    pal[9] = pal[6]                                 # BG2 slot 3: the message colour above line 59, the road colour in the band
     zones = meta["zones"]
     phase = (g["g_2B"] >> 4) & 15
     nes = np.zeros((len(L.BAND), 256), dtype=np.int16)

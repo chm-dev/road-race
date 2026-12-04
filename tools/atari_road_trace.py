@@ -67,12 +67,12 @@ SCENARIOS = {
     "snow": (f"{BOOT},start:5,wait:420,poke:3C:1,poke:B3:8,joy:downright:10,wait:60,fire:5,wait:240", [
         [300, "auto", 0x30], [60, "weave", "right"], [60, "auto", 0x30],
         [0, "poke", "75:14;74:2"], [180, "auto", 0x30]]),
-    # Fog leg St. Louis -> Cincinnati by poke on the map (coverage recipe leg_fog).
+    # Fog leg St. Louis -> Nashville ($3C 9 -> $3D 16) by poke on the map (coverage recipe leg_fog).
     "fog": (f"{BOOT},start:5,wait:420,poke:3C:9,poke:B3:48,joy:downright:10,wait:60,fire:5,wait:240", [
         [300, "auto", 0x30]]),
     # City approach by poke: distance to 135.0 miles (CITY LIMITS, $34 bit7 below 130), then to 2.0 miles,
     # drive through the arrival tune (markings freeze while tune_step != 0).
-    # STEERING TEST leg Detroit -> Cincinnati by poke on the map (coverage recipe leg_steering): hazard $32 = 3,
+    # STEERING TEST leg Dallas -> Houston ($3C 15 -> $3D 20) by poke on the map (coverage recipe leg_steering): hazard $32 = 3,
     # object spawns zero $5E ($ADA8), hazard colour tables tab_1046/104B/1056/105B[$32].
     "steering": (f"{BOOT},start:5,wait:420,poke:3C:F,poke:B3:78,joy:down:10,wait:60,fire:5,wait:240", [
         [300, "auto", 0x30]]),

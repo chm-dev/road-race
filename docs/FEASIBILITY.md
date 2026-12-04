@@ -604,3 +604,198 @@ Findings:
    double buffer is needed (G1).
 7. Not covered: real traffic shapes/heights (dummy all-non-zero rows here), objects on even frames (Stage 5), sound,
    the real CHR layout (G4/G5), real hardware.
+
+## Stage 4: Atari odd/even credits (measured)
+
+Measured 2026-12-04 live in Altirra (NTSC, the original XEX, real play with the `atari_road_trace.py` autopilot, no
+pokes during traced frames except the scenario setups): **3,160 consecutive driving frames** in 4 runs, `traffic` (day
+leg, lane changes into traffic, 0-78 raw speed, 1,200), `night` (hour 7, brake to a stop and restart, 600), `city`
+(distance poked to the CITY LIMITS and to 2.0 miles, through the arrival tune, 600), `city_skyline` (poked to
+135.0 miles, untraced autopilot until the skyline grows, then 760 traced). For every frame the whole logic run
+(`$A272` -> first `$A26E` poll) is rebuilt from the CPU history (snapshots at 8 breakpoints stitched on the machine
+cycle; 0 gaps, 0 incomplete frames) and each instruction's **DMA-free** cost (`ucycle`, comparable with the NES) is
+charged to its PC range, or to the innermost JSR site's range (so `sub_9227` called from the shape copy counts as shape
+copy). Reproduce (each run 10-20 min; one at a time):
+
+```powershell
+python tools/atari_credits.py --scenario traffic --out tests/data/re_credits_traffic.json     # night, city, city_skyline likewise
+python tools/atari_credits.py --report tests/data/re_credits_*.json                           # tables + NES projection
+```
+
+**Parity (measured, corrects the extras table above).** "Even" = the frame that runs `road_dl_build $B5F9` (NES even
+frame: geometry + accumulate). `dash_digits $BA5A` runs on **that same frame** (`$B7D0 BIT $2F / BMI frame_end`, the
+same test as `$B5EF BPL road_dl_build`), not with the markings and shape copy: the static table put the dashboard
+credit on the wrong parity. On odd frames the Atari also runs a full pass of `road_geometry` (`$AF85-$B07E`, 2.2-2.5k)
+feeding the road-object projection `$B07F-$B170`; the NES runs geometry on even frames only, so both are odd-frame
+Stage 5 work, not "free".
+
+| credit (Atari work the NES never runs) | static estimate | **measured min / mean / max** | frame |
+|---|---|---|---|
+| `$B42B-$B507` markings: 47-step bitmap loop + fixed pixels (NES: pointer `vp`, in its odd 1,913) | ~2.3k | **2,627 / 2,636 / 2,650** | odd |
+| (`$B412-$B42A` markings phase: carried over, NOT a credit) | - | 30 / 31 / 38 | odd |
+| `$B55B-$B5EE` P2/P3 shape copy (+ `sub_9227`); constant: copies every line whether a car is there or not | ~3.4k | **3,201 / 3,205 / 3,236** | odd |
+| `$B5F9-$B7CC` dl_build (NES: jk build 573, already counted) | ~2.5k | **2,257 / 2,257 / 2,259** | even |
+| `$B1EA-$B1FA` accumulate's DL/HSCROL stores | - | 23 | even |
+| `$7AF8` skyline_rows (both frames; 15 outside the skyline growth; NES skyline option A has its own cost) | - | 15 / 40 / **147** | both |
+| `dash_digits` credit: timer 78, odometer glyph copies 573-596, needle shape pointer 18 + copy 502-518 (21 x 2 B), mph digits 58-66 | ~1.5k (as odd) | **1,229 / 1,238 / 1,262** | **even** |
+| (`dash_digits` needle steps `$BB21-$BB4D`, `$BB5C-$BBA9` + tail: NOT a credit, NES must step the needles) | - | 71 / 78 / 131 | even |
+| **sum of credits per frame** | 2.5k even / 7.2k odd | **even 3,524-3,679; odd 5,843-5,993** | |
+
+Context, Atari per frame (all runs; logic = `$A272` to the wait, interrupts excluded):
+
+| | even frame | odd frame |
+|---|---|---|
+| logic min / mean / max | 10,654 / 11,405 / **11,955** | 10,623 / 11,114 / **11,865** |
+| VBI (inside the logic window) + DLI tail | 456-512 + 182 | 456-510 + 182 |
+| already carried over to the NES (Atari cost) | 5,801-6,621 (geometry 2.1-2.35k, accumulate 3.0-3.3k, steer/view, curve, band tables) | 816-1,165 (steer/view, curve, band tables, markings phase) |
+| credits | 3,524-3,679 | 5,843-5,993 |
+| **still to port** (logic - carried over - credits) | 1,181-2,299 (mean 1,881) | 3,892-4,930 (mean 4,306): odd geometry pass 2.2-2.5k + object projection 0.54-1.10k + rest |
+| still to port + VBI + DLI tail | **1,849-2,938** (mean 2,547) | **4,561-5,603** (mean 4,972) |
+| biggest "rest" items (mean/max) | `roadside_pick` 416/817, `drive_frame` 123/195, city skyline `$A9D7` 85/206, `$B508` block 100/141, overrev 67/123 | `drive_frame`, `$A9D7` 85/214, `$B508` block, police alongside 10/217, overrev, fuel, car_x |
+| arrival tune frames (212, neither parity) | logic 874-2,241 (dash_digits every other frame) | |
+
+**Revised extras verdict** (NES numbers from the two sections above; Atari work still to port taken at the Atari's
+own cycle cost, i.e. carried over as asm per D8; D21 needles at 15 Hz = the odd stripe packet is timer + mph +
+odometer + **one** needle, as measured: 2,004 + 1,242 NMI drain; peaks added as if they coincide):
+
+| | even frame | odd frame |
+|---|---|---|
+| free now (main ROM, at peak) | 8,281 | ~13,760 (= 8,281 + 7,393 - 1,913) |
+| Atari still to port + VBI + DLI tail, peak (mean) | 2,938 (2,547) | 5,603 (4,972) |
+| extras, design worst | collisions 1,968 + player x patch ~50 = 2,018 | OAM 3,464 + dashboard 2,004 + NMI drain 1,242 = 6,710 |
+| **left, worst** | **+3.3k** (mean +3.7k) | **+1.4k** (mean +2.1k) |
+| extras, observed scene | 145 + 50 = 195 -> **+5.1k** | OAM 2,565 + 2,004 + 1,242 = 5,811 -> **+2.3k** |
+
+Findings:
+
+1. **The plan fits on CPU, both parities, with ~1.4k (odd) and ~3.3k (even) left at the design worst case.** The
+   measured odd credits are lower than the static count (5.85-5.99k vs ~7.2k: the dashboard ~1.2k is on the even
+   frame) but the direct budget does not need them as "credits": the margins above come from measured Atari work still
+   to port, not from the earlier 1.8k projection. Even frames are the comfortable side now.
+2. **Static estimates vs live:** markings loop +14 % (2.64k vs 2.3k), shape copy -6 % (3.21k vs 3.4k), dl_build -10 %
+   (2.26k vs 2.5k), dashboard credit -18 % (1.24k vs 1.5k) and on the other parity. All four are flat (spread < 3 %)
+   across day/night/traffic/city: they do not depend on the scene (the shape copy writes every line, cars or not).
+3. **Odd-frame NMI deadline is the real risk, not CPU.** Odd logic grows from 1.9k to ~12-14k with everything ported, so it crosses the NMI
+   like the even logic does. Before the NMI there are only ~7.1k cycles (band end ~line 178 to the NMI at 241,
+   estimate). An OAM built in the same odd frame needs, in order, NES odd logic (1.9k) + odd geometry pass (2.5k) +
+   object projection (1.1k) + OAM (3.5k) = **~8.9k worst / ~7.4k at the means: past the NMI**. So either the 256-B OAM
+   double buffer (G1; RAM has 1,138 B free) is needed, or sprites lag the projection by a frame. The dashboard packet
+   built after the NMI is drained by the next (even-frame) NMI instead: that moves 1,242 to the even frame (+2.1k left
+   there instead of +3.3k). Decide with Stage 5 ordering.
+4. **Not free on odd frames:** the Atari's odd geometry pass (2.2-2.5k) exists only to feed the object projection
+   (0.54-1.10k). Reusing the even frame's segment slopes for the projection (if the projection only needs them) would
+   save ~2.3k on odd frames; Stage 5 RE to check, because `$5E/$60/$6D` change every frame.
+5. Caveats: still-to-port is costed at the Atari's cycles (C would be 4-7x, see the extras section); the 2A03 has no
+   decimal mode, so the BCD code in that set (timer, clock, odometer, fuel) gets dearer when rewritten; the city skyline
+   NES code (D20 option A) and sound are not in the extras; the odd window ~7.1k is from the band geometry, not
+   probed. Not covered live: police stop, gas station, snow/fog legs (their routines appear in the "rest" only when
+   triggered: police alongside up to 217 seen).
+
+## Stage 4: dashboard + L1 (as built)
+
+Measured 2026-12-04 on `roms/road_race.nes` (layout L1, D24 rule B, D25 dashboard on line 179) in MesenCE-MCP NTSC,
+3,031 stepped frames of the scripted pad (the Stage 4 drive + 9 x SELECT+down to low fuel, radar on/off, 3 message
+lines). Reproduce:
+
+```powershell
+python -I tools/dash_g4.py --runtime     # dashboard update units + sprites, checked vs the Atari renderer
+.\build.ps1 -Gen                        # nes_road_gen.py gen (L1 nametables/CHR, kernel head/tail, gen/dash_gen.s)
+                                        #   + tools/nes_layout_check.py (must PASS)
+node tests/nes_smoke.mjs                # -> tests/data/nes_stage4_probe.json, nes_stage4_dash.json, shots/stage4/
+```
+
+**What runs.** Every frame (`src/nes/dash.s _ds_every`, carried over from the listing, BCD rewritten without decimal
+mode): overrev check `$A8CA` (rpm-box blink), `$A8FB` rpm target `$BB22` + rpm digits, fuel burn `$A929`, low-fuel
+glyphs `$A95F`, radar light `$A97D`, timer `$A9C1` (`sub_844D`), distance `$AA04-$AA55` (gas sign / arrival / city
+parts: Stage 5), fuel bar + radar light as 8x16 sprites, message colour (COLPF0 = frame counter). On the dashboard
+frame (one switch, `DS_PARITY` in `dash.s`: **odd = the markings frame**, chosen for the budget below; the Atari runs
+`dash_digits` on the even/geometry frame): `$BA5A-$BBF8` timer digits, odometer strip offsets, rpm needle step,
+mph needle step (short way), mph digits, then one queue build: 39 generated update units (`gen/dash_gen.s`, bank 0;
+one bitplane of one dynamic cell each: needle cells as deduplicated rows per position, digits/odometer as base ^ per-
+char tables; `tools/dash_g4.py --runtime` checks every unit on every single-variable state and on 41 random
+combinations of all variables against the Atari renderer: 3,116 cell planes, 0 differ), needle units of one needle
+per build (D21: each needle redrawn every 4 frames, positions still step at 30 Hz), then up to 8 message stripes.
+Queue: 24 stripes x 10 B at `$0600`; a build starts only on an empty queue and publishes its end offset last, so a
+build that ends after the NMI is drained by the following NMI. The NMI drains at most 12 stripes (`_ds_drain`,
+~102 cycles per stripe). Placeholders (Stage 5): rpm byte `$AC` and gear `$1F` from the speed, trigger = A, message
+line (SELECT+up; start "START" ENGINE), SELECT+down fuel -4, SELECT+B radar, `$19` cleared at 0 mph.
+
+| metric (3,031 frames, 1,515 even / 1,516 odd) | Stage 4 road only | **L1 + dashboard** |
+|---|---|---|
+| kernel (hit -> done) | 13,160 | **13,540** constant (+269 head: hit 3 lines earlier; +111 tail: dashboard palette) |
+| hit line / dots | 62 / 24-43 | **59** / 240-259 (x 232) |
+| rendering off / on (dots) | - | line 59 off 263-282, line 60 on 276-295; line 177 off 288-307, line 178 on 280-299 |
+| logic, even frame | 7,031-7,393 | **7,413-8,131** (mean 7,797): + `_ds_every` 331-684 |
+| logic, odd frame | 1,487-1,913 | **2,876-7,151** (mean 4,077): + `_ds_every` + dashboard frame 997-4,065 |
+| dashboard frame (`_ds_dash`: values + build) | - | 997 (nothing dirty) .. 4,065 (17 stripes: needle + digits + 8 message stripes) |
+| NMI | 845-850 | 870 idle (+ the drain call), **up to 2,084 with 12 stripes** (+1,214) |
+| NMI end | - | scanline 248-259 (vblank ends at 261: ~2 lines left at 12 stripes) |
+| stripes per NMI / per build | - | 0-12 / 0-17 (queue limit 24); 0 builds skipped |
+| **free at peak** (rd_wait idle + kernel poll, minimum per frame) | 8,281 | **6,899** (-1.38k: window A -341, kernel +380, `_ds_every` up to 684) |
+| logic end scanline / overruns | 191-250 / 228 of 2,547 | 204-260 / 238 of 3,031 (odd frames up to 7.15k now cross the NMI by a little; their packet goes to the next NMI) |
+| VRAM per dashboard frame | 0 | typical 3-7 stripes (24-56 B), worst built 17 (136 B) over 2 NMIs; a new message 48 stripes (384 B) over 6 builds |
+| ROM | 32,784 B | 32,784 B; fixed bank 886 B free below `_ROADTAB` + 1,530 after it; **bank 0 14,554 B (1,830 free)** |
+| RAM | 1,138 B free | 530 B free below `$0600` (+16 at `$06F0`); queue `$0600-$06EF`; ZP 43 free |
+
+The other parity (`DS_PARITY = $00`, the Atari's frame) measured on the same script: even logic **8,415-13,098**
+(mean 9,525), odd 1,878-2,545, even frames ending in window A up to line 40 (hit at 59). Odd was kept.
+
+Checks (`tests/nes_smoke.mjs`, ALL PASS): 4 mid-frame `$2001` writes per frame, all in hblank; PPU palette at the
+line-179 resume = dashboard palettes and at line 63 = the band shadow with `$3F0B` restored, every frame; message
+colour = `a2n[frame_ctr >> 1]` every frame (52 NES colours seen); 1,516 needle updates = the `$BB21`/`$BB5C` rules
+(0 differ), needles drawn every 4 logic frames, rpm-box blink only in frame-bit-1-clear frames; dashboard values of
+54 frozen states = the spec 5j formulas (JS model); screenshots: lines 179-210 = the Atari dashboard renderer on the
+NES values (54 captures, 0 px), message line = its tiles, lines 0-62 sky except the hit pixel, road lines 63-177 =
+kernel emulation (0 px).
+
+Findings:
+
+1. **CPU.** Against the credits section's projection (left worst: even +3.3k, odd +1.4k with dashboard 2.0k + NMI
+   1.24k on odd): even loses ~1.4k (window A 0.34k, kernel 0.38k, `_ds_every` 0.68k) -> **~+1.9k**; odd loses the
+   same plus the dashboard peak over the budgeted 2.0k (4.07k when a message rewrite and a needle redraw coincide)
+   -> **~-2.0k worst** (a typical dashboard frame of ~1-1.5k instead: ~+0.5k). Knobs if Stage 5 needs them: message stripes per
+   build (8 -> 4, -0.6k), queue limit per build (24 -> 12: needle + digits still fit, ~-1.5k at peak), `_ds_every`
+   parts that the Atari runs only every 32 frames (timer/fuel are already gated).
+2. **Vblank** is the tight side of the dashboard: 12 stripes end at scanline 259 of 261. Keep the cap at 12.
+3. **Line 178 streak:** the palette hack shows the colours written to `$3F05-$3F0F` across ~x 0-200 of line 178
+   (one line, every frame). Alternatives: accept, or a second blank line (dashboard one more line down).
+4. Even overruns are unchanged (~8 %); the window-A deadline moved 3 lines earlier (hit 59): no frame came near it.
+5. Not covered: real hardware (mid-frame rendering off/on and OAM corruption; Mesen-only dot timing), the real rpm and
+   gear (placeholders), ENGINE BLOWN / OUT OF GAS consequences, the message selection rules (`msg_select $BEEA`).
+
+## Stage 4: M1 dashboard (D26, as built)
+
+Measured 2026-12-04 on `roms/road_race.nes` with the D26 dashboard (M1 square pixels, the user's layout,
+`docs/DASHBOARD_SQUARE.md` "As built in the main ROM") in MesenCE-MCP NTSC, `node tests/nes_smoke.mjs` (ALL PASS),
+3,023 stepped frames (1,512 even / 1,511 odd). The script now presses SELECT+down 7 times (fuel 33 -> 5, so the
+red marker is captured; it was 9 presses, which wrapped back to full), so it is 8 frames shorter than the D24 run.
+
+```powershell
+python -I tools/dash_relayout.py --runtime       # assets/nes/dashboard/M1_user/ (574 states x 128 cells, 0 differ)
+.\build.ps1 -Gen                                 # gen + tools/nes_layout_check.py (PASS)
+node tests/nes_smoke.mjs
+python -I tools/dash_relayout.py --check-target  # vs the user's images: 0 px after NES quantisation (10 off-palette px)
+```
+
+| metric | D24 B_keep34 (as built) | **D26 M1 user layout** |
+|---|---|---|
+| logic, even frame | 7,413-8,131 (mean 7,797) | **7,446-8,165** |
+| logic, odd frame | 2,876-7,151 (mean 4,077) | **2,864-5,934** |
+| `_ds_every` | 331-684 | 356-709 (3 sprites + palette select) |
+| dashboard frame (`_ds_dash`) | 997-4,065 | **952-3,599** |
+| NMI (idle / with stripes) | 870 / up to 2,084 (12 stripes) | 871 / up to 2,079 (12 stripes); end scanline 248-259 |
+| stripes per build | 0-17 | 0-12 |
+| **free at peak** | 6,899 | **7,102** (+203; a run before the gauge centring gave 7,214: the peak varies by ~0.1k between runs) |
+| kernel | 13,540 | 13,540 (unchanged) |
+| ROM | 32,784; fixed 886 free below `_ROADTAB`; bank 0 1,830 free | 32,784; **fixed 823 free** below `_ROADTAB` (+1,530 after); **bank 0 2,614 free** |
+| RAM | 530 B free | **537 B** free below `$0600`; ZP 43 free |
+| CHR | `$0000` 9 free | `$0000` **2 free** (31, 255), 108 dashboard tiles (gauge as in the user's images, `U_GAUGE_DY = 0`); `$1000` 92 free incl. pool indices, 8 of them sprite tiles |
+
+Why the odd peak dropped: a digit is one 8-px tile per char now (one plane, 8 bytes; B_keep34 needed up to 2 tiles x 2
+planes per digit), the rpm-box blink is 2 nametable stripes instead of 8 CHR planes. Digits as nametable swaps were
+measured (`--nt-digits`): 109 tiles = all 134 `$0000` ground-copy slots (110 before the gauge centring); not built
+(same stripe count per digit change, would use the last `$0000` slots).
+
+Findings: no new risk. The `$0000` table is now nearly full (3 free): Stage 5 sprite tiles go to the `$1000` pool
+indices (32-121, 82 free after the 8 dashboard sprite tiles). Up to 3 dashboard sprites per line (lines 191-196 when the
+marker is there): no car reaches these lines (D22).

@@ -3,9 +3,12 @@
   Build the Road Race NES ROM with GBDK-2020 4.5.0 and our own crt0/NMI.
 
 .DESCRIPTION
-  Stage 4: prototype A road (D19) driven live from game state.
+  Stage 4: prototype A road (D19) driven live from game state, screen layout L1 with the dashboard and the
+  message line (D25, D26 M1 square-pixel dashboard in the user's layout).
   1. python -I tools/nes_road_gen.py gen -> src/nes/gen/* (only with -Gen or when an output is missing;
-     the generator reads the Altirra traces for the layout constants and checks src/config.h).
+     the generator reads the Altirra traces for the layout constants, checks src/config.h and takes the dashboard
+     units from assets/nes/dashboard/M1_user/runtime.json = tools/dash_relayout.py --runtime, D26), then
+     python -I tools/nes_layout_check.py (layout L1, D25: must PASS).
   2. Compiles src/*.c, src/nes/*.c (not testpat.c: Stage 2 leftover kept as the font source of the
      generators), src/nes/*.s and src/nes/gen/*.s into build/obj, links roms/road_race.nes with -no-crt
      (src/nes/crt0.s linked FIRST: it fixes the area order), keeps the .noi/.map.
@@ -48,10 +51,10 @@ $mapPath  = Join-Path $romDir 'road_race.map'
 
 # ---- fixed layout (docs/NES_RAM_MAP.md); build checks below enforce it ----
 $RoadTabBase    = 0xF000   # _ROADTAB: page-aligned TX TC TN VAR T0800 T1400 T9377 (fixed bank)
-$RoadInitBase   = 0x8000   # _ROADINIT: boot-time CHR/nametables in PRG bank 0 (selected at reset)
+$RoadInitBase   = 0x8000   # _ROADINIT: PRG bank 0 (selected at reset, never switched): boot VRAM data + dashboard units/tables
 $AtariZp        = 0x78     # Atari work area $78-$E5 used at its own addresses (atari_road.s, road_live.s)
 $ExpectPrgBanks = 2        # 32 KiB PRG: bank 0 (switchable, road init data) + fixed bank
-$RamEnd         = 0x0800
+$RamEnd         = 0x0600   # C/asm RAM must end below the dashboard stripe queue $0600-$06EF (dash.s); $0700+ = test mailbox
 
 if (-not (Test-Path $lcc)) { throw "GBDK lcc not found at $lcc" }
 
@@ -59,11 +62,16 @@ if ($Clean) {
     Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $objDir
     Remove-Item -Force -ErrorAction SilentlyContinue $romPath, $noiPath, $mapPath
 }
-$genFiles = 'road_data.s', 'road_init.s', 'road_kernel.s', 'road_state.s', 'road_gen.h', 'road_gen.json'
+$genFiles = 'road_data.s', 'road_init.s', 'road_kernel.s', 'road_state.s', 'road_gen.h', 'road_gen.json', 'dash_gen.s'
 if ($Gen -or ($genFiles | Where-Object { -not (Test-Path (Join-Path $genSrc $_)) })) {
     Write-Host 'GEN tools/nes_road_gen.py gen'
     & python -I (Join-Path $repoRoot 'tools\nes_road_gen.py') gen
     if ($LASTEXITCODE -ne 0) { throw 'generator failed' }
+    # D25: layout L1 must hold on every regeneration (docs/NES_SCREEN_LAYOUT.md)
+    $chk = & python -I (Join-Path $repoRoot 'tools\nes_layout_check.py') 2>&1
+    $res = $chk | Select-String -Pattern '^RESULT:'
+    Write-Host "CHK tools/nes_layout_check.py: $res"
+    if ($LASTEXITCODE -ne 0) { $chk | Select-Object -Last 15 | ForEach-Object { Write-Host "    $_" }; throw 'layout check failed' }
 }
 New-Item -ItemType Directory -Force -Path $objDir, $romDir | Out-Null
 Get-ChildItem -Path $objDir -Filter '*.o' -File | Remove-Item -Force   # stale objects of removed files
@@ -209,6 +217,6 @@ foreach ($a in $areas | Where-Object { $_.Size -gt 0 -and $_.Addr -ge 0x8000 } |
 }
 Write-Host ('BANK0 _ROADINIT {0} bytes ({1} free in bank 0)' -f $init.Size, (0x4000 - $init.Size))
 Write-Host ('ZP   linker 0x0000-0x{0:X2}; Atari work area $78-$E5 + band ends $F5-$FB at their own addresses; {1} ZP bytes free' -f ($zpEnd - 1), $zpFree)
-Write-Host ('RAM  DATA 0x{0:X4}, C/asm RAM end 0x{1:X4}: {2} bytes free of $0300-$07FF' -f $dataStart, $ramEndC, ($RamEnd - $ramEndC))
+Write-Host ('RAM  DATA 0x{0:X4}, C/asm RAM end 0x{1:X4}: {2} bytes free of $0300-$05FF (dashboard queue $0600-$06EF, test mailbox $0700-$07FF)' -f $dataStart, $ramEndC, ($RamEnd - $ramEndC))
 Write-Host "MAP  $mapPath"
 Write-Host "OK   $romPath"

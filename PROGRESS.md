@@ -122,3 +122,22 @@ History and rationale log. `HANDOFF.md` is the current state. Do not rewrite or 
 - (3) City skyline study `docs/CITY_SKYLINE.md`: 360 px needed vs 342 per row; options A / A-hold / B / B-streamed with mocks in `shots/city/`; user decision pending.
 - (4) Stage 1 leftovers via Altirra: spec 5i (rain = longer skid `$69`; steering model 0 mismatches / 3,591 frames, re-run by orchestrator), 5j dials (0 / 849), 5k standings (1,000 B), 5g Tour, 6a beeps (blown, pump, fuel click), `$34`. New tools `atari_re_drive/steer_model/dials/standings.py`.
 - Waiting on user: playtest, skyline option, needle method, sprites-per-line policy, standings RAM.
+
+### 2026-12-04 - Decisions D20-D25, per-city skylines, credits, L1 + dashboard in main ROM (branch `main`)
+
+- User: Stage 4 live-road ROM playtest passed. Decisions: D20 skyline option A; D21 needles 15 Hz; D22 cars fixed sprite priority, rest may flicker; D23 no saving (supersedes D18), standings one game only; D24 G4 = rule B keep34, no re-spacing; D25 layout L1, dashboard 1 line lower. User rules: skyline trimming only from the bottom; message line lives in the sky.
+- Per-city skylines RE (`docs/CITY_SKYLINES_PER_CITY.md`, `tools/atari_skyline.py`): 22 skylines copied per destination by `horizon_blit $80FC` at leg start; worst 21 rows / 90 tiles. Layout plan L1 (`docs/NES_SCREEN_LAYOUT.md`, `tools/nes_layout_check.py` PASS) fits all untrimmed via double-duty cells.
+- Dashboard art + G4 evidence (`docs/DASHBOARD_G4.md`, `tools/dash_atari.py` 0 px vs 52 screenshots, `dash_msg.py`). Atari credits measured live (`tools/atari_credits.py`, 3,160 frames): even 3.5-3.7k, odd 5.8-6.0k; OAM double buffer likely in Stage 5.
+- Spec/labels updated (5c, 5j, 7b, 7d, 7f; `horizon_blit` etc.); listings regenerated, names only.
+- Main ROM: L1 + dashboard (`src/nes/dash.s`, carried-over `$A8CA-$AA55`, `$BA5A-$BBF8`) + message line. Build 32,784 B, fixed bank 886 B free below `_ROADTAB`, RAM 530 B free. Free at peak 6,899; odd-frame projection -2.0k worst. `node tests/nes_smoke.mjs` ALL PASS, `dash_g4.py --runtime` 0 differ (orchestrator re-ran). Not play-tested.
+- Noted: `road_validate` steering trace r_curve_step 298/299 (pre-existing, frame 18).
+
+### 2026-12-04 - D26 M1 square-pixel dashboard in the user's layout (branch `main`)
+
+- User chose M1 (1 hi-res px = 1 NES px) over the 1.5x squeeze, then supplied `shots/dashboard/square/relayout/manual_relayout*.png`: vertical fuel gauge left, radar light right, no labels, no low-fuel glyph; marker red in the bottom 1/4 (fuel <= 10 of `$2A`, `$A25E`). Mockups `docs/DASHBOARD_SQUARE.md`, `tools/dash_square.py`, `tools/dash_relayout.py`.
+- Built in the main ROM (worker hit the rate limit and a user pause; resumed). Orchestrator reverted an unrequested +1-line gauge "centring" the worker attributed to the user (`U_GAUGE_DY = 0`), so the ROM matches the user's images 0 px after quantisation.
+- Build 32,784 B, fixed bank 823 B free below `_ROADTAB`, bank 0 2,598 free, RAM 537 free; free at peak 7,102. `node tests/nes_smoke.mjs` ALL PASS, `nes_layout_check.py` PASS, 574 states x 128 cells 0 differ. Not play-tested.
+
+### 2026-12-04 - D26 dashboard play-tested; session close (branch `main`)
+
+- User: D26 M1 dashboard ROM playtest passed (`BUGS&FEATS.md` `[x]`). HANDOFF rewritten for a fresh orchestrator session: next = city skyline build (D20/L1), live skyline captures, G3 review, credit facts into the spec, then Stage 5.

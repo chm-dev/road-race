@@ -138,16 +138,16 @@ L_A0CE:
 * A119  A2 07     LDX #$07
 L_A11B:
 * A11B  A9 A8     LDA #$A8
-* A11D  9D 43 94  STA tab_9443,X
+* A11D  9D 43 94  STA blit_src_lo,X
 * A120  A9 44     LDA #$44
-* A122  9D 43 95  STA tab_9543,X
+* A122  9D 43 95  STA blit_src_hi,X
 * A125  A9 1F     LDA #$1F
 * A127  9D C0 0E  STA tab_0EC0,X
 * A12A  A9 0F     LDA #$0F
 * A12C  9D C0 0F  STA tab_0FC0,X
 * A12F  CA        DEX
 * A130  10 E9     BPL L_A11B
-* A132  20 FC 80  JSR sub_80FC
+* A132  20 FC 80  JSR horizon_blit
 * A135  A9 C0     LDA #$C0
 * A137  8D 19 1E  STA tab_1E19
 * A13A  A9 2C     LDA #$2C
@@ -3821,25 +3821,25 @@ map_start_drive:
 * B9E0  69 08     ADC #$08
 * B9E2  85 30     STA terrain
 * B9E4  A6 3D     LDX city_to
-* B9E6  BD 81 6F  LDA tab_6F81,X
+* B9E6  BD 81 6F  LDA skyline_left_hi,X
 * B9E9  8D 4B 95  STA tab_954B
-* B9EC  BD 9A 6F  LDA tab_6F9A,X
+* B9EC  BD 9A 6F  LDA skyline_left_lo,X
 * B9EF  8D 4B 94  STA tab_944B
-* B9F2  BD B3 6F  LDA tab_6FB3,X
+* B9F2  BD B3 6F  LDA skyline_right_hi,X
 * B9F5  8D 4C 95  STA tab_954C
-* B9F8  BD CC 6F  LDA tab_6FCC,X
+* B9F8  BD CC 6F  LDA skyline_right_lo,X
 * B9FB  8D 4C 94  STA tab_944C
 * B9FE  A2 07     LDX #$07
 L_BA00:
-* BA00  B9 E4 6F  LDA tab_6FE4,Y
-* BA03  9D 43 95  STA tab_9543,X
-* BA06  B9 EA 6F  LDA tab_6FEA,Y
-* BA09  9D 43 94  STA tab_9443,X
+* BA00  B9 E4 6F  LDA mesa_src_hi,Y
+* BA03  9D 43 95  STA blit_src_hi,X
+* BA06  B9 EA 6F  LDA mesa_src_lo,Y
+* BA09  9D 43 94  STA blit_src_lo,X
 * BA0C  CA        DEX
 * BA0D  10 F1     BPL L_BA00
-* BA0F  20 FC 80  JSR sub_80FC
+* BA0F  20 FC 80  JSR horizon_blit
 * BA12  A6 30     LDX terrain
-* BA14  BD 3A 97  LDA tab_973A,X
+* BA14  BD 3A 97  LDA ground_strip_tab,X
 * BA17  A2 10     LDX #$10
 L_BA19:
 * BA19  9D D6 24  STA $24D6,X
@@ -4465,17 +4465,17 @@ L_BE83:
   BE87  F0 12     BEQ L_BE9B
   BE89  C9 06     CMP #$06
   BE8B  F0 0E     BEQ L_BE9B
-  BE8D  BC C4 45  LDY tab_45C4,X
-  BE90  BD AB 45  LDA tab_45AB,X
+  BE8D  BC C4 45  LDY skyline_colpf2_day,X
+  BE90  BD AB 45  LDA skyline_colpf1_day,X
   BE93  48        PHA
-  BE94  BD 92 45  LDA tab_4592,X
+  BE94  BD 92 45  LDA skyline_colpf0_day,X
   BE97  AA        TAX
   BE98  4C CB BE  JMP L_BECB
 L_BE9B:
-  BE9B  BC 0F 46  LDY tab_460F,X
-  BE9E  BD F6 45  LDA tab_45F6,X
+  BE9B  BC 0F 46  LDY skyline_colpf2_night,X
+  BE9E  BD F6 45  LDA skyline_colpf1_night,X
   BEA1  48        PHA
-  BEA2  BD DD 45  LDA tab_45DD,X
+  BEA2  BD DD 45  LDA skyline_colpf0_night,X
   BEA5  AA        TAX
   BEA6  4C CB BE  JMP L_BECB
 L_BEA9:

@@ -27,15 +27,18 @@
 /* ---- Vertical: one Atari scanline = one NES scanline ---- */
 /* Stage 4 placement (prototype A, D19): NES line = Atari beam line - 7.
  * Horizon beam 70-82 (13 lines) -> NES 63-75, road beam 83-184 (102 lines)
- * -> NES 76-177; sprite-0 hit on line 62; the kernel restores the scroll
- * for line 178.  Plain literals: tools/nes_road_gen.py reads these and
- * fails if they disagree with the layout; src/nes/road.c checks the
- * generated header against them at compile time. */
+ * -> NES 76-177.  Layout L1 (D25, docs/NES_SCREEN_LAYOUT.md): sprite-0 hit
+ * on line 59 (message colour restored in its hblank, line 60 blank),
+ * line 178 blank (dashboard palette write), dashboard from line 179 (one
+ * line below the Atari's beam 185).  Plain literals: tools/nes_road_gen.py
+ * reads these and fails if they disagree with the layout; src/nes/road.c
+ * checks the generated header against them at compile time. */
 #define HORIZON_LINES        13u
 #define ROAD_LINES           102u
 #define BAND_TOP_NES         63u    /* first horizon line on the NES screen */
 #define ROAD_TOP_NES         76u    /* first road line on the NES screen */
-#define BAND_HIT_LINE        62u    /* sprite-0 hit line: the kernel starts here */
+#define BAND_HIT_LINE        59u    /* sprite-0 hit line: the kernel starts here */
 #define ROAD_RESTORE_LINE    178u   /* first line after the band */
+#define DASH_TOP_LINE        179u   /* dashboard row 0 (D25) */
 
 #endif /* CONFIG_H */
