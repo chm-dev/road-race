@@ -1,0 +1,84 @@
+{
+ "traces": [
+  "day",
+  "night"
+ ],
+ "frames": 2590,
+ "rounding": "floor",
+ "zones": [
+  [
+   7,
+   0
+  ],
+  [
+   1,
+   2,
+   3
+  ],
+  [
+   4,
+   5
+  ]
+ ],
+ "zone_split_band_px_bad_sampled": 11319,
+ "mismatch_per_frame": {
+  "pal": 152.1,
+  "geo": 185.8,
+  "tot": 336.8,
+  "geo_even_lines": 0.0,
+  "a0_bad": 0.0
+ },
+ "pixels_per_frame": 28980,
+ "odd_a0_line_fraction": 0.4914,
+ "a0_live_mismatches": 0,
+ "marking_rule_vs_trace": {
+  "ok": 227920
+ },
+ "worst_frames [total, trace, i, palette, rounding]": [
+  [
+   1737,
+   "night",
+   599,
+   1459,
+   287
+  ],
+  [
+   1644,
+   "night",
+   463,
+   1516,
+   128
+  ],
+  [
+   1644,
+   "night",
+   462,
+   1516,
+   128
+  ],
+  [
+   1644,
+   "night",
+   437,
+   1516,
+   128
+  ],
+  [
+   1644,
+   "night",
+   436,
+   1516,
+   128
+  ]
+ ],
+ "worst_lines": {
+  "81": 57333,
+  "74": 56304,
+  "77": 49969,
+  "78": 46689,
+  "75": 45490,
+  "73": 45128,
+  "76": 43813,
+  "79": 35427
+ }
+}

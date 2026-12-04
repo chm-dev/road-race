@@ -114,7 +114,7 @@ def main() -> int:
     src.add_argument("--png", type=Path)
     src.add_argument("--mode-e", type=Path)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--window", choices=sorted(WINDOWS), default="normal")
+    ap.add_argument("--window", choices=sorted(WINDOWS), default="visible")  # D15: 168 px -> 252
     ap.add_argument("--rows", help="display-list lines START:END (end exclusive), PNG input only")
     ap.add_argument("--fill", default="000000", help="margin RGB hex (PNG input), default black")
     ap.add_argument("--hires-ok", action="store_true", help="accept rows with hi-res content (left half kept)")

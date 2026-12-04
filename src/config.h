@@ -10,21 +10,32 @@
 
 #include <stdint.h>
 
-/* ---- Atari playfield (mode E) ---- */
-#define ATARI_WIDTH          160u   /* mode-E pixels per line */
+/* ---- Atari playfield (mode E, wide playfield DMACTL=$3F) ---- */
+/* The game fetches 192 px per line (p = 0 at colour clock / HPOS $20).
+ * Visible window (D15, user 2026-12-03): colour clocks $2C-$D3 = p 12..179,
+ * 168 px, the part Altirra shows.  Atari X used by the draw layer is the
+ * colour clock (HPOS value); mode-E pixel p = clock - $20. */
+#define ATARI_WIN_CLOCK0     0x2Cu  /* first visible colour clock */
+#define ATARI_WIDTH          168u   /* visible mode-E pixels per line */
 
-/* ---- Horizontal scale 1.5x (D3): 160 Atari px -> 240 NES px ---- */
-#define NES_X_MARGIN         8u     /* (256 - 240) / 2 */
-/* x_nes = (x_atari * 3) >> 1 + 8.  x * 3 overflows uint8_t: widen first. */
-#define X_ATARI_TO_NES(x)    ((uint8_t)((((uint16_t)(x) * 3u) >> 1) + NES_X_MARGIN))
+/* ---- Horizontal scale 1.5x: 168 Atari px -> 252 NES px (D3 + D15) ---- */
+#define NES_X_MARGIN         2u     /* (256 - 252) / 2 */
+/* x_nes = ((clock - $2C) * 3) >> 1 + 2, for clocks $2C..$D3.  Widen first.
+ * Same rule as tools/resample15.py --window visible. */
+#define X_ATARI_TO_NES(clk)  ((uint8_t)(((((uint16_t)(clk) - ATARI_WIN_CLOCK0) * 3u) >> 1) + NES_X_MARGIN))
 
 /* ---- Vertical: one Atari scanline = one NES scanline ---- */
-/* Road band: Atari DL lines 75-176 (102 lines).  Stage 0 drew them on NES
- * lines 76-177 with the sprite-0 hit on line 75; the final vertical
- * placement is fixed in Stage 4 (PORTING_PLAN.md section 4). */
+/* Stage 4 placement (prototype A, D19): NES line = Atari beam line - 7.
+ * Horizon beam 70-82 (13 lines) -> NES 63-75, road beam 83-184 (102 lines)
+ * -> NES 76-177; sprite-0 hit on line 62; the kernel restores the scroll
+ * for line 178.  Plain literals: tools/nes_road_gen.py reads these and
+ * fails if they disagree with the layout; src/nes/road.c checks the
+ * generated header against them at compile time. */
+#define HORIZON_LINES        13u
 #define ROAD_LINES           102u
-#define ROAD_TOP_NES         76u    /* first band line on the NES screen */
-#define ROAD_HIT_LINE        (ROAD_TOP_NES - 1u)
-#define ROAD_RESTORE_LINE    (ROAD_TOP_NES + ROAD_LINES)   /* 178: first line after the band */
+#define BAND_TOP_NES         63u    /* first horizon line on the NES screen */
+#define ROAD_TOP_NES         76u    /* first road line on the NES screen */
+#define BAND_HIT_LINE        62u    /* sprite-0 hit line: the kernel starts here */
+#define ROAD_RESTORE_LINE    178u   /* first line after the band */
 
 #endif /* CONFIG_H */

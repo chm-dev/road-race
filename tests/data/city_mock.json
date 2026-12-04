@@ -1,0 +1,74 @@
+[
+ {
+  "png": "shots\\city\\city_city_00300.png",
+  "phase": "drift",
+  "d": 18,
+  "err_A": 0,
+  "err_A_hold": 0,
+  "err_B": 0,
+  "rounding_px_vs_ideal": 0
+ },
+ {
+  "png": "shots\\city\\city_city_00314.png",
+  "phase": "drift",
+  "d": 184,
+  "err_A": 81,
+  "err_A_hold": 978,
+  "err_B": 0,
+  "rounding_px_vs_ideal": 0
+ },
+ {
+  "png": "shots\\city\\city_city_00340.png",
+  "phase": "drift",
+  "d": 128,
+  "err_A": 0,
+  "err_A_hold": 0,
+  "err_B": 0,
+  "rounding_px_vs_ideal": 0
+ },
+ {
+  "png": "shots\\city\\city_city_00372.png",
+  "phase": "drift",
+  "d": 57,
+  "err_A": 0,
+  "err_A_hold": 0,
+  "err_B": 0,
+  "rounding_px_vs_ideal": 144
+ },
+ {
+  "png": "shots\\city\\city_city_skyline_00300.png",
+  "phase": "sky_rise",
+  "d": 86,
+  "err_A": 0,
+  "err_A_hold": 0,
+  "err_B": 0,
+  "rounding_px_vs_ideal": 0
+ },
+ {
+  "png": "shots\\city\\city_city_skyline_00500.png",
+  "phase": "sky_rise",
+  "d": 86,
+  "err_A": 0,
+  "err_A_hold": 0,
+  "err_B": 0,
+  "rounding_px_vs_ideal": 0
+ },
+ {
+  "png": "shots\\city\\city_city_skyline_00700.png",
+  "phase": "sky_rise",
+  "d": 86,
+  "err_A": 0,
+  "err_A_hold": 0,
+  "err_B": 0,
+  "rounding_px_vs_ideal": 0
+ },
+ {
+  "png": "shots\\city\\city_city_skyline_00700_pan+95.png",
+  "phase": "sky_rise",
+  "d": 181,
+  "err_A": 58,
+  "err_A_hold": 502,
+  "err_B": 0,
+  "rounding_px_vs_ideal": 135
+ }
+]

@@ -12,7 +12,7 @@
 |---|---|---|
 | D1 | Phase 1 = NES, phase 2 = GBC + DMG | as `AGENTS.md` |
 | D2 | **Road rendering: spike first, then the user decides** (gate G2) | Stage 3 builds two prototypes after the road code is reverse engineered |
-| D3 | **Horizontal scale 1.5x (TV-accurate)**: 160 Atari mode-E px -> 240 NES px | fixed, deterministic resample of art and X coordinates (section 4) |
+| D3 | **Horizontal scale 1.5x (TV-accurate)**: 160 Atari mode-E px -> 240 NES px (**width amended by D15: 168 -> 252**) | fixed, deterministic resample of art and X coordinates (section 4) |
 | D4 | **One shared NES + GB source tree** behind `src/platform.h`; only the NES is built in phase 1 | shared files never include `<nes/nes.h>`; GB build added in phase 2 |
 | D5 | **GBDK's default NES mapper** (UNROM-style banking, CHR-RAM, 2 KB RAM); if RAM or the road proves it insufficient, stop and ask (gates G0/G1) | no mapper change without the user |
 | D6 | **NTSC** is the timing and colour reference for every Atari capture | `a.config("video", "ntsc")` in every capture tool; PAL only if the code branches on it |
@@ -23,6 +23,16 @@
 | D11 | **Stage 0 feasibility check comes first** (Atari CPU budget in real play + a minimal per-scanline scroll test ROM in GBDK) | turns "realistic" into measured numbers before the survey |
 | D12 | **Per-line Atari colours become per-tile NES colours** (hardware limit); the compromise per region is still gate G3 | |
 | D14 | **Frame structure (Stage 2 decision 3a) = own NMI/`crt0`** (user, 2026-12-03) | NMI does OAM DMA + VRAM buffer + scroll every frame; `vsync()` unused; measured in `docs/FEASIBILITY.md` section 5 |
+| D15 | **Visible width 168 Atari px -> 252 NES px** (user, 2026-12-03; amends D3's 160 -> 240). Road RE found a wide playfield (192-px fetch, 168 shown) | window = colour clocks `$2C-$D3` (wide-playfield p 12..179, p=0 at HPOS `$20`); `x_nes = (((clock - $2C) * 3) >> 1) + 2`, same rule for bitmap pixels and PMG HPOS; `src/config.h`, `tools/resample15.py --window visible` (now default). Section 4's 160/+8 text is superseded |
+| D16 | **G7 = software LFSR with the Atari's per-call-site odds** (user, 2026-12-03) for every POKEY `RANDOM` read; road curves keep `$5A/$5B` bit-exact | traffic/scenery sequence differs from the Atari, the probabilities do not |
+| D17 | **G6 = pad map** (user, 2026-12-03): A throttle, B brake, up shift up, left/right steer, START new game, SELECT standings/route select, SELECT+left/right on the map = starting hour (OPTION), A/B = Yes/No, letter picker for name entry | refined in Stages 6/8 |
+| D18 | **(superseded by D23: no saving)** G1 = add 8 KB battery SRAM (user, 2026-12-03) for standings (replaces disk save) and RAM headroom | mapper 30 has no `$6000` PRG-RAM (researched 2026-12-03, options in `HANDOFF.md`); **route deferred by the user to the end of the project**: saving is done last, until then the port stays within 2 KB and keeps standings for the session only |
+| D19 | **G2 = prototype A, the per-scanline X+Y kernel road** (user, 2026-12-03), on the Stage 3 numbers in `docs/FEASIBILITY.md` (A margin ~+2.6k at peak vs B ~-4.6k) | vertical mirroring; one nametable row per Atari line; open: city approach/skyline, flicker bugs in `BUGS&FEATS.md`, sprites + dashboard + collisions to be measured early against the thin margin |
+| D20 | **City skyline = option A** (user, 2026-12-04; `docs/CITY_SKYLINE.md`): one set of 512-px "circle" horizon rows, skyline rows uploaded into the mesa rows once per leg while the band is blank | accepted artefact: in the 9.4 % "gap" columns the right <= 27 NES px wrap (about 0.15 s, 1-2 times per city approach; skyline only if steering pans into the gap) |
+| D21 | **Dial needles at 15 Hz** (user, 2026-12-04: simplest and cheapest) | needle VRAM redraw spread so neither frame overruns vblank; the Atari moves them at 30 Hz (spec 5j), so needles step half as often |
+| D22 | **Sprites per line: cars have fixed priority, everything else may flicker** (user, 2026-12-04) | player + traffic cars always drawn; other objects (scenery, signs, dashboard sprites if any) rotate when a line exceeds 8 |
+| D23 | **No saving at all** (user, 2026-12-04; **supersedes D18**) | standings live for one game only and are not retained; no SRAM, no mapper change for saving; RAM = the current route's table (10 x 25 B = 250 B) reset to the Atari's default field at power-on/new game |
+| D24 | **G4 = rule B "keep34"** (user, 2026-12-04, from `shots/dashboard/nes_B_keep34_decoded.png`): every dashboard hi-res character keeps 6 of its 8 columns (drops 1 in 4), on the 6-px D15 character grid; **no re-spacing** | `assets/nes/dashboard/B_keep34/`, `tools/dash_g4.py`; dashboard layout stays as extracted; message line (not hi-res) uses D15 directly |
 | D13 | **Gate G0 = go** (user, 2026-12-03), on the Stage 0 evidence in `docs/FEASIBILITY.md` | conditions: hot game logic carried over as 6502 asm (D8), C only where cold; a per-scanline road uses the X+Y hblank kernel (X-only `$2005` ruled out); frame structure (own NMI/`crt0` vs `vsync()` split) settled in Stage 2; NES-only extras and road markings measured in Stage 3 before G2; default mapper kept |
 
 Standing rules (from `AGENTS.md`): the user runs playtests; no commits; work on `main`; extract art, never redraw it.
@@ -96,7 +106,7 @@ would burn ~95 lines of CPU per frame. `lcc -no-crt` allows our own runtime.
 
 - **Game logic keeps Atari coordinates** (mode-E X 0..159, Atari scanlines). Only the NES draw layer scales.
   This also serves phase 2: the GB screen is 160 px wide, so it maps 1:1.
-- X scale: `x_nes = (x_atari * 3) >> 1` plus a fixed left margin (`(256 - 240) / 2 = 8`), defined once in `config.h`.
+- X scale (**superseded by D15**): visible window colour clocks `$2C-$D3` (168 px), `x_nes = (((clock - $2C) * 3) >> 1) + 2` (252 NES px), defined once in `src/config.h`, same rule in `tools/resample15.py`.
   Art is resampled with the same rule (every second Atari pixel doubled), by a tool in `tools/`, never by hand.
 - Y: one Atari scanline = one NES scanline. The used picture is lines 29-208 (180 lines), which fits the
   NES's 224 visible NTSC lines; the exact vertical placement is fixed in Stage 4.
@@ -127,7 +137,7 @@ Goal: measured numbers, not estimates, before the survey starts.
    between Atari logic and the NES time left. **Gate G0:** go / adjust (e.g. 30 Hz logic if the original allows it,
    more asm, or whether an MMC3 sub-project is worth considering, D10).
 
-### Stage 1 - Whole-game survey (RE breadth)
+### Stage 1 - Whole-game survey (RE breadth) - DONE 2026-12-03 (leftovers in HANDOFF)
 1. `tools/dump_xex.py` adapted to Road Race: all segments, the `$4000` overlap rule, a JSON map, digests,
    and a 48 KB memory image as loaded (`assets/atari/extracted/`).
 2. `tools/altirra_probe.py` + `tools/atari_snapshot.py` adapted (NTSC, `DEFAULT_XEX`): deterministic boot,
@@ -144,7 +154,7 @@ Goal: measured numbers, not estimates, before the survey starts.
 6. **Deliverable:** `docs/ATARI_RE_SPEC.md` (memory map, state machine, subsystem list with entry points,
    open questions) and the input to gates **G1, G6, G7**.
 
-### Stage 2 - Scaffolding and build (can overlap Stage 1; reuses the Stage 0 build setup)
+### Stage 2 - Scaffolding and build - DONE 2026-12-03 (own crt0/NMI, D14; `docs/FEASIBILITY.md` section 5)
 1. Shared tree: `src/platform.h` (picks the SDK header, branches on `__SDCC_sm83`), `src/config.h`
    (geometry, scale), `src/nes/` for NES-only code. Module names follow the subsystems found in Stage 1.
 2. `build.ps1` adapted from River Raid: `lcc -mmos6502:nes ... -Wl-j -Wl-m`, ROM size check, `_XINIT` below
@@ -161,7 +171,7 @@ Goal: measured numbers, not estimates, before the survey starts.
    reserve them in the RAM layout (input to G1).
 4. **Deliverable:** a ROM that boots in MesenCE-MCP with the smoke test passing.
 
-### Stage 3 - Road deep RE and rendering spike (gate G2)
+### Stage 3 - Road deep RE and rendering spike (gate G2) - DONE 2026-12-04, G2 = prototype A (D19)
 1. Deep RE of the road: how the LMS offsets and HSCROL values are computed per line, the road bitmap
    contents, the horizon scroll, the DLI colour table, where the cars are drawn. Python model
    (`tools/road_model.py`) validated against an Altirra trace of the per-line values over many frames.

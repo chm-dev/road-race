@@ -1,0 +1,2598 @@
+{
+ "generated_by": "tools/atari_skyline.py",
+ "source": "static: entry image assets/atari/extracted/road_race_entry_0000_bfff.bin (sub_80FC, map_start_drive $B9E4-$BA1D, VBI $BE83-$BECB); base bitmap road_bitmap_2000_3fff.bin (day trace, live)",
+ "skyline_block": {
+  "rows": [
+   41,
+   58
+  ],
+  "bytes": [
+   2,
+   29
+  ],
+  "px": [
+   8,
+   119
+  ],
+  "bin_layout": "18 rows x 28 bytes, top row first, 2 bits per pixel (MSB = left), value 1 COLPF0, 2 COLPF1, 3 COLPF2, 0 sky"
+ },
+ "trace_rebuild_check": [
+  {
+   "trace": "road_trace_city.json.gz",
+   "terrain": "$0A",
+   "city_to": 14,
+   "city_to_name": "ALBUQUERQUE",
+   "city_from": 12,
+   "city_from_name": "LOS ANGELES",
+   "skyline_src": [
+    "$5FC1",
+    "$60BD"
+   ],
+   "mesa_src": "$445A",
+   "bytes_differ_after_rebuild": 0,
+   "differ_ranges": []
+  },
+  {
+   "trace": "road_trace_city_skyline.json.gz",
+   "terrain": "$0A",
+   "city_to": 14,
+   "city_to_name": "ALBUQUERQUE",
+   "city_from": 12,
+   "city_from_name": "LOS ANGELES",
+   "skyline_src": [
+    "$5FC1",
+    "$60BD"
+   ],
+   "mesa_src": "$445A",
+   "bytes_differ_after_rebuild": 0,
+   "differ_ranges": []
+  },
+  {
+   "trace": "road_trace_day.json.gz",
+   "terrain": "$0A",
+   "city_to": 14,
+   "city_to_name": "ALBUQUERQUE",
+   "city_from": 12,
+   "city_from_name": "LOS ANGELES",
+   "skyline_src": [
+    "$5FC1",
+    "$60BD"
+   ],
+   "mesa_src": "$445A",
+   "bytes_differ_after_rebuild": 0,
+   "differ_ranges": []
+  },
+  {
+   "trace": "road_trace_fog.json.gz",
+   "terrain": "$0E",
+   "city_to": 16,
+   "city_to_name": "NASHVILLE",
+   "city_from": 9,
+   "city_from_name": "ST. LOUIS",
+   "skyline_src": [
+    "$63B1",
+    "$64AD"
+   ],
+   "mesa_src": "$4544",
+   "bytes_differ_after_rebuild": 0,
+   "differ_ranges": []
+  },
+  {
+   "trace": "road_trace_night.json.gz",
+   "terrain": "$0A",
+   "city_to": 14,
+   "city_to_name": "ALBUQUERQUE",
+   "city_from": 12,
+   "city_from_name": "LOS ANGELES",
+   "skyline_src": [
+    "$5FC1",
+    "$60BD"
+   ],
+   "mesa_src": "$445A",
+   "bytes_differ_after_rebuild": 0,
+   "differ_ranges": []
+  },
+  {
+   "trace": "road_trace_snow.json.gz",
+   "terrain": "$0D",
+   "city_to": 8,
+   "city_to_name": "DENVER",
+   "city_from": 1,
+   "city_from_name": "BILLINGS",
+   "skyline_src": [
+    "$53F1",
+    "$54ED"
+   ],
+   "mesa_src": "$44A8",
+   "bytes_differ_after_rebuild": 0,
+   "differ_ranges": []
+  },
+  {
+   "trace": "road_trace_steering.json.gz",
+   "terrain": "$0B",
+   "city_to": 20,
+   "city_to_name": "HOUSTON",
+   "city_from": 15,
+   "city_from_name": "DALLAS",
+   "skyline_src": [
+    "$6999",
+    "$6A95"
+   ],
+   "mesa_src": "$44F6",
+   "bytes_differ_after_rebuild": 0,
+   "differ_ranges": []
+  }
+ ],
+ "distinct_source_pairs": 22,
+ "distinct_skyline_images": 22,
+ "shared_halves": {},
+ "skylines": {
+  "skyline_c00_seattle": {
+   "cities": [
+    "SEATTLE"
+   ],
+   "city_ids": [
+    0
+   ],
+   "src_left": "$4628",
+   "src_right": "$4724",
+   "sha1": "44b15a72b6",
+   "art_rows": [
+    43,
+    58
+   ],
+   "art_height_rows": 16,
+   "art_px": [
+    8,
+    115
+   ],
+   "colour_values_used": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "nonzero_pixels": 490,
+   "destination_on_map": false,
+   "optionA": {
+    "content_linear": [
+     8282,
+     11251
+    ],
+    "content_rows": [
+     43,
+     58
+    ],
+    "circles_k": [
+     41,
+     58
+    ],
+    "pixel_rows": 19,
+    "tile_rows": 3,
+    "unique_tiles": 72,
+    "nametable_bytes": 192,
+    "fits_12_rows": false,
+    "unique_tiles_over_s0_0_188_step4": [
+     53,
+     74
+    ],
+    "swap_by_leg_terrain": {},
+    "swap_vram_bytes_worst": null,
+    "sweep_all_w0_19_lines": {
+     "positions": 2528,
+     "positions_with_layout_error": 193,
+     "max_err_px": 146,
+     "worst_w0": 7570,
+     "error_d_values": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+     ],
+     "errors_in_gap_d174_191": 193,
+     "errors_outside_gap": 0
+    }
+   }
+  },
+  "skyline_c14_albuquerque": {
+   "cities": [
+    "BILLINGS",
+    "ALBUQUERQUE",
+    "EL PASO",
+    "CHARLOTTE"
+   ],
+   "city_ids": [
+    1,
+    14,
+    19,
+    23
+   ],
+   "src_left": "$5FC1",
+   "src_right": "$60BD",
+   "sha1": "349eef3614",
+   "art_rows": [
+    50,
+    58
+   ],
+   "art_height_rows": 9,
+   "art_px": [
+    8,
+    118
+   ],
+   "colour_values_used": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "nonzero_pixels": 396,
+   "destination_on_map": true,
+   "optionA": {
+    "content_linear": [
+     9642,
+     11254
+    ],
+    "content_rows": [
+     50,
+     58
+    ],
+    "circles_k": [
+     48,
+     58
+    ],
+    "pixel_rows": 12,
+    "tile_rows": 2,
+    "unique_tiles": 70,
+    "nametable_bytes": 128,
+    "fits_12_rows": true,
+    "unique_tiles_over_s0_0_188_step4": [
+     67,
+     88
+    ],
+    "swap_by_leg_terrain": {
+     "BILLINGS terrain 1 ($09)": {
+      "new_tiles": 70,
+      "vram_bytes": 1248
+     },
+     "BILLINGS terrain 5 ($0D)": {
+      "new_tiles": 70,
+      "vram_bytes": 1248
+     },
+     "ALBUQUERQUE terrain 1 ($09)": {
+      "new_tiles": 70,
+      "vram_bytes": 1248
+     },
+     "ALBUQUERQUE terrain 2 ($0A)": {
+      "new_tiles": 70,
+      "vram_bytes": 1248
+     },
+     "ALBUQUERQUE terrain 3 ($0B)": {
+      "new_tiles": 69,
+      "vram_bytes": 1232
+     },
+     "EL PASO terrain 2 ($0A)": {
+      "new_tiles": 70,
+      "vram_bytes": 1248
+     },
+     "EL PASO terrain 3 ($0B)": {
+      "new_tiles": 69,
+      "vram_bytes": 1232
+     },
+     "CHARLOTTE terrain 4 ($0C)": {
+      "new_tiles": 68,
+      "vram_bytes": 1216
+     }
+    },
+    "swap_vram_bytes_worst": 1248,
+    "sweep_all_w0_19_lines": {
+     "positions": 2528,
+     "positions_with_layout_error": 147,
+     "max_err_px": 107,
+     "worst_w0": 7570,
+     "error_d_values": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+     ],
+     "errors_in_gap_d174_191": 147,
+     "errors_outside_gap": 0
+    }
+   }
+  },
+  "skyline_c02_minneapolis": {
+   "cities": [
+    "MINNEAPOLIS"
+   ],
+   "city_ids": [
+    2
+   ],
+   "src_left": "$4820",
+   "src_right": "$491C",
+   "sha1": "3eb3a9be3a",
+   "art_rows": [
+    41,
+    58
+   ],
+   "art_height_rows": 18,
+   "art_px": [
+    8,
+    119
+   ],
+   "colour_values_used": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "nonzero_pixels": 757,
+   "destination_on_map": true,
+   "optionA": {
+    "content_linear": [
+     7934,
+     11255
+    ],
+    "content_rows": [
+     41,
+     58
+    ],
+    "circles_k": [
+     40,
+     58
+    ],
+    "pixel_rows": 20,
+    "tile_rows": 3,
+    "unique_tiles": 81,
+    "nametable_bytes": 192,
+    "fits_12_rows": false,
+    "unique_tiles_over_s0_0_188_step4": [
+     77,
+     104
+    ],
+    "swap_by_leg_terrain": {
+     "MINNEAPOLIS terrain 3 ($0B)": {
+      "new_tiles": 80,
+      "vram_bytes": 1472
+     },
+     "MINNEAPOLIS terrain 4 ($0C)": {
+      "new_tiles": 80,
+      "vram_bytes": 1472
+     },
+     "MINNEAPOLIS terrain 5 ($0D)": {
+      "new_tiles": 81,
+      "vram_bytes": 1488
+     }
+    },
+    "swap_vram_bytes_worst": 1488,
+    "sweep_all_w0_19_lines": {
+     "positions": 2528,
+     "positions_with_layout_error": 234,
+     "max_err_px": 174,
+     "worst_w0": 7570,
+     "error_d_values": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+     ],
+     "errors_in_gap_d174_191": 234,
+     "errors_outside_gap": 0
+    }
+   }
+  },
+  "skyline_c03_chicago": {
+   "cities": [
+    "CHICAGO"
+   ],
+   "city_ids": [
+    3
+   ],
+   "src_left": "$4A18",
+   "src_right": "$4B14",
+   "sha1": "7328fd6fc9",
+   "art_rows": [
+    41,
+    58
+   ],
+   "art_height_rows": 18,
+   "art_px": [
+    11,
+    119
+   ],
+   "colour_values_used": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "nonzero_pixels": 632,
+   "destination_on_map": true,
+   "optionA": {
+    "content_linear": [
+     7924,
+     11255
+    ],
+    "content_rows": [
+     41,
+     58
+    ],
+    "circles_k": [
+     39,
+     58
+    ],
+    "pixel_rows": 21,
+    "tile_rows": 3,
+    "unique_tiles": 68,
+    "nametable_bytes": 192,
+    "fits_12_rows": false,
+    "unique_tiles_over_s0_0_188_step4": [
+     67,
+     87
+    ],
+    "swap_by_leg_terrain": {
+     "CHICAGO terrain 4 ($0C)": {
+      "new_tiles": 67,
+      "vram_bytes": 1264
+     }
+    },
+    "swap_vram_bytes_worst": 1264,
+    "sweep_all_w0_19_lines": {
+     "positions": 2528,
+     "positions_with_layout_error": 171,
+     "max_err_px": 182,
+     "worst_w0": 7570,
+     "error_d_values": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+     ],
+     "errors_in_gap_d174_191": 171,
+     "errors_outside_gap": 0
+    }
+   }
+  },
+  "skyline_c04_detroit": {
+   "cities": [
+    "DETROIT"
+   ],
+   "city_ids": [
+    4
+   ],
+   "src_left": "$4C10",
+   "src_right": "$4D0D",
+   "sha1": "9c77f8ab88",
+   "art_rows": [
+    42,
+    58
+   ],
+   "art_height_rows": 17,
+   "art_px": [
+    8,
+    119
+   ],
+   "colour_values_used": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "nonzero_pixels": 798,
+   "destination_on_map": true,
+   "optionA": {
+    "content_linear": [
+     8138,
+     11255
+    ],
+    "content_rows": [
+     42,
+     58
+    ],
+    "circles_k": [
+     41,
+     58
+    ],
+    "pixel_rows": 19,
+    "tile_rows": 3,
+    "unique_tiles": 80,
+    "nametable_bytes": 192,
+    "fits_12_rows": false,
+    "unique_tiles_over_s0_0_188_step4": [
+     77,
+     108
+    ],
+    "swap_by_leg_terrain": {
+     "DETROIT terrain 4 ($0C)": {
+      "new_tiles": 79,
+      "vram_bytes": 1456
+     }
+    },
+    "swap_vram_bytes_worst": 1456,
+    "sweep_all_w0_19_lines": {
+     "positions": 2528,
+     "positions_with_layout_error": 234,
+     "max_err_px": 161,
+     "worst_w0": 7570,
+     "error_d_values": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+     ],
+     "errors_in_gap_d174_191": 234,
+     "errors_outside_gap": 0
+    }
+   }
+  },
+  "skyline_c05_portland": {
+   "cities": [
+    "PORTLAND"
+   ],
+   "city_ids": [
+    5
+   ],
+   "src_left": "$4E09",
+   "src_right": "$4F05",
+   "sha1": "c10664217f",
+   "art_rows": [
+    41,
+    58
+   ],
+   "art_height_rows": 18,
+   "art_px": [
+    9,
+    113
+   ],
+   "colour_values_used": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "nonzero_pixels": 957,
+   "destination_on_map": true,
+   "optionA": {
+    "content_linear": [
+     7942,
+     11248
+    ],
+    "content_rows": [
+     41,
+     58
+    ],
+    "circles_k": [
+     40,
+     58
+    ],
+    "pixel_rows": 20,
+    "tile_rows": 3,
+    "unique_tiles": 88,
+    "nametable_bytes": 192,
+    "fits_12_rows": false,
+    "unique_tiles_over_s0_0_188_step4": [
+     86,
+     114
+    ],
+    "swap_by_leg_terrain": {
+     "PORTLAND terrain 4 ($0C)": {
+      "new_tiles": 87,
+      "vram_bytes": 1584
+     }
+    },
+    "swap_vram_bytes_worst": 1584,
+    "sweep_all_w0_19_lines": {
+     "positions": 2528,
+     "positions_with_layout_error": 234,
+     "max_err_px": 240,
+     "worst_w0": 7570,
+     "error_d_values": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+     ],
+     "errors_in_gap_d174_191": 234,
+     "errors_outside_gap": 0
+    }
+   }
+  },
+  "skyline_c06_san_francisco": {
+   "cities": [
+    "SAN FRANCISCO"
+   ],
+   "city_ids": [
+    6
+   ],
+   "src_left": "$5001",
+   "src_right": "$50FD",
+   "sha1": "cc430ebf02",
+   "art_rows": [
+    43,
+    58
+   ],
+   "art_height_rows": 16,
+   "art_px": [
+    8,
+    119
+   ],
+   "colour_values_used": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "nonzero_pixels": 623,
+   "destination_on_map": true,
+   "optionA": {
+    "content_linear": [
+     8276,
+     11255
+    ],
+    "content_rows": [
+     43,
+     58
+    ],
+    "circles_k": [
+     41,
+     58
+    ],
+    "pixel_rows": 19,
+    "tile_rows": 3,
+    "unique_tiles": 79,
+    "nametable_bytes": 192,
+    "fits_12_rows": false,
+    "unique_tiles_over_s0_0_188_step4": [
+     69,
+     90
+    ],
+    "swap_by_leg_terrain": {
+     "SAN FRANCISCO terrain 1 ($09)": {
+      "new_tiles": 79,
+      "vram_bytes": 1456
+     }
+    },
+    "swap_vram_bytes_worst": 1456,
+    "sweep_all_w0_19_lines": {
+     "positions": 2528,
+     "positions_with_layout_error": 170,
+     "max_err_px": 160,
+     "worst_w0": 7570,
+     "error_d_values": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+     ],
+     "errors_in_gap_d174_191": 170,
+     "errors_outside_gap": 0
+    }
+   }
+  },
+  "skyline_c07_salt_lake": {
+   "cities": [
+    "SALT LAKE"
+   ],
+   "city_ids": [
+    7
+   ],
+   "src_left": "$51F9",
+   "src_right": "$52F5",
+   "sha1": "0564e77708",
+   "art_rows": [
+    44,
+    58
+   ],
+   "art_height_rows": 15,
+   "art_px": [
+    8,
+    118
+   ],
+   "colour_values_used": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "nonzero_pixels": 675,
+   "destination_on_map": true,
+   "optionA": {
+    "content_linear": [
+     8483,
+     11254
+    ],
+    "content_rows": [
+     44,
+     58
+    ],
+    "circles_k": [
+     42,
+     58
+    ],
+    "pixel_rows": 18,
+    "tile_rows": 3,
+    "unique_tiles": 56,
+    "nametable_bytes": 192,
+    "fits_12_rows": false,
+    "unique_tiles_over_s0_0_188_step4": [
+     51,
+     66
+    ],
+    "swap_by_leg_terrain": {
+     "SALT LAKE terrain 1 ($09)": {
+      "new_tiles": 56,
+      "vram_bytes": 1088
+     },
+     "SALT LAKE terrain 5 ($0D)": {
+      "new_tiles": 56,
+      "vram_bytes": 1088
+     }
+    },
+    "swap_vram_bytes_worst": 1088,
+    "sweep_all_w0_19_lines": {
+     "positions": 2528,
+     "positions_with_layout_error": 179,
+     "max_err_px": 165,
+     "worst_w0": 7570,
+     "error_d_values": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+     ],
+     "errors_in_gap_d174_191": 179,
+     "errors_outside_gap": 0
+    }
+   }
+  },
+  "skyline_c08_denver": {
+   "cities": [
+    "DENVER"
+   ],
+   "city_ids": [
+    8
+   ],
+   "src_left": "$53F1",
+   "src_right": "$54ED",
+   "sha1": "9017dfdf7b",
+   "art_rows": [
+    42,
+    58
+   ],
+   "art_height_rows": 17,
+   "art_px": [
+    8,
+    119
+   ],
+   "colour_values_used": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "nonzero_pixels": 889,
+   "destination_on_map": true,
+   "optionA": {
+    "content_linear": [
+     8115,
+     11255
+    ],
+    "content_rows": [
+     42,
+     58
+    ],
+    "circles_k": [
+     40,
+     58
+    ],
+    "pixel_rows": 20,
+    "tile_rows": 3,
+    "unique_tiles": 77,
+    "nametable_bytes": 192,
+    "fits_12_rows": false,
+    "unique_tiles_over_s0_0_188_step4": [
+     69,
+     103
+    ],
+    "swap_by_leg_terrain": {
+     "DENVER terrain 1 ($09)": {
+      "new_tiles": 77,
+      "vram_bytes": 1424
+     },
+     "DENVER terrain 3 ($0B)": {
+      "new_tiles": 76,
+      "vram_bytes": 1408
+     },
+     "DENVER terrain 5 ($0D)": {
+      "new_tiles": 77,
+      "vram_bytes": 1424
+     }
+    },
+    "swap_vram_bytes_worst": 1424,
+    "sweep_all_w0_19_lines": {
+     "positions": 2528,
+     "positions_with_layout_error": 225,
+     "max_err_px": 326,
+     "worst_w0": 7570,
+     "error_d_values": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+     ],
+     "errors_in_gap_d174_191": 225,
+     "errors_outside_gap": 0
+    }
+   }
+  },
+  "skyline_c09_st_louis": {
+   "cities": [
+    "ST. LOUIS"
+   ],
+   "city_ids": [
+    9
+   ],
+   "src_left": "$55E9",
+   "src_right": "$56E5",
+   "sha1": "62a7d7da8f",
+   "art_rows": [
+    44,
+    58
+   ],
+   "art_height_rows": 15,
+   "art_px": [
+    8,
+    119
+   ],
+   "colour_values_used": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "nonzero_pixels": 462,
+   "destination_on_map": true,
+   "optionA": {
+    "content_linear": [
+     8506,
+     11255
+    ],
+    "content_rows": [
+     44,
+     58
+    ],
+    "circles_k": [
+     43,
+     58
+    ],
+    "pixel_rows": 17,
+    "tile_rows": 3,
+    "unique_tiles": 52,
+    "nametable_bytes": 192,
+    "fits_12_rows": false,
+    "unique_tiles_over_s0_0_188_step4": [
+     48,
+     61
+    ],
+    "swap_by_leg_terrain": {
+     "ST. LOUIS terrain 3 ($0B)": {
+      "new_tiles": 51,
+      "vram_bytes": 1008
+     },
+     "ST. LOUIS terrain 4 ($0C)": {
+      "new_tiles": 51,
+      "vram_bytes": 1008
+     },
+     "ST. LOUIS terrain 6 ($0E)": {
+      "new_tiles": 51,
+      "vram_bytes": 1008
+     }
+    },
+    "swap_vram_bytes_worst": 1008,
+    "sweep_all_w0_19_lines": {
+     "positions": 2528,
+     "positions_with_layout_error": 193,
+     "max_err_px": 147,
+     "worst_w0": 7570,
+     "error_d_values": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+     ],
+     "errors_in_gap_d174_191": 193,
+     "errors_outside_gap": 0
+    }
+   }
+  },
+  "skyline_c10_cincinnati": {
+   "cities": [
+    "CINCINNATI"
+   ],
+   "city_ids": [
+    10
+   ],
+   "src_left": "$57E1",
+   "src_right": "$58DD",
+   "sha1": "ea7bad9317",
+   "art_rows": [
+    41,
+    58
+   ],
+   "art_height_rows": 18,
+   "art_px": [
+    8,
+    118
+   ],
+   "colour_values_used": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "nonzero_pixels": 550,
+   "destination_on_map": true,
+   "optionA": {
+    "content_linear": [
+     7901,
+     11254
+    ],
+    "content_rows": [
+     41,
+     58
+    ],
+    "circles_k": [
+     39,
+     58
+    ],
+    "pixel_rows": 21,
+    "tile_rows": 3,
+    "unique_tiles": 72,
+    "nametable_bytes": 192,
+    "fits_12_rows": false,
+    "unique_tiles_over_s0_0_188_step4": [
+     63,
+     89
+    ],
+    "swap_by_leg_terrain": {
+     "CINCINNATI terrain 4 ($0C)": {
+      "new_tiles": 71,
+      "vram_bytes": 1328
+     },
+     "CINCINNATI terrain 6 ($0E)": {
+      "new_tiles": 71,
+      "vram_bytes": 1328
+     }
+    },
+    "swap_vram_bytes_worst": 1328,
+    "sweep_all_w0_19_lines": {
+     "positions": 2528,
+     "positions_with_layout_error": 143,
+     "max_err_px": 128,
+     "worst_w0": 7570,
+     "error_d_values": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+     ],
+     "errors_in_gap_d174_191": 143,
+     "errors_outside_gap": 0
+    }
+   }
+  },
+  "skyline_c11_new_york": {
+   "cities": [
+    "NEW YORK"
+   ],
+   "city_ids": [
+    11
+   ],
+   "src_left": "$59D9",
+   "src_right": "$5AD5",
+   "sha1": "30f4e3478f",
+   "art_rows": [
+    41,
+    58
+   ],
+   "art_height_rows": 18,
+   "art_px": [
+    8,
+    119
+   ],
+   "colour_values_used": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "nonzero_pixels": 829,
+   "destination_on_map": true,
+   "optionA": {
+    "content_linear": [
+     7897,
+     11255
+    ],
+    "content_rows": [
+     41,
+     58
+    ],
+    "circles_k": [
+     39,
+     58
+    ],
+    "pixel_rows": 21,
+    "tile_rows": 3,
+    "unique_tiles": 84,
+    "nametable_bytes": 192,
+    "fits_12_rows": false,
+    "unique_tiles_over_s0_0_188_step4": [
+     80,
+     106
+    ],
+    "swap_by_leg_terrain": {
+     "NEW YORK terrain 4 ($0C)": {
+      "new_tiles": 83,
+      "vram_bytes": 1520
+     }
+    },
+    "swap_vram_bytes_worst": 1520,
+    "sweep_all_w0_19_lines": {
+     "positions": 2528,
+     "positions_with_layout_error": 180,
+     "max_err_px": 138,
+     "worst_w0": 7570,
+     "error_d_values": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+     ],
+     "errors_in_gap_d174_191": 180,
+     "errors_outside_gap": 0
+    }
+   }
+  },
+  "skyline_c12_los_angeles": {
+   "cities": [
+    "LOS ANGELES"
+   ],
+   "city_ids": [
+    12
+   ],
+   "src_left": "$5BD1",
+   "src_right": "$5CCD",
+   "sha1": "49862b941e",
+   "art_rows": [
+    43,
+    58
+   ],
+   "art_height_rows": 16,
+   "art_px": [
+    11,
+    119
+   ],
+   "colour_values_used": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "nonzero_pixels": 619,
+   "destination_on_map": true,
+   "optionA": {
+    "content_linear": [
+     8356,
+     11255
+    ],
+    "content_rows": [
+     43,
+     58
+    ],
+    "circles_k": [
+     42,
+     58
+    ],
+    "pixel_rows": 18,
+    "tile_rows": 3,
+    "unique_tiles": 55,
+    "nametable_bytes": 192,
+    "fits_12_rows": false,
+    "unique_tiles_over_s0_0_188_step4": [
+     47,
+     79
+    ],
+    "swap_by_leg_terrain": {
+     "LOS ANGELES terrain 1 ($09)": {
+      "new_tiles": 55,
+      "vram_bytes": 1072
+     },
+     "LOS ANGELES terrain 2 ($0A)": {
+      "new_tiles": 55,
+      "vram_bytes": 1072
+     }
+    },
+    "swap_vram_bytes_worst": 1072,
+    "sweep_all_w0_19_lines": {
+     "positions": 2528,
+     "positions_with_layout_error": 184,
+     "max_err_px": 152,
+     "worst_w0": 7570,
+     "error_d_values": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+     ],
+     "errors_in_gap_d174_191": 184,
+     "errors_outside_gap": 0
+    }
+   }
+  },
+  "skyline_c13_las_vegas": {
+   "cities": [
+    "LAS VEGAS"
+   ],
+   "city_ids": [
+    13
+   ],
+   "src_left": "$5DC9",
+   "src_right": "$5EC5",
+   "sha1": "51e0cc1f92",
+   "art_rows": [
+    50,
+    58
+   ],
+   "art_height_rows": 9,
+   "art_px": [
+    8,
+    119
+   ],
+   "colour_values_used": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "nonzero_pixels": 509,
+   "destination_on_map": true,
+   "optionA": {
+    "content_linear": [
+     9640,
+     11255
+    ],
+    "content_rows": [
+     50,
+     58
+    ],
+    "circles_k": [
+     48,
+     58
+    ],
+    "pixel_rows": 12,
+    "tile_rows": 2,
+    "unique_tiles": 68,
+    "nametable_bytes": 128,
+    "fits_12_rows": true,
+    "unique_tiles_over_s0_0_188_step4": [
+     66,
+     87
+    ],
+    "swap_by_leg_terrain": {
+     "LAS VEGAS terrain 2 ($0A)": {
+      "new_tiles": 68,
+      "vram_bytes": 1216
+     }
+    },
+    "swap_vram_bytes_worst": 1216,
+    "sweep_all_w0_19_lines": {
+     "positions": 2528,
+     "positions_with_layout_error": 162,
+     "max_err_px": 150,
+     "worst_w0": 7570,
+     "error_d_values": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+     ],
+     "errors_in_gap_d174_191": 162,
+     "errors_outside_gap": 0
+    }
+   }
+  },
+  "skyline_c15_dallas": {
+   "cities": [
+    "DALLAS"
+   ],
+   "city_ids": [
+    15
+   ],
+   "src_left": "$61B9",
+   "src_right": "$62B5",
+   "sha1": "fabab089fd",
+   "art_rows": [
+    43,
+    58
+   ],
+   "art_height_rows": 16,
+   "art_px": [
+    8,
+    119
+   ],
+   "colour_values_used": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "nonzero_pixels": 722,
+   "destination_on_map": true,
+   "optionA": {
+    "content_linear": [
+     8288,
+     11255
+    ],
+    "content_rows": [
+     43,
+     58
+    ],
+    "circles_k": [
+     41,
+     58
+    ],
+    "pixel_rows": 19,
+    "tile_rows": 3,
+    "unique_tiles": 80,
+    "nametable_bytes": 192,
+    "fits_12_rows": false,
+    "unique_tiles_over_s0_0_188_step4": [
+     63,
+     88
+    ],
+    "swap_by_leg_terrain": {
+     "DALLAS terrain 2 ($0A)": {
+      "new_tiles": 80,
+      "vram_bytes": 1472
+     },
+     "DALLAS terrain 3 ($0B)": {
+      "new_tiles": 79,
+      "vram_bytes": 1456
+     }
+    },
+    "swap_vram_bytes_worst": 1472,
+    "sweep_all_w0_19_lines": {
+     "positions": 2528,
+     "positions_with_layout_error": 180,
+     "max_err_px": 127,
+     "worst_w0": 7570,
+     "error_d_values": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+     ],
+     "errors_in_gap_d174_191": 180,
+     "errors_outside_gap": 0
+    }
+   }
+  },
+  "skyline_c16_nashville": {
+   "cities": [
+    "NASHVILLE"
+   ],
+   "city_ids": [
+    16
+   ],
+   "src_left": "$63B1",
+   "src_right": "$64AD",
+   "sha1": "0eae7e9044",
+   "art_rows": [
+    45,
+    58
+   ],
+   "art_height_rows": 14,
+   "art_px": [
+    8,
+    119
+   ],
+   "colour_values_used": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "nonzero_pixels": 648,
+   "destination_on_map": true,
+   "optionA": {
+    "content_linear": [
+     8648,
+     11255
+    ],
+    "content_rows": [
+     45,
+     58
+    ],
+    "circles_k": [
+     43,
+     58
+    ],
+    "pixel_rows": 17,
+    "tile_rows": 3,
+    "unique_tiles": 58,
+    "nametable_bytes": 192,
+    "fits_12_rows": false,
+    "unique_tiles_over_s0_0_188_step4": [
+     51,
+     75
+    ],
+    "swap_by_leg_terrain": {
+     "NASHVILLE terrain 3 ($0B)": {
+      "new_tiles": 57,
+      "vram_bytes": 1104
+     },
+     "NASHVILLE terrain 4 ($0C)": {
+      "new_tiles": 57,
+      "vram_bytes": 1104
+     },
+     "NASHVILLE terrain 6 ($0E)": {
+      "new_tiles": 57,
+      "vram_bytes": 1104
+     }
+    },
+    "swap_vram_bytes_worst": 1104,
+    "sweep_all_w0_19_lines": {
+     "positions": 2528,
+     "positions_with_layout_error": 206,
+     "max_err_px": 195,
+     "worst_w0": 7570,
+     "error_d_values": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+     ],
+     "errors_in_gap_d174_191": 206,
+     "errors_outside_gap": 0
+    }
+   }
+  },
+  "skyline_c17_washington": {
+   "cities": [
+    "WASHINGTON"
+   ],
+   "city_ids": [
+    17
+   ],
+   "src_left": "$65A9",
+   "src_right": "$66A5",
+   "sha1": "4d87b5a5c2",
+   "art_rows": [
+    41,
+    58
+   ],
+   "art_height_rows": 18,
+   "art_px": [
+    8,
+    119
+   ],
+   "colour_values_used": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "nonzero_pixels": 594,
+   "destination_on_map": true,
+   "optionA": {
+    "content_linear": [
+     7884,
+     11255
+    ],
+    "content_rows": [
+     41,
+     58
+    ],
+    "circles_k": [
+     39,
+     58
+    ],
+    "pixel_rows": 21,
+    "tile_rows": 3,
+    "unique_tiles": 72,
+    "nametable_bytes": 192,
+    "fits_12_rows": false,
+    "unique_tiles_over_s0_0_188_step4": [
+     67,
+     92
+    ],
+    "swap_by_leg_terrain": {
+     "WASHINGTON terrain 4 ($0C)": {
+      "new_tiles": 71,
+      "vram_bytes": 1328
+     },
+     "WASHINGTON terrain 6 ($0E)": {
+      "new_tiles": 71,
+      "vram_bytes": 1328
+     }
+    },
+    "swap_vram_bytes_worst": 1328,
+    "sweep_all_w0_19_lines": {
+     "positions": 2528,
+     "positions_with_layout_error": 233,
+     "max_err_px": 173,
+     "worst_w0": 7570,
+     "error_d_values": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+     ],
+     "errors_in_gap_d174_191": 233,
+     "errors_outside_gap": 0
+    }
+   }
+  },
+  "skyline_c18_phoenix": {
+   "cities": [
+    "PHOENIX"
+   ],
+   "city_ids": [
+    18
+   ],
+   "src_left": "$67A1",
+   "src_right": "$689D",
+   "sha1": "b457fb439e",
+   "art_rows": [
+    46,
+    58
+   ],
+   "art_height_rows": 13,
+   "art_px": [
+    8,
+    119
+   ],
+   "colour_values_used": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "nonzero_pixels": 740,
+   "destination_on_map": true,
+   "optionA": {
+    "content_linear": [
+     8849,
+     11255
+    ],
+    "content_rows": [
+     46,
+     58
+    ],
+    "circles_k": [
+     44,
+     58
+    ],
+    "pixel_rows": 16,
+    "tile_rows": 2,
+    "unique_tiles": 63,
+    "nametable_bytes": 128,
+    "fits_12_rows": false,
+    "unique_tiles_over_s0_0_188_step4": [
+     59,
+     81
+    ],
+    "swap_by_leg_terrain": {
+     "PHOENIX terrain 2 ($0A)": {
+      "new_tiles": 63,
+      "vram_bytes": 1136
+     }
+    },
+    "swap_vram_bytes_worst": 1136,
+    "sweep_all_w0_19_lines": {
+     "positions": 2528,
+     "positions_with_layout_error": 216,
+     "max_err_px": 192,
+     "worst_w0": 7570,
+     "error_d_values": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+     ],
+     "errors_in_gap_d174_191": 216,
+     "errors_outside_gap": 0
+    }
+   }
+  },
+  "skyline_c20_houston": {
+   "cities": [
+    "HOUSTON"
+   ],
+   "city_ids": [
+    20
+   ],
+   "src_left": "$6999",
+   "src_right": "$6A95",
+   "sha1": "7a3b3c5d5e",
+   "art_rows": [
+    42,
+    58
+   ],
+   "art_height_rows": 17,
+   "art_px": [
+    9,
+    119
+   ],
+   "colour_values_used": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "nonzero_pixels": 775,
+   "destination_on_map": true,
+   "optionA": {
+    "content_linear": [
+     8123,
+     11255
+    ],
+    "content_rows": [
+     42,
+     58
+    ],
+    "circles_k": [
+     41,
+     58
+    ],
+    "pixel_rows": 19,
+    "tile_rows": 3,
+    "unique_tiles": 75,
+    "nametable_bytes": 192,
+    "fits_12_rows": false,
+    "unique_tiles_over_s0_0_188_step4": [
+     79,
+     110
+    ],
+    "swap_by_leg_terrain": {
+     "HOUSTON terrain 3 ($0B)": {
+      "new_tiles": 74,
+      "vram_bytes": 1376
+     }
+    },
+    "swap_vram_bytes_worst": 1376,
+    "sweep_all_w0_19_lines": {
+     "positions": 2528,
+     "positions_with_layout_error": 225,
+     "max_err_px": 255,
+     "worst_w0": 7570,
+     "error_d_values": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+     ],
+     "errors_in_gap_d174_191": 225,
+     "errors_outside_gap": 0
+    }
+   }
+  },
+  "skyline_c21_new_orleans": {
+   "cities": [
+    "NEW ORLEANS"
+   ],
+   "city_ids": [
+    21
+   ],
+   "src_left": "$6B91",
+   "src_right": "$6C8D",
+   "sha1": "d4f14e1c74",
+   "art_rows": [
+    47,
+    58
+   ],
+   "art_height_rows": 12,
+   "art_px": [
+    8,
+    118
+   ],
+   "colour_values_used": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "nonzero_pixels": 708,
+   "destination_on_map": true,
+   "optionA": {
+    "content_linear": [
+     9076,
+     11254
+    ],
+    "content_rows": [
+     47,
+     58
+    ],
+    "circles_k": [
+     45,
+     58
+    ],
+    "pixel_rows": 15,
+    "tile_rows": 2,
+    "unique_tiles": 71,
+    "nametable_bytes": 128,
+    "fits_12_rows": false,
+    "unique_tiles_over_s0_0_188_step4": [
+     69,
+     89
+    ],
+    "swap_by_leg_terrain": {
+     "NEW ORLEANS terrain 3 ($0B)": {
+      "new_tiles": 70,
+      "vram_bytes": 1248
+     },
+     "NEW ORLEANS terrain 4 ($0C)": {
+      "new_tiles": 70,
+      "vram_bytes": 1248
+     }
+    },
+    "swap_vram_bytes_worst": 1248,
+    "sweep_all_w0_19_lines": {
+     "positions": 2528,
+     "positions_with_layout_error": 154,
+     "max_err_px": 145,
+     "worst_w0": 7570,
+     "error_d_values": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+     ],
+     "errors_in_gap_d174_191": 154,
+     "errors_outside_gap": 0
+    }
+   }
+  },
+  "skyline_c22_atlanta": {
+   "cities": [
+    "ATLANTA"
+   ],
+   "city_ids": [
+    22
+   ],
+   "src_left": "$6D89",
+   "src_right": "$6E85",
+   "sha1": "b367a3f4ee",
+   "art_rows": [
+    43,
+    58
+   ],
+   "art_height_rows": 16,
+   "art_px": [
+    8,
+    119
+   ],
+   "colour_values_used": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "nonzero_pixels": 920,
+   "destination_on_map": true,
+   "optionA": {
+    "content_linear": [
+     8272,
+     11255
+    ],
+    "content_rows": [
+     43,
+     58
+    ],
+    "circles_k": [
+     41,
+     58
+    ],
+    "pixel_rows": 19,
+    "tile_rows": 3,
+    "unique_tiles": 90,
+    "nametable_bytes": 192,
+    "fits_12_rows": false,
+    "unique_tiles_over_s0_0_188_step4": [
+     81,
+     105
+    ],
+    "swap_by_leg_terrain": {
+     "ATLANTA terrain 4 ($0C)": {
+      "new_tiles": 89,
+      "vram_bytes": 1616
+     }
+    },
+    "swap_vram_bytes_worst": 1616,
+    "sweep_all_w0_19_lines": {
+     "positions": 2528,
+     "positions_with_layout_error": 160,
+     "max_err_px": 150,
+     "worst_w0": 7570,
+     "error_d_values": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+     ],
+     "errors_in_gap_d174_191": 160,
+     "errors_outside_gap": 0
+    }
+   }
+  },
+  "skyline_c24_miami": {
+   "cities": [
+    "MIAMI"
+   ],
+   "city_ids": [
+    24
+   ],
+   "src_left": "$75D8",
+   "src_right": "$76D4",
+   "sha1": "c258dcbac9",
+   "art_rows": [
+    42,
+    58
+   ],
+   "art_height_rows": 17,
+   "art_px": [
+    9,
+    119
+   ],
+   "colour_values_used": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "nonzero_pixels": 712,
+   "destination_on_map": true,
+   "optionA": {
+    "content_linear": [
+     8089,
+     11255
+    ],
+    "content_rows": [
+     42,
+     58
+    ],
+    "circles_k": [
+     40,
+     58
+    ],
+    "pixel_rows": 20,
+    "tile_rows": 3,
+    "unique_tiles": 79,
+    "nametable_bytes": 192,
+    "fits_12_rows": false,
+    "unique_tiles_over_s0_0_188_step4": [
+     74,
+     105
+    ],
+    "swap_by_leg_terrain": {
+     "MIAMI terrain 4 ($0C)": {
+      "new_tiles": 78,
+      "vram_bytes": 1440
+     }
+    },
+    "swap_vram_bytes_worst": 1440,
+    "sweep_all_w0_19_lines": {
+     "positions": 2528,
+     "positions_with_layout_error": 213,
+     "max_err_px": 189,
+     "worst_w0": 7570,
+     "error_d_values": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+     ],
+     "errors_in_gap_d174_191": 213,
+     "errors_outside_gap": 0
+    }
+   }
+  }
+ },
+ "mesa_strips": {
+  "$44A8": {
+   "stem": "skyline_mesa_src44A8",
+   "terrain_y": [
+    1,
+    5
+   ],
+   "terrain": [
+    "$09",
+    "$0D"
+   ],
+   "optionA": {
+    "content_rows": [
+     12,
+     26
+    ],
+    "s0": 2447,
+    "pixel_rows": 16,
+    "unique_tiles": 62
+   },
+   "bin_layout": "13 rows x 6 bytes (24 px), top row first; drawn 8 times side by side from $2266"
+  },
+  "$445A": {
+   "stem": "skyline_mesa_src445A",
+   "terrain_y": [
+    2
+   ],
+   "terrain": [
+    "$0A"
+   ],
+   "optionA": {
+    "content_rows": [
+     16,
+     26
+    ],
+    "s0": 2447,
+    "pixel_rows": 12,
+    "unique_tiles": 58
+   },
+   "bin_layout": "13 rows x 6 bytes (24 px), top row first; drawn 8 times side by side from $2266"
+  },
+  "$44F6": {
+   "stem": "skyline_mesa_src44F6",
+   "terrain_y": [
+    3
+   ],
+   "terrain": [
+    "$0B"
+   ],
+   "optionA": {
+    "content_rows": [
+     14,
+     25
+    ],
+    "s0": 2447,
+    "pixel_rows": 13,
+    "unique_tiles": 30
+   },
+   "bin_layout": "13 rows x 6 bytes (24 px), top row first; drawn 8 times side by side from $2266"
+  },
+  "$4544": {
+   "stem": "skyline_mesa_src4544",
+   "terrain_y": [
+    4,
+    6
+   ],
+   "terrain": [
+    "$0C",
+    "$0E"
+   ],
+   "optionA": {
+    "content_rows": [
+     17,
+     26
+    ],
+    "s0": 2447,
+    "pixel_rows": 11,
+    "unique_tiles": 42
+   },
+   "bin_layout": "13 rows x 6 bytes (24 px), top row first; drawn 8 times side by side from $2266"
+  }
+ },
+ "colours": [
+  {
+   "city": 0,
+   "name": "SEATTLE",
+   "skyline": "skyline_c00_seattle",
+   "day_COLPF0_1_2": [
+    "$20",
+    "$52",
+    "$1A"
+   ],
+   "night_COLPF0_1_2": [
+    "$0C",
+    "$00",
+    "$0C"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  {
+   "city": 1,
+   "name": "BILLINGS",
+   "skyline": "skyline_c14_albuquerque",
+   "day_COLPF0_1_2": [
+    "$14",
+    "$02",
+    "$12"
+   ],
+   "night_COLPF0_1_2": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  {
+   "city": 2,
+   "name": "MINNEAPOLIS",
+   "skyline": "skyline_c02_minneapolis",
+   "day_COLPF0_1_2": [
+    "$00",
+    "$04",
+    "$08"
+   ],
+   "night_COLPF0_1_2": [
+    "$04",
+    "$00",
+    "$0C"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  {
+   "city": 3,
+   "name": "CHICAGO",
+   "skyline": "skyline_c03_chicago",
+   "day_COLPF0_1_2": [
+    "$00",
+    "$F2",
+    "$7C"
+   ],
+   "night_COLPF0_1_2": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  {
+   "city": 4,
+   "name": "DETROIT",
+   "skyline": "skyline_c04_detroit",
+   "day_COLPF0_1_2": [
+    "$00",
+    "$F2",
+    "$08"
+   ],
+   "night_COLPF0_1_2": [
+    "$04",
+    "$00",
+    "$0C"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  {
+   "city": 5,
+   "name": "PORTLAND",
+   "skyline": "skyline_c05_portland",
+   "day_COLPF0_1_2": [
+    "$20",
+    "$42",
+    "$1A"
+   ],
+   "night_COLPF0_1_2": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  {
+   "city": 6,
+   "name": "SAN FRANCISCO",
+   "skyline": "skyline_c06_san_francisco",
+   "day_COLPF0_1_2": [
+    "$60",
+    "$62",
+    "$7A"
+   ],
+   "night_COLPF0_1_2": [
+    "$04",
+    "$00",
+    "$0C"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  {
+   "city": 7,
+   "name": "SALT LAKE",
+   "skyline": "skyline_c07_salt_lake",
+   "day_COLPF0_1_2": [
+    "$02",
+    "$E4",
+    "$EA"
+   ],
+   "night_COLPF0_1_2": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  {
+   "city": 8,
+   "name": "DENVER",
+   "skyline": "skyline_c08_denver",
+   "day_COLPF0_1_2": [
+    "$02",
+    "$80",
+    "$88"
+   ],
+   "night_COLPF0_1_2": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  {
+   "city": 9,
+   "name": "ST. LOUIS",
+   "skyline": "skyline_c09_st_louis",
+   "day_COLPF0_1_2": [
+    "$00",
+    "$72",
+    "$7C"
+   ],
+   "night_COLPF0_1_2": [
+    "$0C",
+    "$00",
+    "$0C"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  {
+   "city": 10,
+   "name": "CINCINNATI",
+   "skyline": "skyline_c10_cincinnati",
+   "day_COLPF0_1_2": [
+    "$00",
+    "$92",
+    "$7C"
+   ],
+   "night_COLPF0_1_2": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  {
+   "city": 11,
+   "name": "NEW YORK",
+   "skyline": "skyline_c11_new_york",
+   "day_COLPF0_1_2": [
+    "$72",
+    "$02",
+    "$7A"
+   ],
+   "night_COLPF0_1_2": [
+    "$0C",
+    "$00",
+    "$0C"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  {
+   "city": 12,
+   "name": "LOS ANGELES",
+   "skyline": "skyline_c12_los_angeles",
+   "day_COLPF0_1_2": [
+    "$60",
+    "$F2",
+    "$1C"
+   ],
+   "night_COLPF0_1_2": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  {
+   "city": 13,
+   "name": "LAS VEGAS",
+   "skyline": "skyline_c13_las_vegas",
+   "day_COLPF0_1_2": [
+    "$10",
+    "$42",
+    "$7C"
+   ],
+   "night_COLPF0_1_2": [
+    "$04",
+    "$00",
+    "$0C"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  {
+   "city": 14,
+   "name": "ALBUQUERQUE",
+   "skyline": "skyline_c14_albuquerque",
+   "day_COLPF0_1_2": [
+    "$32",
+    "$E4",
+    "$EA"
+   ],
+   "night_COLPF0_1_2": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  {
+   "city": 15,
+   "name": "DALLAS",
+   "skyline": "skyline_c15_dallas",
+   "day_COLPF0_1_2": [
+    "$00",
+    "$42",
+    "$7A"
+   ],
+   "night_COLPF0_1_2": [
+    "$04",
+    "$00",
+    "$0C"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  {
+   "city": 16,
+   "name": "NASHVILLE",
+   "skyline": "skyline_c16_nashville",
+   "day_COLPF0_1_2": [
+    "$10",
+    "$42",
+    "$08"
+   ],
+   "night_COLPF0_1_2": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  {
+   "city": 17,
+   "name": "WASHINGTON",
+   "skyline": "skyline_c17_washington",
+   "day_COLPF0_1_2": [
+    "$00",
+    "$04",
+    "$7A"
+   ],
+   "night_COLPF0_1_2": [
+    "$04",
+    "$00",
+    "$0C"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  {
+   "city": 18,
+   "name": "PHOENIX",
+   "skyline": "skyline_c18_phoenix",
+   "day_COLPF0_1_2": [
+    "$32",
+    "$E4",
+    "$EA"
+   ],
+   "night_COLPF0_1_2": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  {
+   "city": 19,
+   "name": "EL PASO",
+   "skyline": "skyline_c14_albuquerque",
+   "day_COLPF0_1_2": [
+    "$32",
+    "$12",
+    "$E4"
+   ],
+   "night_COLPF0_1_2": [
+    "$04",
+    "$00",
+    "$0C"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  {
+   "city": 20,
+   "name": "HOUSTON",
+   "skyline": "skyline_c20_houston",
+   "day_COLPF0_1_2": [
+    "$00",
+    "$42",
+    "$28"
+   ],
+   "night_COLPF0_1_2": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  {
+   "city": 21,
+   "name": "NEW ORLEANS",
+   "skyline": "skyline_c21_new_orleans",
+   "day_COLPF0_1_2": [
+    "$00",
+    "$42",
+    "$28"
+   ],
+   "night_COLPF0_1_2": [
+    "$04",
+    "$00",
+    "$0C"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  {
+   "city": 22,
+   "name": "ATLANTA",
+   "skyline": "skyline_c22_atlanta",
+   "day_COLPF0_1_2": [
+    "$30",
+    "$F2",
+    "$1C"
+   ],
+   "night_COLPF0_1_2": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  {
+   "city": 23,
+   "name": "CHARLOTTE",
+   "skyline": "skyline_c14_albuquerque",
+   "day_COLPF0_1_2": [
+    "$32",
+    "$10",
+    "$20"
+   ],
+   "night_COLPF0_1_2": [
+    "$04",
+    "$00",
+    "$0C"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  {
+   "city": 24,
+   "name": "MIAMI",
+   "skyline": "skyline_c24_miami",
+   "day_COLPF0_1_2": [
+    "$04",
+    "$70",
+    "$88"
+   ],
+   "night_COLPF0_1_2": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  }
+ ],
+ "optionA_worst_over_map_destinations": {
+  "pixel_rows": 21,
+  "unique_tiles": 90,
+  "swap_vram_bytes": 1616,
+  "row_budget": 12
+ }
+}

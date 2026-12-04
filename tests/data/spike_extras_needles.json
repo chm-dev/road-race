@@ -1,0 +1,28 @@
+{
+ "generated_by": "tools/spike_extras_needles.py",
+ "rpm_positions": 37,
+ "mph_positions": 44,
+ "distinct_shapes": {
+  "rpm": 37,
+  "mph": 44,
+  "union": 44
+ },
+ "rpm": {
+  "unique_8x8_cells": 77,
+  "unique_with_hv_flip": 70,
+  "nonblank_cells_per_position_max": 4,
+  "nonblank_cells_per_position_mean": 2.35
+ },
+ "mph": {
+  "unique_8x8_cells": 87,
+  "unique_with_hv_flip": 80,
+  "nonblank_cells_per_position_max": 4,
+  "nonblank_cells_per_position_mean": 2.34
+ },
+ "both": {
+  "unique_8x8_cells": 87,
+  "unique_with_hv_flip": 80,
+  "nonblank_cells_per_position_max": 4,
+  "nonblank_cells_per_position_mean": 2.35
+ }
+}

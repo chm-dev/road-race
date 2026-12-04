@@ -1,0 +1,77 @@
+{
+ "generated_by": "tools/dash_msg.py",
+ "nes_x0": 32,
+ "tile_cols": [
+  4,
+  27
+ ],
+ "rows": 8,
+ "lines": {
+  "msg0": {
+   "lms": "$978B",
+   "text": "                "
+  },
+  "msg1": {
+   "lms": "$8A56",
+   "text": " !!! WELCOME !!!"
+  },
+  "msg2": {
+   "lms": "$914D",
+   "text": "    LOW FUEL    "
+  },
+  "msg3": {
+   "lms": "$954D",
+   "text": "  RADAR WARNING "
+  },
+  "msg4": {
+   "lms": "$934D",
+   "text": " ENGINE BLOWN!  "
+  },
+  "msg5": {
+   "lms": "$924D",
+   "text": "   OUT OF GAS   "
+  },
+  "msg6": {
+   "lms": "$944D",
+   "text": "  PUSH TO PUMP  "
+  },
+  "msg7": {
+   "lms": "$89FC",
+   "text": "WHERE'S THE FIRE"
+  },
+  "msg8": {
+   "lms": "$8A38",
+   "text": "   GAS ON LEFT  "
+  },
+  "msg9": {
+   "lms": "$9C22",
+   "text": "      SORRY     "
+  },
+  "msg10": {
+   "lms": "$8A47",
+   "text": " OK, WISE GUY!! "
+  },
+  "msg11": {
+   "lms": "$904D",
+   "text": "   FILL'ER UP?  "
+  },
+  "msg12": {
+   "lms": "$8A2A",
+   "text": "  GAS ON RIGHT  "
+  },
+  "msg13": {
+   "lms": "$9773",
+   "text": "  CITY LIMITS   "
+  },
+  "attract_8A0C": {
+   "lms": "$8A0C",
+   "text": " \"START\" ENGINE "
+  },
+  "attract_8A1B": {
+   "lms": "$8A1B",
+   "text": " \"SELECT\" FIELD "
+  }
+ },
+ "tiles": 98,
+ "note": "tile 0..: plane 0 = text, plane 1 = 0; nametable rows in lines order"
+}

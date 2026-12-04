@@ -1,0 +1,1341 @@
+{
+ "generated_by": "tools/dash_g4.py",
+ "ref": "shots/atari/survey/drive_cruise_600",
+ "states": {
+  "static": 1,
+  "needle_rpm": 37,
+  "needle_mph": 44,
+  "fuel_bar": 43,
+  "radar": 1,
+  "rpm_box_blink": 1,
+  "fuel_chars": 1,
+  "rpm": 20,
+  "timer": 40,
+  "mph": 30,
+  "odometer": 320
+ },
+ "rules": {
+  "A_left": {
+   "phase0": {
+    "tile_rows": 4,
+    "static_unique_tiles": 52,
+    "dynamic_cells": 50,
+    "chr_tiles_total_chr_ram_rewrite": 102,
+    "dynamic_cells_per_group": {
+     "needle_rpm": 8,
+     "needle_mph": 10,
+     "fuel_bar": 10,
+     "radar": 2,
+     "rpm_box_blink": 6,
+     "rpm": 2,
+     "fuel_chars": 2,
+     "timer": 5,
+     "mph": 3,
+     "odometer": 4
+    },
+    "planes_changed_per_group": {
+     "needle_rpm": [
+      1
+     ],
+     "needle_mph": [
+      1
+     ],
+     "fuel_bar": [
+      0,
+      1
+     ],
+     "radar": [
+      1
+     ],
+     "rpm_box_blink": [
+      0,
+      1
+     ],
+     "rpm": [
+      0,
+      1
+     ],
+     "fuel_chars": [
+      1
+     ],
+     "timer": [
+      1
+     ],
+     "mph": [
+      1
+     ],
+     "odometer": [
+      0,
+      1
+     ]
+    },
+    "precomposed_tiles_per_group_nt_swap": {
+     "needle_rpm": 75,
+     "needle_mph": 88,
+     "fuel_bar": 66,
+     "radar": 4,
+     "rpm_box_blink": 37,
+     "rpm": 29,
+     "fuel_chars": 4,
+     "timer": 50,
+     "mph": 38,
+     "odometer": 431
+    },
+    "palettes": [
+     [
+      "$01",
+      "$10",
+      "$22"
+     ],
+     [
+      "$10",
+      "$26",
+      "$35"
+     ],
+     [
+      "$10",
+      "$28"
+     ]
+    ],
+    "palettes_needed": 3,
+    "areas_over_3": {
+     "0,9": [
+      "$01",
+      "$10",
+      "$22",
+      "$28"
+     ]
+    },
+    "black_not_backdrop": {
+     "palettes_needed": 3,
+     "areas_over_3": 12
+    },
+    "vram": {
+     "needle_rpm_step1": {
+      "transitions": 36,
+      "tiles_max": 4,
+      "tiles_mean": 1.97,
+      "bytes_max": 32,
+      "bytes_mean": 15.8
+     },
+     "needle_rpm_step2": {
+      "transitions": 35,
+      "tiles_max": 4,
+      "tiles_mean": 2.29,
+      "bytes_max": 32,
+      "bytes_mean": 18.3
+     },
+     "needle_mph_step1": {
+      "transitions": 44,
+      "tiles_max": 4,
+      "tiles_mean": 2.2,
+      "bytes_max": 32,
+      "bytes_mean": 15.6
+     },
+     "needle_mph_step2": {
+      "transitions": 44,
+      "tiles_max": 4,
+      "tiles_mean": 2.57,
+      "bytes_max": 32,
+      "bytes_mean": 18.7
+     },
+     "digit_rpm_one_digit": {
+      "transitions": 20,
+      "tiles_max": 2,
+      "tiles_mean": 1.5,
+      "bytes_max": 16,
+      "bytes_mean": 12.0
+     },
+     "digit_timer_one_digit": {
+      "transitions": 40,
+      "tiles_max": 2,
+      "tiles_mean": 1.55,
+      "bytes_max": 16,
+      "bytes_mean": 12.4
+     },
+     "digit_mph_one_digit": {
+      "transitions": 30,
+      "tiles_max": 2,
+      "tiles_mean": 1.53,
+      "bytes_max": 16,
+      "bytes_mean": 12.3
+     },
+     "odometer_one_char_roll": {
+      "transitions": 320,
+      "tiles_max": 2,
+      "tiles_mean": 1.5,
+      "bytes_max": 16,
+      "bytes_mean": 12.0
+     }
+    }
+   },
+   "phase2": {
+    "tile_rows": 5,
+    "static_unique_tiles": 43,
+    "dynamic_cells": 69,
+    "chr_tiles_total_chr_ram_rewrite": 112,
+    "dynamic_cells_per_group": {
+     "needle_rpm": 9,
+     "needle_mph": 10,
+     "fuel_bar": 15,
+     "fuel_chars": 4,
+     "radar": 4,
+     "rpm": 4,
+     "rpm_box_blink": 6,
+     "timer": 9,
+     "mph": 6,
+     "odometer": 8
+    },
+    "planes_changed_per_group": {
+     "needle_rpm": [
+      1
+     ],
+     "needle_mph": [
+      0,
+      1
+     ],
+     "fuel_bar": [
+      0,
+      1
+     ],
+     "fuel_chars": [
+      0,
+      1
+     ],
+     "radar": [
+      1
+     ],
+     "rpm": [
+      0,
+      1
+     ],
+     "rpm_box_blink": [
+      0,
+      1
+     ],
+     "timer": [
+      1
+     ],
+     "mph": [
+      1
+     ],
+     "odometer": [
+      0,
+      1
+     ]
+    },
+    "precomposed_tiles_per_group_nt_swap": {
+     "needle_rpm": 80,
+     "needle_mph": 91,
+     "fuel_bar": 101,
+     "fuel_chars": 17,
+     "radar": 8,
+     "rpm": 35,
+     "rpm_box_blink": 39,
+     "timer": 58,
+     "mph": 44,
+     "odometer": 486
+    },
+    "palettes": [
+     [
+      "$01",
+      "$10",
+      "$22"
+     ],
+     [
+      "$10",
+      "$22",
+      "$28"
+     ],
+     [
+      "$10",
+      "$26",
+      "$35"
+     ]
+    ],
+    "palettes_needed": 3,
+    "areas_over_3": {
+     "0,9": [
+      "$01",
+      "$10",
+      "$22",
+      "$28"
+     ]
+    },
+    "black_not_backdrop": {
+     "palettes_needed": 4,
+     "areas_over_3": 20
+    },
+    "vram": {
+     "needle_rpm_step1": {
+      "transitions": 36,
+      "tiles_max": 4,
+      "tiles_mean": 2.11,
+      "bytes_max": 32,
+      "bytes_mean": 16.9
+     },
+     "needle_rpm_step2": {
+      "transitions": 35,
+      "tiles_max": 4,
+      "tiles_mean": 2.46,
+      "bytes_max": 32,
+      "bytes_mean": 19.7
+     },
+     "needle_mph_step1": {
+      "transitions": 44,
+      "tiles_max": 4,
+      "tiles_mean": 2.18,
+      "bytes_max": 40,
+      "bytes_mean": 20.0
+     },
+     "needle_mph_step2": {
+      "transitions": 44,
+      "tiles_max": 4,
+      "tiles_mean": 2.59,
+      "bytes_max": 48,
+      "bytes_mean": 26.0
+     },
+     "digit_rpm_one_digit": {
+      "transitions": 20,
+      "tiles_max": 4,
+      "tiles_mean": 2.35,
+      "bytes_max": 32,
+      "bytes_mean": 18.8
+     },
+     "digit_timer_one_digit": {
+      "transitions": 40,
+      "tiles_max": 4,
+      "tiles_mean": 2.27,
+      "bytes_max": 32,
+      "bytes_mean": 18.2
+     },
+     "digit_mph_one_digit": {
+      "transitions": 30,
+      "tiles_max": 4,
+      "tiles_mean": 2.3,
+      "bytes_max": 32,
+      "bytes_mean": 18.4
+     },
+     "odometer_one_char_roll": {
+      "transitions": 320,
+      "tiles_max": 4,
+      "tiles_mean": 2.76,
+      "bytes_max": 32,
+      "bytes_mean": 22.1
+     }
+    }
+   }
+  },
+  "B_keep34": {
+   "phase0": {
+    "tile_rows": 4,
+    "static_unique_tiles": 52,
+    "dynamic_cells": 50,
+    "chr_tiles_total_chr_ram_rewrite": 102,
+    "dynamic_cells_per_group": {
+     "needle_rpm": 8,
+     "needle_mph": 10,
+     "fuel_bar": 10,
+     "radar": 2,
+     "rpm_box_blink": 6,
+     "rpm": 2,
+     "fuel_chars": 2,
+     "timer": 5,
+     "mph": 3,
+     "odometer": 4
+    },
+    "planes_changed_per_group": {
+     "needle_rpm": [
+      1
+     ],
+     "needle_mph": [
+      1
+     ],
+     "fuel_bar": [
+      0,
+      1
+     ],
+     "radar": [
+      1
+     ],
+     "rpm_box_blink": [
+      0,
+      1
+     ],
+     "rpm": [
+      0,
+      1
+     ],
+     "fuel_chars": [
+      1
+     ],
+     "timer": [
+      1
+     ],
+     "mph": [
+      1
+     ],
+     "odometer": [
+      0,
+      1
+     ]
+    },
+    "precomposed_tiles_per_group_nt_swap": {
+     "needle_rpm": 75,
+     "needle_mph": 88,
+     "fuel_bar": 66,
+     "radar": 4,
+     "rpm_box_blink": 34,
+     "rpm": 26,
+     "fuel_chars": 4,
+     "timer": 53,
+     "mph": 38,
+     "odometer": 452
+    },
+    "palettes": [
+     [
+      "$01",
+      "$10",
+      "$22"
+     ],
+     [
+      "$10",
+      "$26",
+      "$35"
+     ],
+     [
+      "$10",
+      "$28"
+     ]
+    ],
+    "palettes_needed": 3,
+    "areas_over_3": {
+     "0,9": [
+      "$01",
+      "$10",
+      "$22",
+      "$28"
+     ]
+    },
+    "black_not_backdrop": {
+     "palettes_needed": 3,
+     "areas_over_3": 12
+    },
+    "vram": {
+     "needle_rpm_step1": {
+      "transitions": 36,
+      "tiles_max": 4,
+      "tiles_mean": 1.97,
+      "bytes_max": 32,
+      "bytes_mean": 15.8
+     },
+     "needle_rpm_step2": {
+      "transitions": 35,
+      "tiles_max": 4,
+      "tiles_mean": 2.29,
+      "bytes_max": 32,
+      "bytes_mean": 18.3
+     },
+     "needle_mph_step1": {
+      "transitions": 44,
+      "tiles_max": 4,
+      "tiles_mean": 2.2,
+      "bytes_max": 32,
+      "bytes_mean": 15.6
+     },
+     "needle_mph_step2": {
+      "transitions": 44,
+      "tiles_max": 4,
+      "tiles_mean": 2.57,
+      "bytes_max": 32,
+      "bytes_mean": 18.7
+     },
+     "digit_rpm_one_digit": {
+      "transitions": 20,
+      "tiles_max": 2,
+      "tiles_mean": 1.5,
+      "bytes_max": 16,
+      "bytes_mean": 12.0
+     },
+     "digit_timer_one_digit": {
+      "transitions": 40,
+      "tiles_max": 2,
+      "tiles_mean": 1.65,
+      "bytes_max": 16,
+      "bytes_mean": 13.2
+     },
+     "digit_mph_one_digit": {
+      "transitions": 30,
+      "tiles_max": 2,
+      "tiles_mean": 1.6,
+      "bytes_max": 16,
+      "bytes_mean": 12.8
+     },
+     "odometer_one_char_roll": {
+      "transitions": 320,
+      "tiles_max": 2,
+      "tiles_mean": 1.5,
+      "bytes_max": 16,
+      "bytes_mean": 12.0
+     }
+    }
+   },
+   "phase2": {
+    "tile_rows": 5,
+    "static_unique_tiles": 44,
+    "dynamic_cells": 68,
+    "chr_tiles_total_chr_ram_rewrite": 112,
+    "dynamic_cells_per_group": {
+     "needle_rpm": 9,
+     "needle_mph": 10,
+     "fuel_bar": 15,
+     "fuel_chars": 4,
+     "radar": 4,
+     "rpm": 4,
+     "rpm_box_blink": 6,
+     "timer": 9,
+     "mph": 5,
+     "odometer": 8
+    },
+    "planes_changed_per_group": {
+     "needle_rpm": [
+      1
+     ],
+     "needle_mph": [
+      1
+     ],
+     "fuel_bar": [
+      0,
+      1
+     ],
+     "fuel_chars": [
+      0,
+      1
+     ],
+     "radar": [
+      1
+     ],
+     "rpm": [
+      0,
+      1
+     ],
+     "rpm_box_blink": [
+      0,
+      1
+     ],
+     "timer": [
+      1
+     ],
+     "mph": [
+      1
+     ],
+     "odometer": [
+      1
+     ]
+    },
+    "precomposed_tiles_per_group_nt_swap": {
+     "needle_rpm": 80,
+     "needle_mph": 80,
+     "fuel_bar": 101,
+     "fuel_chars": 17,
+     "radar": 8,
+     "rpm": 34,
+     "rpm_box_blink": 38,
+     "timer": 63,
+     "mph": 45,
+     "odometer": 571
+    },
+    "palettes": [
+     [
+      "$01",
+      "$10",
+      "$22"
+     ],
+     [
+      "$10",
+      "$26",
+      "$35"
+     ],
+     [
+      "$10",
+      "$28"
+     ]
+    ],
+    "palettes_needed": 3,
+    "areas_over_3": {
+     "0,9": [
+      "$01",
+      "$10",
+      "$22",
+      "$28"
+     ],
+     "1,9": [
+      "$01",
+      "$10",
+      "$22",
+      "$28"
+     ]
+    },
+    "black_not_backdrop": {
+     "palettes_needed": 3,
+     "areas_over_3": 20
+    },
+    "vram": {
+     "needle_rpm_step1": {
+      "transitions": 36,
+      "tiles_max": 4,
+      "tiles_mean": 2.11,
+      "bytes_max": 32,
+      "bytes_mean": 16.9
+     },
+     "needle_rpm_step2": {
+      "transitions": 35,
+      "tiles_max": 4,
+      "tiles_mean": 2.46,
+      "bytes_max": 32,
+      "bytes_mean": 19.7
+     },
+     "needle_mph_step1": {
+      "transitions": 44,
+      "tiles_max": 4,
+      "tiles_mean": 2.18,
+      "bytes_max": 24,
+      "bytes_mean": 14.2
+     },
+     "needle_mph_step2": {
+      "transitions": 44,
+      "tiles_max": 4,
+      "tiles_mean": 2.59,
+      "bytes_max": 32,
+      "bytes_mean": 17.6
+     },
+     "digit_rpm_one_digit": {
+      "transitions": 20,
+      "tiles_max": 3,
+      "tiles_mean": 2.1,
+      "bytes_max": 24,
+      "bytes_mean": 16.8
+     },
+     "digit_timer_one_digit": {
+      "transitions": 40,
+      "tiles_max": 4,
+      "tiles_mean": 2.45,
+      "bytes_max": 32,
+      "bytes_mean": 19.6
+     },
+     "digit_mph_one_digit": {
+      "transitions": 30,
+      "tiles_max": 4,
+      "tiles_mean": 2.33,
+      "bytes_max": 32,
+      "bytes_mean": 18.7
+     },
+     "odometer_one_char_roll": {
+      "transitions": 320,
+      "tiles_max": 4,
+      "tiles_mean": 2.79,
+      "bytes_max": 32,
+      "bytes_mean": 22.3
+     }
+    }
+   }
+  },
+  "C_or34": {
+   "phase0": {
+    "tile_rows": 4,
+    "static_unique_tiles": 52,
+    "dynamic_cells": 50,
+    "chr_tiles_total_chr_ram_rewrite": 102,
+    "dynamic_cells_per_group": {
+     "needle_rpm": 8,
+     "needle_mph": 10,
+     "fuel_bar": 10,
+     "radar": 2,
+     "rpm_box_blink": 6,
+     "rpm": 2,
+     "fuel_chars": 2,
+     "timer": 5,
+     "mph": 3,
+     "odometer": 4
+    },
+    "planes_changed_per_group": {
+     "needle_rpm": [
+      1
+     ],
+     "needle_mph": [
+      1
+     ],
+     "fuel_bar": [
+      0,
+      1
+     ],
+     "radar": [
+      1
+     ],
+     "rpm_box_blink": [
+      0,
+      1
+     ],
+     "rpm": [
+      0,
+      1
+     ],
+     "fuel_chars": [
+      1
+     ],
+     "timer": [
+      1
+     ],
+     "mph": [
+      1
+     ],
+     "odometer": [
+      0,
+      1
+     ]
+    },
+    "precomposed_tiles_per_group_nt_swap": {
+     "needle_rpm": 75,
+     "needle_mph": 88,
+     "fuel_bar": 66,
+     "radar": 4,
+     "rpm_box_blink": 34,
+     "rpm": 26,
+     "fuel_chars": 4,
+     "timer": 53,
+     "mph": 38,
+     "odometer": 429
+    },
+    "palettes": [
+     [
+      "$01",
+      "$10",
+      "$22"
+     ],
+     [
+      "$10",
+      "$26",
+      "$35"
+     ],
+     [
+      "$10",
+      "$28"
+     ]
+    ],
+    "palettes_needed": 3,
+    "areas_over_3": {
+     "0,9": [
+      "$01",
+      "$10",
+      "$22",
+      "$28"
+     ]
+    },
+    "black_not_backdrop": {
+     "palettes_needed": 3,
+     "areas_over_3": 12
+    },
+    "vram": {
+     "needle_rpm_step1": {
+      "transitions": 36,
+      "tiles_max": 4,
+      "tiles_mean": 1.97,
+      "bytes_max": 32,
+      "bytes_mean": 15.8
+     },
+     "needle_rpm_step2": {
+      "transitions": 35,
+      "tiles_max": 4,
+      "tiles_mean": 2.29,
+      "bytes_max": 32,
+      "bytes_mean": 18.3
+     },
+     "needle_mph_step1": {
+      "transitions": 44,
+      "tiles_max": 4,
+      "tiles_mean": 2.2,
+      "bytes_max": 32,
+      "bytes_mean": 15.6
+     },
+     "needle_mph_step2": {
+      "transitions": 44,
+      "tiles_max": 4,
+      "tiles_mean": 2.57,
+      "bytes_max": 32,
+      "bytes_mean": 18.7
+     },
+     "digit_rpm_one_digit": {
+      "transitions": 20,
+      "tiles_max": 2,
+      "tiles_mean": 1.5,
+      "bytes_max": 16,
+      "bytes_mean": 12.0
+     },
+     "digit_timer_one_digit": {
+      "transitions": 40,
+      "tiles_max": 2,
+      "tiles_mean": 1.65,
+      "bytes_max": 16,
+      "bytes_mean": 13.2
+     },
+     "digit_mph_one_digit": {
+      "transitions": 30,
+      "tiles_max": 2,
+      "tiles_mean": 1.6,
+      "bytes_max": 16,
+      "bytes_mean": 12.8
+     },
+     "odometer_one_char_roll": {
+      "transitions": 320,
+      "tiles_max": 2,
+      "tiles_mean": 1.5,
+      "bytes_max": 16,
+      "bytes_mean": 12.0
+     }
+    }
+   },
+   "phase2": {
+    "tile_rows": 5,
+    "static_unique_tiles": 44,
+    "dynamic_cells": 68,
+    "chr_tiles_total_chr_ram_rewrite": 112,
+    "dynamic_cells_per_group": {
+     "needle_rpm": 9,
+     "needle_mph": 10,
+     "fuel_bar": 15,
+     "fuel_chars": 4,
+     "radar": 4,
+     "rpm": 4,
+     "rpm_box_blink": 6,
+     "timer": 9,
+     "mph": 5,
+     "odometer": 8
+    },
+    "planes_changed_per_group": {
+     "needle_rpm": [
+      1
+     ],
+     "needle_mph": [
+      1
+     ],
+     "fuel_bar": [
+      0,
+      1
+     ],
+     "fuel_chars": [
+      0,
+      1
+     ],
+     "radar": [
+      1
+     ],
+     "rpm": [
+      0,
+      1
+     ],
+     "rpm_box_blink": [
+      0,
+      1
+     ],
+     "timer": [
+      1
+     ],
+     "mph": [
+      1
+     ],
+     "odometer": [
+      1
+     ]
+    },
+    "precomposed_tiles_per_group_nt_swap": {
+     "needle_rpm": 80,
+     "needle_mph": 80,
+     "fuel_bar": 101,
+     "fuel_chars": 17,
+     "radar": 8,
+     "rpm": 34,
+     "rpm_box_blink": 38,
+     "timer": 63,
+     "mph": 45,
+     "odometer": 525
+    },
+    "palettes": [
+     [
+      "$01",
+      "$10",
+      "$22"
+     ],
+     [
+      "$10",
+      "$26",
+      "$35"
+     ],
+     [
+      "$10",
+      "$28"
+     ]
+    ],
+    "palettes_needed": 3,
+    "areas_over_3": {
+     "0,9": [
+      "$01",
+      "$10",
+      "$22",
+      "$28"
+     ],
+     "1,9": [
+      "$01",
+      "$10",
+      "$22",
+      "$28"
+     ]
+    },
+    "black_not_backdrop": {
+     "palettes_needed": 3,
+     "areas_over_3": 20
+    },
+    "vram": {
+     "needle_rpm_step1": {
+      "transitions": 36,
+      "tiles_max": 4,
+      "tiles_mean": 2.11,
+      "bytes_max": 32,
+      "bytes_mean": 16.9
+     },
+     "needle_rpm_step2": {
+      "transitions": 35,
+      "tiles_max": 4,
+      "tiles_mean": 2.46,
+      "bytes_max": 32,
+      "bytes_mean": 19.7
+     },
+     "needle_mph_step1": {
+      "transitions": 44,
+      "tiles_max": 4,
+      "tiles_mean": 2.18,
+      "bytes_max": 24,
+      "bytes_mean": 14.2
+     },
+     "needle_mph_step2": {
+      "transitions": 44,
+      "tiles_max": 4,
+      "tiles_mean": 2.59,
+      "bytes_max": 32,
+      "bytes_mean": 17.6
+     },
+     "digit_rpm_one_digit": {
+      "transitions": 20,
+      "tiles_max": 3,
+      "tiles_mean": 2.1,
+      "bytes_max": 24,
+      "bytes_mean": 16.8
+     },
+     "digit_timer_one_digit": {
+      "transitions": 40,
+      "tiles_max": 4,
+      "tiles_mean": 2.45,
+      "bytes_max": 32,
+      "bytes_mean": 19.6
+     },
+     "digit_mph_one_digit": {
+      "transitions": 30,
+      "tiles_max": 4,
+      "tiles_mean": 2.33,
+      "bytes_max": 32,
+      "bytes_mean": 18.7
+     },
+     "odometer_one_char_roll": {
+      "transitions": 320,
+      "tiles_max": 4,
+      "tiles_mean": 2.71,
+      "bytes_max": 32,
+      "bytes_mean": 21.7
+     }
+    }
+   }
+  },
+  "D_fit": {
+   "phase0": {
+    "tile_rows": 4,
+    "static_unique_tiles": 52,
+    "dynamic_cells": 50,
+    "chr_tiles_total_chr_ram_rewrite": 102,
+    "dynamic_cells_per_group": {
+     "needle_rpm": 8,
+     "needle_mph": 10,
+     "fuel_bar": 10,
+     "radar": 2,
+     "rpm_box_blink": 6,
+     "rpm": 2,
+     "fuel_chars": 2,
+     "timer": 5,
+     "mph": 3,
+     "odometer": 4
+    },
+    "planes_changed_per_group": {
+     "needle_rpm": [
+      1
+     ],
+     "needle_mph": [
+      1
+     ],
+     "fuel_bar": [
+      0,
+      1
+     ],
+     "radar": [
+      1
+     ],
+     "rpm_box_blink": [
+      0,
+      1
+     ],
+     "rpm": [
+      0,
+      1
+     ],
+     "fuel_chars": [
+      1
+     ],
+     "timer": [
+      1
+     ],
+     "mph": [
+      1
+     ],
+     "odometer": [
+      0,
+      1
+     ]
+    },
+    "precomposed_tiles_per_group_nt_swap": {
+     "needle_rpm": 75,
+     "needle_mph": 90,
+     "fuel_bar": 66,
+     "radar": 4,
+     "rpm_box_blink": 34,
+     "rpm": 26,
+     "fuel_chars": 4,
+     "timer": 53,
+     "mph": 38,
+     "odometer": 435
+    },
+    "palettes": [
+     [
+      "$01",
+      "$10",
+      "$22"
+     ],
+     [
+      "$10",
+      "$26",
+      "$35"
+     ],
+     [
+      "$10",
+      "$28"
+     ]
+    ],
+    "palettes_needed": 3,
+    "areas_over_3": {
+     "0,9": [
+      "$01",
+      "$10",
+      "$22",
+      "$28"
+     ]
+    },
+    "black_not_backdrop": {
+     "palettes_needed": 3,
+     "areas_over_3": 12
+    },
+    "vram": {
+     "needle_rpm_step1": {
+      "transitions": 36,
+      "tiles_max": 4,
+      "tiles_mean": 1.97,
+      "bytes_max": 32,
+      "bytes_mean": 15.8
+     },
+     "needle_rpm_step2": {
+      "transitions": 35,
+      "tiles_max": 4,
+      "tiles_mean": 2.29,
+      "bytes_max": 32,
+      "bytes_mean": 18.3
+     },
+     "needle_mph_step1": {
+      "transitions": 44,
+      "tiles_max": 4,
+      "tiles_mean": 2.2,
+      "bytes_max": 32,
+      "bytes_mean": 16.4
+     },
+     "needle_mph_step2": {
+      "transitions": 44,
+      "tiles_max": 4,
+      "tiles_mean": 2.57,
+      "bytes_max": 32,
+      "bytes_mean": 19.3
+     },
+     "digit_rpm_one_digit": {
+      "transitions": 20,
+      "tiles_max": 2,
+      "tiles_mean": 1.5,
+      "bytes_max": 16,
+      "bytes_mean": 12.0
+     },
+     "digit_timer_one_digit": {
+      "transitions": 40,
+      "tiles_max": 2,
+      "tiles_mean": 1.65,
+      "bytes_max": 16,
+      "bytes_mean": 13.2
+     },
+     "digit_mph_one_digit": {
+      "transitions": 30,
+      "tiles_max": 2,
+      "tiles_mean": 1.6,
+      "bytes_max": 16,
+      "bytes_mean": 12.8
+     },
+     "odometer_one_char_roll": {
+      "transitions": 320,
+      "tiles_max": 2,
+      "tiles_mean": 1.5,
+      "bytes_max": 16,
+      "bytes_mean": 12.0
+     }
+    }
+   },
+   "phase2": {
+    "tile_rows": 5,
+    "static_unique_tiles": 44,
+    "dynamic_cells": 68,
+    "chr_tiles_total_chr_ram_rewrite": 112,
+    "dynamic_cells_per_group": {
+     "needle_rpm": 9,
+     "needle_mph": 10,
+     "fuel_bar": 15,
+     "fuel_chars": 4,
+     "radar": 4,
+     "rpm": 4,
+     "rpm_box_blink": 6,
+     "timer": 9,
+     "mph": 5,
+     "odometer": 8
+    },
+    "planes_changed_per_group": {
+     "needle_rpm": [
+      1
+     ],
+     "needle_mph": [
+      1
+     ],
+     "fuel_bar": [
+      0,
+      1
+     ],
+     "fuel_chars": [
+      0,
+      1
+     ],
+     "radar": [
+      1
+     ],
+     "rpm": [
+      0,
+      1
+     ],
+     "rpm_box_blink": [
+      0,
+      1
+     ],
+     "timer": [
+      1
+     ],
+     "mph": [
+      1
+     ],
+     "odometer": [
+      1
+     ]
+    },
+    "precomposed_tiles_per_group_nt_swap": {
+     "needle_rpm": 80,
+     "needle_mph": 83,
+     "fuel_bar": 101,
+     "fuel_chars": 17,
+     "radar": 8,
+     "rpm": 34,
+     "rpm_box_blink": 38,
+     "timer": 65,
+     "mph": 46,
+     "odometer": 504
+    },
+    "palettes": [
+     [
+      "$01",
+      "$10",
+      "$22"
+     ],
+     [
+      "$10",
+      "$26",
+      "$35"
+     ],
+     [
+      "$10",
+      "$28"
+     ]
+    ],
+    "palettes_needed": 3,
+    "areas_over_3": {
+     "0,9": [
+      "$01",
+      "$10",
+      "$22",
+      "$28"
+     ],
+     "1,9": [
+      "$01",
+      "$10",
+      "$22",
+      "$28"
+     ]
+    },
+    "black_not_backdrop": {
+     "palettes_needed": 3,
+     "areas_over_3": 20
+    },
+    "vram": {
+     "needle_rpm_step1": {
+      "transitions": 36,
+      "tiles_max": 4,
+      "tiles_mean": 2.11,
+      "bytes_max": 32,
+      "bytes_mean": 16.9
+     },
+     "needle_rpm_step2": {
+      "transitions": 35,
+      "tiles_max": 4,
+      "tiles_mean": 2.46,
+      "bytes_max": 32,
+      "bytes_mean": 19.7
+     },
+     "needle_mph_step1": {
+      "transitions": 44,
+      "tiles_max": 4,
+      "tiles_mean": 2.18,
+      "bytes_max": 24,
+      "bytes_mean": 15.3
+     },
+     "needle_mph_step2": {
+      "transitions": 44,
+      "tiles_max": 4,
+      "tiles_mean": 2.59,
+      "bytes_max": 32,
+      "bytes_mean": 18.4
+     },
+     "digit_rpm_one_digit": {
+      "transitions": 20,
+      "tiles_max": 3,
+      "tiles_mean": 2.1,
+      "bytes_max": 24,
+      "bytes_mean": 16.8
+     },
+     "digit_timer_one_digit": {
+      "transitions": 40,
+      "tiles_max": 4,
+      "tiles_mean": 2.45,
+      "bytes_max": 32,
+      "bytes_mean": 19.6
+     },
+     "digit_mph_one_digit": {
+      "transitions": 30,
+      "tiles_max": 4,
+      "tiles_mean": 2.33,
+      "bytes_max": 32,
+      "bytes_mean": 18.7
+     },
+     "odometer_one_char_roll": {
+      "transitions": 320,
+      "tiles_max": 4,
+      "tiles_mean": 2.75,
+      "bytes_max": 32,
+      "bytes_mean": 22.0
+     }
+    }
+   }
+  }
+ },
+ "d_fit_partitions": {
+  "digits": [
+   [
+    0
+   ],
+   [
+    1
+   ],
+   [
+    2
+   ],
+   [
+    3,
+    4,
+    5
+   ],
+   [
+    6
+   ],
+   [
+    7
+   ]
+  ],
+  "odometer": [
+   [
+    0
+   ],
+   [
+    1,
+    2
+   ],
+   [
+    3,
+    4
+   ],
+   [
+    5
+   ],
+   [
+    6
+   ],
+   [
+    7
+   ]
+  ],
+  "codes_differing_from_C": 95
+ },
+ "fidelity_static": {
+  "A_left": {
+   "set_px_atari": 1811,
+   "set_px_dropped": 904,
+   "mixed_groups_merged": 0
+  },
+  "B_keep34": {
+   "set_px_atari": 1811,
+   "set_px_dropped": 425,
+   "mixed_groups_merged": 0
+  },
+  "C_or34": {
+   "set_px_atari": 1811,
+   "set_px_dropped": 0,
+   "mixed_groups_merged": 314
+  },
+  "D_fit": {
+   "set_px_atari": 1811,
+   "set_px_dropped": 0,
+   "mixed_groups_merged": 92
+  }
+ }
+}

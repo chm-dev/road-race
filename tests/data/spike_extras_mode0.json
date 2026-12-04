@@ -1,0 +1,148 @@
+{
+ "rom": "roms/spike_extras.nes",
+ "mode": 0,
+ "mode_name": "split dashboard (Atari 30 Hz: odd = digits+odometer+mph needle, even = rpm needle)",
+ "frames_stepped": 1200,
+ "spans": {
+  "calibration": {
+   "min": 18,
+   "max": 18,
+   "mean": 18,
+   "n": 504
+  },
+  "oam_c": {
+   "min": 14977,
+   "max": 18699,
+   "mean": 17185,
+   "n": 63
+  },
+  "oam_a": {
+   "min": 2812,
+   "max": 3441,
+   "mean": 3108,
+   "n": 260
+  },
+  "coll_c": {
+   "min": 6197,
+   "max": 8684,
+   "mean": 7157,
+   "n": 63
+  },
+  "coll_a": {
+   "min": 1077,
+   "max": 1986,
+   "mean": 1563,
+   "n": 477
+  },
+  "dash_c": {
+   "min": 6688,
+   "max": 11747,
+   "mean": 9179,
+   "n": 126
+  },
+  "dash_a": {
+   "min": 1146,
+   "max": 2022,
+   "mean": 1581,
+   "n": 479
+  },
+  "zone_c": {
+   "min": 1100,
+   "max": 1275,
+   "mean": 1153,
+   "n": 501
+  },
+  "zone_a": {
+   "min": 539,
+   "max": 580,
+   "mean": 552,
+   "n": 504
+  }
+ },
+ "nmi": {
+  "nmi_cycles": {
+   "min": 844,
+   "max": 2086
+  },
+  "last_2007_pos": {
+   "min": 2416,
+   "max": 6067
+  },
+  "ppumask_pos": {
+   "min": 2524,
+   "max": 6250
+  },
+  "nmi_exit_pos": {
+   "min": 2558,
+   "max": 6288
+  }
+ },
+ "spans_dropped_nmi_inside": 880,
+ "nmi_even_x_frame": {
+  "nmi_cycles": {
+   "min": 844,
+   "max": 1522
+  },
+  "last_2007_pos": {
+   "min": 2416,
+   "max": 4384
+  }
+ },
+ "prerender_starts_at_pos": 6820,
+ "errors": {
+  "oam": 0,
+  "coll": 0,
+  "dash": 0,
+  "zone": 0
+ },
+ "oam_checks": 67,
+ "coll_mismatch_snapshot": "00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+ "hits": {
+  "p1": 76,
+  "m": 30
+ },
+ "oam_used_last": 19,
+ "dash_len_last": 72,
+ "net": {
+  "oam_c": {
+   "min": 14959,
+   "max": 18681,
+   "mean": 17167
+  },
+  "oam_a": {
+   "min": 2794,
+   "max": 3423,
+   "mean": 3090
+  },
+  "coll_c": {
+   "min": 6179,
+   "max": 8666,
+   "mean": 7139
+  },
+  "coll_a": {
+   "min": 1059,
+   "max": 1968,
+   "mean": 1545
+  },
+  "dash_c": {
+   "min": 6670,
+   "max": 11729,
+   "mean": 9161
+  },
+  "dash_a": {
+   "min": 1128,
+   "max": 2004,
+   "mean": 1563
+  },
+  "zone_c": {
+   "min": 1082,
+   "max": 1257,
+   "mean": 1135
+  },
+  "zone_a": {
+   "min": 521,
+   "max": 562,
+   "mean": 534
+  }
+ }
+}

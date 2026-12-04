@@ -1,0 +1,214 @@
+{
+ "x_static_skyline": 169,
+ "normal_w0": [
+  2465,
+  2488
+ ],
+ "A": {
+  "mesa_drift": {
+   "positions": 2394,
+   "positions_with_layout_error": 127,
+   "max_err_px": 123,
+   "worst_w0": 2446,
+   "error_d_values": [
+    174,
+    175,
+    176,
+    177,
+    178,
+    179,
+    180,
+    181,
+    182,
+    183,
+    184,
+    185,
+    186,
+    187,
+    188,
+    189,
+    190,
+    191
+   ],
+   "errors_in_gap_d174_191": 127,
+   "errors_outside_gap": 0
+  },
+  "skyline_pan": {
+   "positions": 2880,
+   "positions_with_layout_error": 191,
+   "max_err_px": 107,
+   "worst_w0": 7570,
+   "error_d_values": [
+    174,
+    175,
+    176,
+    177,
+    178,
+    179,
+    180,
+    181,
+    182,
+    183,
+    184,
+    185,
+    186,
+    187,
+    188,
+    189,
+    190,
+    191
+   ],
+   "errors_in_gap_d174_191": 191,
+   "errors_outside_gap": 0
+  },
+  "rows": {
+   "mesa": 12,
+   "sky": 12
+  },
+  "s0": {
+   "mesa": 2447,
+   "sky": 83
+  },
+  "k": {
+   "mesa": [
+    3,
+    13
+   ],
+   "sky": [
+    48,
+    58
+   ]
+  }
+ },
+ "A-hold": {
+  "mesa_drift": {
+   "positions": 2394,
+   "positions_with_layout_error": 162,
+   "max_err_px": 1193,
+   "worst_w0": 2445,
+   "error_d_values": [
+    174,
+    175,
+    176,
+    177,
+    178,
+    179,
+    180,
+    181,
+    182,
+    183,
+    184,
+    185,
+    186,
+    187,
+    188,
+    189,
+    190,
+    191
+   ],
+   "errors_in_gap_d174_191": 162,
+   "errors_outside_gap": 0
+  },
+  "skyline_pan": {
+   "positions": 2880,
+   "positions_with_layout_error": 202,
+   "max_err_px": 539,
+   "worst_w0": 7754,
+   "error_d_values": [
+    174,
+    175,
+    176,
+    177,
+    178,
+    179,
+    180,
+    181,
+    182,
+    183,
+    184,
+    185,
+    186,
+    187,
+    188,
+    189,
+    190,
+    191
+   ],
+   "errors_in_gap_d174_191": 202,
+   "errors_outside_gap": 0
+  },
+  "rows": {
+   "mesa": 12,
+   "sky": 12
+  },
+  "s0": {
+   "mesa": 2447,
+   "sky": 83
+  },
+  "k": {
+   "mesa": [
+    3,
+    13
+   ],
+   "sky": [
+    48,
+    58
+   ]
+  }
+ },
+ "B": {
+  "mesa_drift": {
+   "positions": 2394,
+   "positions_with_layout_error": 0,
+   "max_err_px": 0,
+   "worst_w0": null,
+   "error_d_values": [],
+   "errors_in_gap_d174_191": 0,
+   "errors_outside_gap": 0
+  },
+  "skyline_pan": {
+   "positions": 2880,
+   "positions_with_layout_error": 0,
+   "max_err_px": 0,
+   "worst_w0": null,
+   "error_d_values": [],
+   "errors_in_gap_d174_191": 0,
+   "errors_outside_gap": 0
+  },
+  "rows": {
+   "mesa": 23,
+   "sky": 22
+  },
+  "s0": {
+   "mesa": 2447,
+   "sky": 83
+  },
+  "k": {
+   "mesa": [
+    3,
+    13
+   ],
+   "sky": [
+    48,
+    58
+   ]
+  }
+ },
+ "skyline_rise_bases_w0": [
+  5353,
+  5545,
+  5737,
+  5929,
+  6121,
+  6313,
+  6505,
+  6697,
+  6889,
+  7081,
+  7273,
+  7465,
+  7657,
+  7658,
+  7659
+ ]
+}

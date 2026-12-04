@@ -1,0 +1,148 @@
+{
+ "rom": "roms/spike_extras.nes",
+ "mode": 2,
+ "mode_name": "no dashboard stripes",
+ "frames_stepped": 1200,
+ "spans": {
+  "calibration": {
+   "min": 18,
+   "max": 18,
+   "mean": 18,
+   "n": 530
+  },
+  "oam_c": {
+   "min": 14977,
+   "max": 18699,
+   "mean": 17204,
+   "n": 63
+  },
+  "oam_a": {
+   "min": 2812,
+   "max": 3441,
+   "mean": 3102,
+   "n": 261
+  },
+  "coll_c": {
+   "min": 6197,
+   "max": 8684,
+   "mean": 7134,
+   "n": 67
+  },
+  "coll_a": {
+   "min": 1077,
+   "max": 1986,
+   "mean": 1582,
+   "n": 531
+  },
+  "dash_c": {
+   "min": 97,
+   "max": 104,
+   "mean": 100,
+   "n": 132
+  },
+  "dash_a": {
+   "min": 77,
+   "max": 94,
+   "mean": 89,
+   "n": 531
+  },
+  "zone_c": {
+   "min": 1100,
+   "max": 1275,
+   "mean": 1152,
+   "n": 506
+  },
+  "zone_a": {
+   "min": 539,
+   "max": 590,
+   "mean": 552,
+   "n": 516
+  }
+ },
+ "nmi": {
+  "nmi_cycles": {
+   "min": 844,
+   "max": 898
+  },
+  "last_2007_pos": {
+   "min": 2416,
+   "max": 2435
+  },
+  "ppumask_pos": {
+   "min": 2524,
+   "max": 2702
+  },
+  "nmi_exit_pos": {
+   "min": 2558,
+   "max": 2736
+  }
+ },
+ "spans_dropped_nmi_inside": 934,
+ "nmi_even_x_frame": {
+  "nmi_cycles": {
+   "min": 844,
+   "max": 898
+  },
+  "last_2007_pos": {
+   "min": 2416,
+   "max": 2435
+  }
+ },
+ "prerender_starts_at_pos": 6820,
+ "errors": {
+  "oam": 0,
+  "coll": 0,
+  "dash": 0,
+  "zone": 0
+ },
+ "oam_checks": 71,
+ "coll_mismatch_snapshot": "00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+ "hits": {
+  "p1": 90,
+  "m": 57
+ },
+ "oam_used_last": 29,
+ "dash_len_last": 0,
+ "net": {
+  "oam_c": {
+   "min": 14959,
+   "max": 18681,
+   "mean": 17186
+  },
+  "oam_a": {
+   "min": 2794,
+   "max": 3423,
+   "mean": 3084
+  },
+  "coll_c": {
+   "min": 6179,
+   "max": 8666,
+   "mean": 7116
+  },
+  "coll_a": {
+   "min": 1059,
+   "max": 1968,
+   "mean": 1564
+  },
+  "dash_c": {
+   "min": 79,
+   "max": 86,
+   "mean": 82
+  },
+  "dash_a": {
+   "min": 59,
+   "max": 76,
+   "mean": 71
+  },
+  "zone_c": {
+   "min": 1082,
+   "max": 1257,
+   "mean": 1134
+  },
+  "zone_a": {
+   "min": 521,
+   "max": 572,
+   "mean": 534
+  }
+ }
+}

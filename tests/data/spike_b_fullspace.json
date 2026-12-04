@@ -1,0 +1,57 @@
+{
+ "shapes": 367,
+ "valid_p0_width": {
+  "min": 75,
+  "max": 144,
+  "sum": 41248
+ },
+ "exact_states_no_markings": 41248,
+ "exact_states_with_16_phases": 659968,
+ "images_rendered": 164992,
+ "phases_rendered": [
+  0,
+  4,
+  8,
+  12
+ ],
+ "p0_step": 1,
+ "unique_exact_tiles": 3642,
+ "codebook128_err_px_per_frame": {
+  "mean": 198.5,
+  "p95": 268,
+  "max": 334
+ },
+ "row_keys_no_markings": [
+  4157,
+  3473,
+  3815,
+  2877,
+  2856,
+  2337,
+  1787,
+  2158,
+  1733,
+  1247,
+  998,
+  996,
+  145
+ ],
+ "row_keys_total_no_markings": 28579,
+ "row_keys_with_markings": [
+  8314,
+  3473,
+  15260,
+  20139,
+  22848,
+  18696,
+  16083,
+  19422,
+  17330,
+  12470,
+  10978,
+  10956,
+  1595
+ ],
+ "row_keys_total_with_markings": 177564,
+ "lookup_rom_bytes_est": 710256
+}

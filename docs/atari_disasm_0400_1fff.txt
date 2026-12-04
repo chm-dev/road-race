@@ -84,7 +84,7 @@ tab_077F:   ; read by $83DC, $83E6
   07EF  .byte $00,$00,$00,$00,$5A,$3F,$31,$00,$EE,$0F,$00,$F8,$90,$08,$08,$09
   07FF  .byte $00
 
-tab_0800:   ; read by $A1C5, $B23E, $B245, $B24E, $B255
+pos_delta_tab:   ; read by $A1C5, $B23E, $B245, $B24E, $B255
   0800  .byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
   0810  .byte $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
   0820  .byte $FE,$FE,$FE,$FE,$FE,$FE,$FE,$FE,$FE,$FE,$FE,$FE,$FE,$FE,$FE,$FE
@@ -682,7 +682,7 @@ tab_144C:   ; read by $A73E
 tab_145C:   ; read by $B31D
   145C  .byte $00,$1A,$2F,$3F,$4B,$56,$5C
 
-tab_1463:   ; read by $AFB7
+curve_entry_tab:   ; read by $AFB7
   1463  .byte $20,$00,$1B,$30,$40,$4C,$56,$5C,$81,$06,$1C,$31,$41,$4D,$57,$5D
   1473  .byte $20,$06,$1D,$32,$42,$4D,$57,$5D,$21,$07,$1F,$33,$43,$4E,$58,$5D
   1483  .byte $21,$09,$20,$34,$43,$4F,$58,$5E,$20,$0B,$22,$35,$44,$4F,$59,$5E

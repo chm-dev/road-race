@@ -1,0 +1,123 @@
+{
+ "frames_band": 2623,
+ "even_frames": 1274,
+ "odd_frames": 1273,
+ "nmis": 2623,
+ "logic_even_mean": 7257,
+ "logic_odd_mean": 1734,
+ "nmi": {
+  "min": 845,
+  "max": 850
+ },
+ "win_a": {
+  "min": 8555,
+  "max": 38348
+ },
+ "kpoll": {
+  "min": 8281,
+  "max": 8547
+ },
+ "band": {
+  "min": 13160,
+  "max": 13160
+ },
+ "win_b": {
+  "min": 7181,
+  "max": 7190
+ },
+ "logic_even": {
+  "min": 7031,
+  "max": 7393
+ },
+ "logic_odd": {
+  "min": 1487,
+  "max": 1913
+ },
+ "free_b": {
+  "min": 89,
+  "max": 5669
+ },
+ "frame": {
+  "min": 29778,
+  "max": 29783
+ },
+ "geo": {
+  "min": 5082,
+  "max": 5250
+ },
+ "jk": {
+  "min": 573,
+  "max": 573
+ },
+ "steer": {
+  "min": 189,
+  "max": 520
+ },
+ "colours": {
+  "min": 941,
+  "max": 1119
+ },
+ "zone": {
+  "min": 468,
+  "max": 618
+ },
+ "pre_geo": {
+  "min": 1306,
+  "max": 1781
+ },
+ "logic_end_sl": {
+  "min": 191,
+  "max": 250
+ },
+ "hit_sl": {
+  "min": 62,
+  "max": 62
+ },
+ "hit_dot": {
+  "min": 24,
+  "max": 43
+ },
+ "x_dot": {
+  "min": 263,
+  "max": 284
+ },
+ "vt_dot": {
+  "min": 275,
+  "max": 296
+ },
+ "c2000_dot": {
+  "min": 288,
+  "max": 312
+ },
+ "x_count": {
+  "min": 116,
+  "max": 116
+ },
+ "vt_count": {
+  "min": 116,
+  "max": 116
+ },
+ "c2000_count": {
+  "min": 2,
+  "max": 2
+ },
+ "dma": {
+  "min": 1,
+  "max": 1
+ },
+ "nmi_sl": {
+  "min": 241,
+  "max": 241
+ },
+ "overrun_logic": {
+  "min": 7172,
+  "max": 7393
+ },
+ "idle": {
+  "min": 8281,
+  "max": 15696
+ },
+ "overruns": 228,
+ "frames_stepped": 2547,
+ "captures": 38
+}

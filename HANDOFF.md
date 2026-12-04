@@ -2,85 +2,102 @@
 
 Short, current, rewritten every session. Rules are in `AGENTS.md`; history is `PROGRESS.md` (append-only; once it is long, grep it, do not read it whole).
 
-**Last updated:** 2026-12-03 · **Branch:** `main` · **Phase:** 1 (NES). **Stage 1 survey: steps 1-4 done, 5-6 partial (gate inputs written). Stage 2 scaffolding ROM built, waiting for the user's review.**
+**Last updated:** 2026-12-04 (late) · **Branch:** `main` · **Phase:** 1 (NES). **Stage 4 in progress: live road in the main ROM built and play-tested (passed); D20-D23 decided; next: credits measurement, dashboard/G4.**
 
 ## Where we are
 
-- **Stage 2 done (not yet reviewed by the user):** `roms/road_race.nes` = test pattern, **own crt0/NMI** (user decision 3a, 2026-12-03).
-  - `.\build.ps1 [-Clean]`: `lcc -mmos6502:nes -no-crt -Wl-j -Wl-m -Wl-b_KTRAM=0x069A -Wl-b_KERNEL=0xFF00`, crt0 linked first.
-    32,784 B, mapper 30, CHR-RAM, single-screen; fixed bank 5,122 B used (11,159 free below the kernel page `$FF00`);
-    ZP 164 free; RAM 818 free below the kernel tables + 52 at `$07CC-$07FF`. Script fails on overflow, header, page crossing.
-  - `src/platform.h`, `src/config.h`, `src/main.c`; `src/nes/` = `crt0.s` (adapted from GBDK 4.5.0 crt0 source: no fake-LCD/
-    deferred ISR/TIM; own NMI ZP temps), `nmi.s`, `kernel.s`, `frame.c`, `testpat.c`, `nes_frame.h`. RAM map: `docs/NES_RAM_MAP.md`.
-  - Kernel tables `kt_x $069A`, `kt_y $0700`, `kt_lo $0766` (packed, no page crossing). **Kernel timing changed vs Stage 0:**
-    +3 cycles before the first line and padded restore, so every `$2005` X write lands at dot >= 260 (Stage 0's hit dot 254).
-  - Measured (`tests/nes_measure.mjs`, `docs/FEASIBILITY.md` section 5): NMI ~875 idle (~980 with 5 queued VRAM bytes),
-    window A ~10.0k, band 11,681, window B ~7.18k fully free -> **~17.2k free/frame** (GBDK runtime: ~17.0k).
-  - `node tests/nes_smoke.mjs` (starts/stops its own Mesen on 9100): **ALL PASS** (re-run by the orchestrator).
-- **Stage 1 step 4 done** (spec sections 5a-5h): fuel/engine/pump, endings, clock + day/night (tod `$75` -1 per 1024 frames,
-  skips 8-6, day 14.8 min, night 3.4 min), road conditions from a static leg table (`tools/atari_legs.py`), speed model
-  (brake -1 speed/frame with fire up, no coast drag, auto downshift `tab_9283`), police (traffic speed `$76` = limit),
-  SELECT STARTING TIME, U.S. Tour (end at `$36 >= #$33`, probably all 25 cities). Natural arrival and empty tank reached
-  without pokes (`tools/atari_autodrive.py`). Coverage 4,875 / 5,278 instructions.
-- **Stage 1 steps 5-6 partial** (spec section 6): live POKEY sound table (6a), random sources (6b), live RAM map (6c),
-  pad inputs (6d), PMG summary (6e).
-- Earlier: Stage 0 + G0 go (`docs/FEASIBILITY.md`); disassembly/labels pipeline (`tools/disasm_trace.py` <- `docs/atari_labels.json`).
+- **Main ROM `roms/road_race.nes`** (`.\build.ps1`): prototype A kernel (115 lines, hit line 62) + road logic carried over
+  as asm (`src/nes/road_live.s`, `atari_road.s`: `$A566`..`$B412`, `$7B19`) driven **live** (no trace), runtime zone
+  colours, D15 geometry from `src/config.h`, generated data `src/nes/gen/*` by `tools/nes_road_gen.py`.
+  `node tests/nes_smoke.mjs` ALL PASS (incl. model check on 38 frozen states, 0 px). `[x]`: playtest passed (user, 2026-12-04).
+  - Build: 32,784 B, vertical; fixed bank 2,695 B free below `_ROADTAB`; RAM 1,138 B free; ZP 57 free.
+  - Cycles: even logic peak 7,393, odd 1,913, band 13,160, NMI ~850; **projected margin ~1.8k** (spike A said 2.6k; zone rule costs up to 618).
+  - Even frames overrun the NMI on ~18 % of frames (as on the Atari); overrun guard in `rd_wait`, no frame lost.
+  - Placeholders: speed ramp from A/B, traffic speed `$76=$45`, hour via SELECT+left/right, start = day trace frame 0. Label text invisible at night.
+- **Extras budget** (`docs/FEASIBILITY.md` "Stage 4: extras budget", `tests/spike_extras/`): asm needed (C 4-7x slower).
+  OAM 2.2-3.5k, collisions 0.13k typ / 2.0k touching, dashboard 2.0k + 1.24k NMI (odd) / rpm needle 1.13k + 0.68k NMI (even).
+  Every frame does **not** fit; fits only on the Atari's 30 Hz split (OAM + dashboard on odd frames), resting on ~7.2k
+  odd-frame credits counted statically (`$B412`, `$B593`, dashboard PMG copies) — **measure them in Altirra**.
+- **City skyline study** (`docs/CITY_SKYLINE.md`, `tools/city_skyline.py`, `shots/city/`): horizon rows need 360 px vs 342;
+  **option A chosen (D20)**, but **per-city RE** (`docs/CITY_SKYLINES_PER_CITY.md`, `tools/atari_skyline.py`, 22 skylines
+  in `assets/atari/extracted/skyline_c*`) shows 14 of 21 destinations need up to 21 rows (A sized 12) and 90 tiles: D20 to revisit.
+  To apply: spec 7d leg names (fog = St. Louis -> Nashville, steering = Dallas -> Houston), 7b skyline rows 41-58 via
+  `sub_80FC`, 7f; proposed labels in that doc section 6. Live captures still needed: its section 5.
+- **Stage 1 leftovers done** (spec 5i rain/skid + steering, 5j dials, 5k standings, 5g Tour, 6a beeps, `$34`):
+  `tools/atari_steer_model.py` 0 mismatches over 3,591 live frames; `tools/atari_dials.py` 0 over 849.
+  Atari standings = 4 routes x 10 x 25 B on disk; NES keeps only the current route for one game (D23).
 
-## Next steps
+## Waiting on the user
 
-1. **User:** review the Stage 2 ROM (checklist in the session summary: title text, FRAME counter, steady curved striped
-   band lines 76-177, 4+3 moving diamond sprites, no glitch at x 254-255).
-2. **Gates G1, G6, G7 with the user** (evidence in spec 6b-6d). Do not decide them.
-3. **Stage 3:** road deep RE (LMS/HSCROL per line, road markings, horizon, DLI colours, traffic-car PMG multiplexing),
-   `tools/road_model.py` validated on an Altirra trace, then prototypes A (kernel) and B (tiles) -> gate G2.
-4. Stage 1 leftovers (cheap, when convenient): rain slipperiness, dial drawing, U.S. Tour details, standings size,
-   engine-blown/pump beeps live.
+- Stage 4 live-road ROM **playtest passed** (user, 2026-12-04).
+- Running: Altirra measurement of odd/even credits.
+- **Screen layout plan L1** (`docs/NES_SCREEN_LAYOUT.md`, `python -I tools/nes_layout_check.py` PASS, orchestrator re-ran): worst
+  21-row skyline fits **untrimmed** with dashboard (4 tile rows) + message line, no new rows, via dropped debug labels and
+  "double-duty" cells (ground-only NT1 cells hold dashboard/message/hit art in `$1000`, ground copies in `$0000`).
+  Costs ~0.45k cycles/frame (message colour restore at line 59, hit moves 62 -> 59; dashboard palettes at line 177/178).
+  Risks: `$0000` only 9 tiles free; checker must re-run after every `nes_road_gen.py gen`; mid-frame rendering off (OAM, Mesen-only timing).
+  Open user call: dashboard pixel row 0 lost on blank line 178 unless the dashboard moves down 1 line.
+- User rules (2026-12-04): skyline trimming, if ever needed, only from the **bottom** of the art; the message line is
+  inside the sky (Atari beam 37-44 = NES lines 30-37), not a separate area; debug label rows go away.
+- **G4 decided (D24): rule B keep34, no re-spacing** (`docs/DASHBOARD_G4.md`, `assets/nes/dashboard/B_keep34/`;
+  dashboard extraction 0 px vs 52 screenshots, orchestrator re-ran). G3 issues found there: dashboard needs own palettes
+  (mid-frame palette write at line 177/178), message-line cycling colour slot, timer box/mph needle attribute clash.
+- Decided 2026-12-04 (`PORTING_PLAN.md`): **D20** city skyline = option A; **D21** needles at 15 Hz; **D22** cars fixed
+  sprite priority, everything else may flicker; **D23 no saving at all** (supersedes D18): standings for one game only, 250 B (current route).
+
+## Next steps (after the playtest)
+
+1. Measure the odd-frame credits (`$B412`, `$B593`, dashboard PMG) live in Altirra; confirms the 30 Hz split budget.
+2. Stage 4 continued: dashboard tiles + G4 (hi-res rule), message line, G3 colour review with screenshots.
+3. Decide zone colours/palette on odd frames (saves ~0.75k on even frames; changes the 5-frame hold count) if margin is needed.
+4. OAM double buffer (256 B) only if odd-frame logic crosses the NMI; else build OAM first on odd frames.
+5. Route 1-3 map west-direction block (`$35`) is original behaviour: keep (faithfulness) unless the user says otherwise.
 
 ## Open questions
 
-- **OAM tearing:** NMI DMA every frame while logic spans windows B+A can copy a half-updated shadow OAM; double buffer = 256 B RAM (G1).
-- **Overrun guard:** if window A runs past line 75 the kernel polls `$2002` through vblank and eats the NMI; the game loop needs a guard.
-- **No decimal mode on the 2A03:** carried-over BCD routines (`SED`: timer, ET, miles) need rewriting, not copying (D8).
-- Mirroring stays single-screen until G2. Kernel dot timing is Mesen-measured only (real hardware unknown).
-- `$34` driving flags only partly known; steering semantics static only (`$AADC-$AC75`). Full list: spec section 4.
+- 8x16 sprites assumed (traffic cars <= 16 lines tall): Stage 5 must confirm.
+- Collision rules ported from the listing only (player outline vs traffic, missiles 0/3 vs body, 13 player rows): verify live.
+- Steering model gaps: left curve with `$5E` bit7 clear, speeds > `$58`. Unknown: police-stop sounds, place-line maths, odometer strip order, PMG multiplexing.
+- No decimal mode on the 2A03: carried-over BCD routines (`SED`) need rewriting.
+- Kernel dot timing is Mesen-only (7-dot margin after dot 256); real hardware unverified.
+- `tests/nes_measure.mjs` and `frameProbeLua` in `tests/nes_probe.mjs` target the Stage 2 ROM: obsolete (smoke uses only `startMesen`/`loadRom`).
 
-## Decisions not to reopen
+## Decisions not to reopen (details: `PORTING_PLAN.md` section 1)
 
-- **Phase 1 = NES, phase 2 = GBC + DMG** (user, 2026-12-03).
-- **Brake on the NES second button** (user, 2026-12-03). Rest of the pad map is G6.
-- **G0 = go** (user, 2026-12-03): hot logic as carried-over asm; per-scanline road = X+Y hblank kernel (X-only ruled out); default mapper; no 30 Hz logic.
-- **Frame structure 3a = own NMI/`crt0`** (user, 2026-12-03): NMI does OAM DMA + VRAM buffer + scroll every frame; `vsync()` not used.
-- **Road renderer is chosen by the user after the Stage 3 spike** (kernel vs tiles). Do not pick one.
-- **1.5x horizontal scale** (160 Atari px -> 240 NES px); logic in Atari coordinates, only the draw layer scales.
-- **One shared NES+GB tree** behind `src/platform.h`; only the NES is built in phase 1.
-- **GBDK default NES mapper** (mapper 30, CHR-RAM); **MMC3 is a sub-project**, only with the user.
-- **Atari routines may be carried over as NES asm** where speed/exactness needs it, checked against the Python model.
-- **Per-line Atari colours become per-tile colours**; the per-region compromise is gate G3.
-- **NTSC** for all Atari captures. **RE order:** survey first, deep RE per subsystem before porting it.
+- Phase 1 = NES, phase 2 = GBC + DMG. One shared NES+GB tree behind `src/platform.h`.
+- G0 = go: hot logic as carried-over 6502 asm (D8), checked against Python models; no 30 Hz logic.
+- **D14** own NMI/`crt0`, `vsync()` unused. **D15** 168 Atari px (colour clocks `$2C-$D3`) -> 252 NES px,
+  `x_nes = (((clock-$2C)*3)>>1)+2` for bitmap and PMG. **D16** G7 = software LFSR with the Atari's per-site odds.
+  **D17** G6 pad: A throttle, B brake, up shift, START new game, SELECT standings/route, SELECT+left/right starting hour,
+  A/B = Y/N, letter picker. **D19** G2 = prototype A. **D20-D23** above (skyline A, needles 15 Hz, car sprite priority, no saving).
+- Default mapper 30 unless the user approves otherwise; MMC3 is a sub-project. Per-line Atari colours -> per-tile (G3).
+- NTSC for all Atari captures. RE per subsystem before porting it.
 - **The user runs the playtests.** **No commits** by the agent. **Work on `main`.**
 
 ## Facts worth remembering
 
-- Game entry `$A010`; runtime `$0400-$1FFF` is the relocated `$2400-$3FFF`. Read INIT code from the file image.
-- Coverage / state: `python -I tools/atari_coverage.py` (~5 min, all runs), `python -I tools/atari_state_trace.py --timeline ... --addrs 3E,5C --every 10` (`poke:ADDR:VAL` tokens).
-- Altirra tools each start their own server on `--port` and kill it; one trace at a time. Pipe long traces to a file (`*> log`), never through `Select-Object -First`.
-- Frame: DLI `$8D34` at beam line 69, main waits at `$A26E` on `$0E`, logic from `$A272`, VBI `$BD24`.
-- Controls: fire = throttle; stick up with fire released = shift up (42-frame lock); stick down with fire released = brake.
-- Random: software `$5A/$5B` drives road curves (bit-exact portable); POKEY `RANDOM` drives traffic/scenery (G7).
-- Mesen: `tests/nes_probe.mjs` = shared launcher + Lua probe; `MESEN_ATTACH=1` reuses a running Mesen; restart Mesen between Lua runs.
-- GBDK `set_1bpp_colors` does not link on NES (undefined symbol).
+- Game entry `$A010`; frame: DLI `$8D34` at beam 69, main waits `$A26E` on `$0E`, logic `$A272`, VBI `$BD24`. Beam line = DL line + 8.
+- Atari band pointer high byte `$14` lands in NES mirrored RAM: point it at the NES copy of page `$1400` (`rd_reset`).
+- Rain "slippery" = longer skid only (`$69` skid, 17-24 frames); no other grip change.
+- Altirra tools start their own server on `--port` and kill it; one trace at a time; pipe long traces to a file (`*> log`).
+- Mesen: port 9100 (main), 9101 (spikes); restart Mesen between Lua runs.
+- Random: software `$5A/$5B` drives road curves (bit-exact); POKEY `RANDOM` drives traffic/scenery.
+- Original bug: road markings write past the bitmap to `$4024-$40B4` (avg-mph table).
+- GBDK `set_1bpp_colors` does not link on NES; `png2asset` mishandles shared BG colour 0 on NES (use `tools/nes_chr.py`).
+- Orchestrated sessions: subagents get disjoint file ownership and separate emulator ports; the orchestrator rebuilds and re-runs checks before reporting.
 
 ## Where to look
 
 | Topic | Where |
 |---|---|
-| Atari RE spec | `docs/ATARI_RE_SPEC.md` (5 code map, 5a-5h subsystems, 6 inventory/gate inputs) |
+| Atari RE spec | `docs/ATARI_RE_SPEC.md` (5 code map, 5a-5k subsystems, 6 inventory, **7 road rendering**) |
 | Disassembly, hand labels | `docs/atari_disasm_*.txt`, `docs/atari_disasm_index.txt`; names in `docs/atari_labels.json` |
-| Stage 0 + Stage 2 measurements | `docs/FEASIBILITY.md` |
+| Measurements (Stages 0-4, extras budget) | `docs/FEASIBILITY.md` |
+| City skyline options | `docs/CITY_SKYLINE.md` |
 | NES RAM map | `docs/NES_RAM_MAP.md` |
-| Plan, decisions, gates | `PORTING_PLAN.md` |
-| Rules, toolchain, emulators | `AGENTS.md` |
-| AltirraBridge, Mesen, Gearboy rules | `info/LESSONS.md`, `info/ALTIRRA_BRIDGE_NOTES.md`, `info/MESEN_MCP_NOTES.md` |
+| Plan, decisions D1-D19, gates | `PORTING_PLAN.md` |
+| Bugs / features | `BUGS&FEATS.md` |
+| Rules, toolchain, emulators | `AGENTS.md`; `info/LESSONS.md`, `info/ALTIRRA_BRIDGE_NOTES.md`, `info/MESEN_MCP_NOTES.md` |
 | Tools | `tools/README.md` |
 | Reference project | `C:\dev\AI\!ATARI_PORTS\river-raid-port` (`archive/nes/` for the NES phase) |
 

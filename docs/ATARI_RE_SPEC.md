@@ -97,7 +97,13 @@ The user knows the game; these steer the RE but values and rules must still come
   TIME, police sequence, U.S. Tour end rule (static). Open there: see the "Open" lines at the end of each section.
 - Code reached only statically: disk save, parts of the police/hazard object code. Coverage runs `night`, `leg_*`, `tour` (by poke) added.
 - "FIELD 0" / opposing field from disk (the port has no disk: candidate for gate G6/G1 decisions).
-- Steering model in depth (Stage 3/5); random source (G7); RAM use; PMG multiplexing.
+- **Answered 2026-12-04 (sections 5c, 5g, 5i-5k, 6a):** steering (exact per-frame model, live), rain = longer contact
+  skid, `$34` flags, dashboard dials/digits (live), map clock dial drawing, standings format (1,000 bytes), U.S. Tour
+  ranking/MILES column (live by poke) and route mode `$35`, engine-blown and pump beeps (live).
+- Still open: the place line (`$84CE`, static), the Tour `#$34` branch (believed unreachable), the odometer glyph strip
+  order (static), a left curve (`$5E` bit7 clear) in the steering check, police-stop sounds, random source (G7), PMG
+  multiplexing. Note for old observations: a value read right after a frame gate can mix two logic frames (section 5i),
+  which may explain the gear 1 seen while pushing (above).
 
 ## 5. Code map and state machine (Stage 1 step 3, 2026-12-03)
 
@@ -235,7 +241,7 @@ states **reached by poke** (`$75`, `$74`). Coverage run `night`.
 |---|---|---|---|
 | **tod tick** | every driving frame (also the attract demo; not on the map): `$18` 3..0 divides by 4, `tod_sub $74` -1 per 4 frames; on its wrap `tod $75` -1, i.e. **one tod step per 1024 frames**. `tod&$3F = 0` -> `$3F`; **`tod&$3F = $24` -> `$17`** (CMP leaves C=1, `SBC #$0C`, then DEC) | `tod_tick $A5BF-$A601` | natural `$3C -> $3B` after 1024 frames; by poke `$25 -> $24 -> $17`, `$00 -> $3F` |
 | **hour** | `$79 = (tod>>2)&$0F` every driving frame (`hour_update $ACED`); only START writes tod (`tod = $79*4`, `$74=$FF`), so the clock carries across legs and the START hour is whatever the attract demo left (`$0F` right after boot) | `$ACED`, `$A3E1` | after OPTION x7 (`$79=8`) START gave tod `$20` |
-| **dial** | map clock dial (bottom left): `$79=$0E` hand at 12, `$0B` ~4, `8` ~9 (three screenshots), i.e. **~1.5 h per hour step, decreasing `$79` = later**, 16 steps = 24 h. Inferred from the pictures; the dial drawing code is not located | - | `opt_1/opt_4/opt_hold.png` |
+| **dial** | map clock dial (bottom left): `$79=$0E` hand at 12, `$0B` ~4, `8` ~9 (three screenshots), i.e. **~1.5 h per hour step, decreasing `$79` = later**, 16 steps = 24 h. **Drawing (2026-12-04):** `sub_83F9`, called only from `sub_8000` (START, OPTION, every leg start), copies a whole 8x9-pixel dial picture (2 mode-E bytes x 9 rows, stored bottom row first) for `$79` into the map bitmap at `$1DA3 + $20*row`; pointers `tab_443A` (hi) / `tab_444A` (lo), 8 pictures (`$79` and `$79+8` share one, 45 degrees per step). So the map dial does not move while driving; it shows the hour of the last leg start | `sub_83F9`, `sub_8000` | `opt_*.png`; live RAM diff over 3 OPTION presses: only `$1DA4-$1E04` (+ icon blink) changed |
 | **cycle** | while driving tod visits `$3F..$24` and `$17..$00`: 52 steps = **53,248 frames (14.8 min) per day**. Hours 8, 7, 6 (tod `$23-$18`) are skipped: reachable only as a starting hour via OPTION, then time runs down through them | - | - |
 | **night** | `$79` 3-8 (sky `$03/$04`, ground `$42 = 0` = black, dim car colours). Natural night (`$79` 5..3, tod `$17-$0C`) lasts 12 steps = **12,288 frames (3.4 min)** | `scene_colours $AF4B` | by poke: black ground, white road edges (`clk_night17.png`) |
 | **sky** `$00` (COLBK via VBI) | `tab_9211[$79]`: 0-1 `$86`, 2 `$84` (dawn), 3 `$04`, 4-8 `$03`, 9 `$40`, 10 `$84`, 11-15 `$86`; VBI override for tod `$2A..$24` (sunset ramp `tab_90F2`): `$84 $84 $74 $64 $54 $44 $34` (not in fog) | `$AF7F`, VBI `$BE13-$BE3B` | `$00` = `$86/$84/$40/$03` seen; sunset purple `clk_sunset28.png` |
@@ -262,7 +268,7 @@ Data quirk: Charlotte -> Washington is 238 miles by stick up-left but 426 by the
 | SNOW (terrain 5, `$30=$0D`) | Billings-Denver, Billings-Minneapolis, Salt Lake-Denver | white ground `$0E` (live), grey at night (`$42=6`, DLI colour patch `$8DFC`); **steering step halved** (`$77` bit6, `$AAF9`); snow road sound (AUDC2 `$04`, AUDF2 `$05`, `$A706`); **no radar/police** (`$AE15`); scenery type 7 |
 | FOG (terrain 6, `$30=$0E`) | St. Louis-Cincinnati/Nashville, Cincinnati-Nashville, Nashville-Washington | ground and sky `$02` (live: grey screen), no day/night colours, no sunset ramp; far roadside objects (`tab_145C >= $54`) not drawn (`$B320`); no radar/police; DLI path `$8DE0` |
 | ROAD CONDEMNED (`$32=1`) | Washington-Charlotte | hazard obstacles instead of normal traffic (object pick `$AD87`, `$76 = 0`: static objects); no radar |
-| RAIN (`$32=2`) | Houston-New Orleans, New Orleans-Atlanta | as above; collision value `$92/$82`. **How rain makes the road slippery is not found (Open)** |
+| RAIN (`$32=2`) | Houston-New Orleans, New Orleans-Atlanta | as above; collision value `$92/$82`. **Slippery = a longer skid on contact (live, section 5i):** 17-24 frames of forced sideways push with the stick ignored, vs <= 8 frames on the other hazard legs. No other grip/steering change found |
 | STEERING TEST (`$32=3`) | Detroit-Cincinnati, Dallas-Houston | as above; object table switch `$ADA8` (`$5E=0` away from the city) |
 | ROAD CONSTRUCTION (`$32=4`) | Minneapolis-Denver, Phoenix-El Paso | as above; live: yellow barricades on the road |
 
@@ -285,7 +291,7 @@ Live: `brake` trace (coast + brake) and the `cond_*` traces; code `throttle $A80
 | **Off road** (`$25 = $FF` when |car x - road x| >= `$29`): speed -2 per `offroad_gate` borrow (`$2A -= speed+$10`); with fire held it stops at `$12`/`$13` (36-38 mph, parity), with fire up it falls to 0. Below `$12` the car accelerates normally | `$A306`, `$A809`, `$A877`, `offroad_gate $8435` | snow/fog/rain runs: `$22/$20/$15 -> $12/$13`, gear 1 |
 | **Roadside object crash** (M0/M3 vs player, `$10` bit0, object `$21 != 0`): speed = 1, `$69 = $8F/$9F` (side), counts down | `$A319-$A335` | snow run: drifted to x `$57`, speed 1, `$69=$8C` |
 | **Traffic crash** (P1PL, `$32 = 0`, no radar): speed = 1, `$69 = $80/$90 | tab_9320[speed>>4]` | `$A34D-$A392` | not isolated live |
-| **Steering** (static, deep RE in Stage 3/5): `$A8` step = f(speed capped `$58`) via `sub_93AD` (16-frame dither), min 8, halved on snow, `$0C` while crashed, none at 0 mph; added to lateral `$29` and view `$6D`; curve push `$A9` from `$5E` (road curve); car x `$3F` = f(`$29`), clamped `$38-$B8` | `steer_input $AADC`, `$AB1C-$AC75`, `car_x_from_lateral $B173` | stick centred: car x drifts ~1 unit / 30 frames in a curve |
+| **Steering** (exact per-frame model, section 5i): step from speed (capped `$58`) with a 16-frame dither, halved on snow, fixed while skidding, none at 0 mph; added to lateral `$29` and view `$6D`; curve push from `$5E`; car x `$3F` = f(`$29`), clamped `$38-$B8` | `steer_input $AADC`, `$AB1C-$AC75`, `car_x_from_lateral $B173` | **live: 0 mismatches in 3,591 frames** (`tools/atari_steer_model.py`) |
 
 **Survey slowdown: live-verified** (replay of the `survey` input, every 5 frames, scratch `survey_slow.json`): the
 90-frame `joyfire:left` put the car off road (`$25=$FF` at frame 3558, x `$62`), speed `$3C -> $1A` with auto gear 3 -> 2 -> 1;
@@ -318,8 +324,24 @@ race over when `$36 >= #$33` (51) -> `X=$1A`, `game_over_status`, RACE COMPLETED
 (`$80A4`: `$36 >= #$34` -> `ROR $35`) is not understood. **Live (coverage run `tour`, route chosen with N x4 + Y, one
 leg Seattle -> Billings, arrival by poke):** `$35 = 0`, `$36` `$1A -> $1B` at START (Seattle marked) and `-> $1C` after the
 arrival at Billings. So most likely **visit all 25 cities** (`$1A + 25 = $33`); whether a revisit counts is static only
-(no increment when the element is already marked). The race-end branch `$B954` ran (no finish yet). **Open:** the
-standings column MILES for this route (total miles `$6E-$70`?) and the `#$34` branch.
+(no increment when the element is already marked). The race-end branch `$B954` ran.
+
+**Tour details (2026-12-04, static + one live finish by poke):**
+- **`$35` = route mode** (set at `warm_start $A208` and START `$A400`): `$04` on routes 1-3, `0` on the U.S. Tour after
+  START, `$80` on route 4 before START (attract/standings; live). The map ORs it into the stick nibble (`$B8A9`): bit2 set
+  = "left released", so on **routes 1-3 the west directions are folded away** (stick codes `tab_910E` = E A B 9 D 5 7 6:
+  up-left -> up, left -> nothing, down-left -> down); the Tour allows all 8 directions. `$35` bit7 also selects COLPF3
+  `$02` (else `$8C`) in the map DLI (`$8F68`). `$35<<1 == 0` = Tour rules in `race_end_check` and `sub_8000`.
+- **The `#$34` branch** (`sub_8000 $80A4`, every leg start on the Tour): `$36 >= $34` -> `ROR $35` (= `$80`) and the FROM
+  line shows the start city. With one count per city (`$1A` + 25 = `$33`) and the race ending on the map at `$33`, it
+  is not reachable in normal play (static; probably a leftover).
+- **Live finish** (`tests/data/re_tour_finish.json`, timeline in the file; route 4 by N x3 + Y, START, one leg, **by poke**
+  `$36=$32` + distance `0:03`): arrival -> `$36 = $33` -> `$5C = 0` (RACE COMPLETED) -> final standings with
+  `YOUR TIME 000:19`, rank 1, the row shows **MILES = total miles `$6E-$70` (00834)** and the 10th row dropped. So the
+  Tour is ranked by ET like the other routes (section 5k); MILES is only displayed.
+- **Place line** (status line 4, `field_place_tbd $84CE` at each leg end, static): routes 1-3 compare your average speed
+  with each record at this city (checkpoint tables `tab_8D17/8D1A`); the Tour compares (cities x2)/ET with each record.
+  Not traced live.
 
 ## 5h. Natural runs (no poke, 2026-12-03)
 
@@ -331,6 +353,92 @@ standings column MILES for this route (total miles `$6E-$70`?) and the `#$34` br
   fuel `$29 -> 0` in ~6,100 frames (~150 frames per unit in gear 2 vs ~410 in gear 3 at about the same speed: rpm-driven
   burn, section 5a), 426 miles still to go; then `$1B = $40` (OUT OF GAS, coasting dead), speed `$3C -> $2D` in 240 frames
   (-1 per 16, section 5a). Data `autodrive2.json`. So at ~`$3C` in gear 2 (the autopilot never shifted to 3 because `--vmax $3C` is below its shift point `$3E`) a full tank does not last the 834-mile leg; at `$40` in gear 3 it does (run above).
+
+## 5i. Steering, contact skid and rain (2026-12-04, live)
+
+Traces by `tools/atari_re_drive.py` (one frame per step, NTSC): `tests/data/re_steer.json` (default leg, scripted
+left/right/diagonals with throttle, coast and brake), `re_steer_snow.json` (snow leg Billings -> Denver by poke on the
+map, autopilot with weave, roadside crashes), `re_rain_drive.json` (rain leg Houston -> New Orleans by poke, autopilot
+with weave, 20 hazard contacts, POKEY). **Sampling note:** the frame logic straddles the emulator's frame gate, so a
+sample taken after frame N holds some values of frame N's logic and some of frame N-1 (the dial check needs the
+previous sample's inputs, the steering check the current one; both exact).
+
+**Steering model (`steer_input $AADC`, `sub_93AD`; exact):** `s = min(speed,$58)`, `a = s>>1`, `a >>= 1` on snow
+(`$77` bit6), `a = $0C` while skidding (`$69 != 0`), `a = max(a,8)`; dither `D = tab_9273[frame_ctr & 15]` (bit-reversed
+0..15); step `$A8 = ((a>>1)+D)>>4`, curve push `$AB = ((a>>3)+D)>>4`. Per frame: **stick left `$29 += $A8`, right
+`-= $A8`** (diagonals count; up/down and the trigger do not matter), nothing at speed 0; near curve (`$5E` bit6):
+`+$AB` if `$5E` bit7 else `-$AB`. `+$29` = car moves left (car x `$3F` falls). The `$27` mask is `$FF` in a player game
+(0 in the attract demo; it changes at the x clamps `$38/$B8`, frames there not modelled). **Live: `tools/atari_steer_model.py`
+0 mismatches over 1,092 (`re_steer`) + 2,499 (`re_steer_snow`, snow halving and 449 skid frames) frames.** Not covered:
+a curve with `$5E` bit7 clear (only `$C0` curves occurred), speeds above `$58`. Average step: ~speed/64 per frame (min 1/4).
+
+**Contact skid `$69` (renamed `skid`):** set by a collision, then **the stick is ignored and the car is pushed sideways
+at the fixed `a = $0C` step** (`$69` bit4 set: `+$A8`, i.e. left; clear: right) plus the curve push. The low nibble
+counts down every 8 frames (`$A5B3`, `frame_ctr & 7 == 0`); at 0 the byte is cleared. Bit7 only picks the sound.
+| Cause | `$69` | Duration | Speed |
+|---|---|---|---|
+| hazard contact (P1PL, `$32 != 0`), **rain** | `$92` (view `$6D` >= 0) / `$82` | low nibble 2: **17-24 frames** after the last contact frame (each contact frame reloads it; live 17-29) | -4 per contact frame while >= `$10`, then `auto_gear` |
+| hazard contact, condemned / steering test / construction | `$50` / `$40` | low nibble 0: cleared at the next 8-frame tick, **1-8 frames** (static; earlier live runs saw `$69=$50`) | same |
+| traffic car (`$32 = 0`, no radar) | `$80`/`$90` ORed with `tab_9320[speed>>4]` (`$0B-$0F`) | 11-15 ticks, ~90-128 frames (static) | speed = 1 |
+| roadside object (M0/M3) | `$8F` / `$9F` (`$7B` side) | ~120 frames (live snow run: `$8D` counting down) | speed = 1 |
+
+**Rain, live:** every contact gave `$69=$82/$92`, `$0F = $04/$0C`, speed -4 per contact frame (`$30 -> $20` typical),
+a 17-29-frame slide of 6-14 lateral units away from the road centre whichever way the stick was held, sound AUDC1 `$C5`
+(4-bit poly, volume 5) with AUDF1 `$0A/$0B` (frame parity) while bit7 is set. **That longer skid is the whole "wet,
+slippery road" effect** found: the steering code reads `$77` bit6 (snow) but nothing reads the hazard type except the
+collision (`tab_1066/106B`), the object pick (`$AD87`), the band colours (`tab_1046/104B`, DLI `tab_1056/105B`) and the
+road sound (`$A6EC`). Hazard (`$32 != 0`) legs also have no traffic cars and no radar (section 5d/5f).
+
+**`$34` city_near (live, `road_trace_city*`):** bit7 set every frame while `$3A < $13` (`$A9DD`); once the skyline is up
+`curve_step` RORs a 1 in from the top each step (`$80 -> $C0 -> $E0 ... $FF`). Only bit7 (horizon wrap off, traffic class
++1, far curve forced) and `!= 0` (`$ADA8`: steering-test legs keep their curves only near the city; elsewhere `$5E = 0`) are
+read. Cleared by `sub_8000` (leg start) and START/OPTION.
+
+## 5j. Dashboard: dials, digits, odometer (2026-12-04, live)
+
+All in `dash_digits $BA5A`, run on **odd driving frames only** (`drive_tail`, `$2F`): 30 Hz. Live trace
+`tests/data/re_dials_drive.json` (default leg, accelerate to `$40`, cruise, brake to 0), checked by
+`python -I tools/atari_dials.py --check tests/data/re_dials_drive.json`: **0 mismatches** in 849 update frames
+(154 needle moves, all on one frame parity; HPOS SMC values checked every update). Needle shapes:
+`python -I tools/atari_dials.py` -> `tests/data/atari_dial_needles.json`.
+
+| Item | Rule | Where |
+|---|---|---|
+| **Needle shapes** | 44 shapes x 21 rows (one player byte per row), pointers `tab_43E2` (hi) / `tab_440E` (lo); index 0 = up, 11 = right, 22 = down, 33 = left (clockwise, 360/44 degrees). Pivot row 10: shapes 0-21 pivot in the left pixel column, 22-43 in the right one, so the player moves 7 colour clocks between the halves | data `$4100-$43E1` |
+| **mph needle** | player 1, 21 bytes -> `$0DBE-$0DD2` (single-line PMG, beam 190-210), COLPM1 `$1C`, HPOSP1 (SMC `$8F29`) `$98` if pos < `$16` else `$91`. Position (SMC `$BBAB`, 0..`$2B`) moves **one step per update** toward `target = (speed>>2) + $1A mod $2C` (speed 0 -> `$1A`, down-left; `$40` -> `$2A`; 240 mph -> `$0C`): target > pos -> +1 unless target >= `$16` > pos (then -1); target < pos -> -1 unless target < `$16` <= pos (then +1); wrap `$2B` <-> 0 | `$BB5C-$BBC7`, DLI `$8F28` |
+| **rpm needle** | player 0 -> `$0CBE-$0CD2`, COLPM0 `$4C`, shape = pos + 4, HPOSP0 (SMC `$8F24`) `$6C` if pos < `$12` else `$65`. Position (SMC `$BB4F`) +-1 per update toward `target = $BB22 >> 1`, `$BB22 = $54 - $AC` (rpm byte, written every frame at `$A906`; 0 while pushing, `$1B` bit7); drawn clamped to `$24` (shape `$28`) | `$BB21-$BB59`, `$A8FB-$A906` |
+| **rpm digits** | `$7556/$7557` = BCD of `2 x min($54-$AC, $31)` via `tab_8C26` + the fixed "00": idle `$AC=$52` -> 0400, `$AC=$0B` -> 9800 (every frame, `$A90F`) | `$A90F-$A926` |
+| **mph digits** | `$756B-$756D`: hundreds = speed div `$32`, then `tab_8C26` (x2 in BCD) | `$BBC9-$BBF8` |
+| **timer** | `$7560/61` hours, `$7563/64` minutes (BCD via `digit_chars $1036`); player game only | `$BA60-$BA8D` |
+| **odometer** | miles to go: hundreds/tens/units/tenths as redefined characters `$7338/$7340/$7348/$7350` (charset `$7000`, CHBASE `$70` in the dashboard; the thousands '0' is fixed text), 8 glyph rows copied from a vertical digit strip at `$7400 + digit*8 + roll`. Roll: tenths `tab_8C58[dist_frac>>4]` (7..0); units `tab_8C62[tenths]` (0..7) always; tens the same but only while units = 9; hundreds only while tens = units = 9; on the map (`$3E` bit7) tens/hundreds do not roll. Static (the glyph strip order was not checked against a picture) | `$BA90-$BB1F` |
+| **P3 dashboard element** (probably a rev warning light; its graphic was not checked) | HPOSP3 (SMC `$8F10`) = `$40` (shown) normally and after a blow-up, blinking 0/`$40` (frame bit1) while over-revving in gear 0-2 with the trigger down | `overrev_check $A8F8` |
+| **fuel gauge** | missile 1 at HPOSM1 = `fuel/2 + $34`; gauge chars `$757E/$757F` flash below 8 units | DLI `$8F01`, `$A95F` |
+| **radar light** | HPOSM0 (SMC `$8F15`) `$C2`/0 by frame bit1 (2 frames on, 2 off) while `$17` bit7 | `$A97D-$A98B` |
+
+Needle positions live in code (SMC) and are not reset at a leg start: port them as two variables. The needles lag
+the target by one step per 2 frames (e.g. 0 -> 128 mph takes the mph needle 16 steps = 32 frames at least).
+
+## 5k. Standings tables (2026-12-04, static + live)
+
+`python -I tools/atari_standings.py` decodes the default field from the entry image (`--ram` for a RAM dump) ->
+`tests/data/atari_standings.json`.
+
+- **One 256-byte page per route:** `$7C00` LA -> New York, `$7D00` Seattle -> Miami, `$7E00` SF -> Washington, `$7F00`
+  U.S. Tour (`standings_select_route $846D`: page = `$7B + route`). The `$7C00-$7FFF` "buffer" of section 6c is this.
+- **10 records of 25 bytes** at offsets `tab_96B6` = 0, `$19`, ... `$E1`; bytes `$FA-$FF` unused. Record: **name 17 bytes**
+  (Atari internal screen code with bit7 set, `$80` = blank), **date 2 bytes BCD** (month, day), **total miles 3 bytes BCD**
+  (copy of `$6E-$70`), **ET 3 bytes BCD** (`$71-$73`: hour hundreds, hours, minutes). 250 bytes per route, **1,000 bytes for
+  all four** (session RAM for the port unless saved, D18).
+- **Rank:** `final_standings_check $B7FD` compares your ET (`$71-$73`) with each record's ET from the top (`tab_96C0`+5);
+  first row with a larger ET = your row (ties go below). Same on all four routes (the default fields are sorted by ET;
+  route 4 included). DISQUALIFIED: `$AE = $0A` (no row).
+- **Insert** (`standings_insert_render $81BD`): rows `$AE..8` move down one record (row 10 is lost), your miles + ET go
+  into bytes `$13-$18`, name/date are blanked and then typed in by `name_entry` (17 + 4 digits). Then the 10 rows are
+  rendered to the screen text (MPH = miles / ET computed for display on routes 1-3, MILES on the Tour). With `$AE >= $0A`
+  the routine only renders.
+- **Default field** (from the file; the date column of every record is in April): route 1 2,799 miles, ET 019:18 (ALL
+  AMERICAN AL) to 027:59; route 2 3,412 miles, 022:44-032:30; route 3 3,072 miles, 021:11-030:43; Tour 11,021 miles,
+  076:00-110:13. "LOAD OPPOSING FIELD FROM DISK" (Y) would overwrite a page by SIO (never run).
 
 ## 6. Inventory and gate inputs (Stage 1 steps 5-6, partial, 2026-12-03)
 
@@ -346,11 +454,15 @@ poly, 001/011 5-bit poly, 010 5+4-bit poly, 100 17-bit poly (noise), 101/111 pur
 | Brake / off road / crash | 1 | brake AUDC1 `$C8`, AUDF1 `$0A`/`$0B` alternating (ORA frame parity `$78`); off road AUDC1 `$8F`, AUDF1 `$1F + ((speed>>3) ^ $0F)`; crash paths `$A743-$A776`; volume halved on snow (`$A8B4`). Static (the live brake sample was at 0 mph) | brake 4-bit poly, off road 17-bit noise | `$A891`, `$A8A1` |
 | Traffic / road | 2 | AUDC2 `$C0/$C3/$C6` (vol 0/3/6), AUDF2 `$30`. Static: snow road AUDC2 `$04`, AUDF2 `$05`; **last hour of the timer** (`$38 = 0`): AUDC2/AUDF2 `$AF` on 4 of every 32 frames (live: AUDF2 up to `$AF` before the timeout) | 4-bit poly; snow 5+17 poly; last-hour beep pure | `$A6D2-$A727` |
 | Radar / siren | 4 | AUDC4 `$A8`, AUDF4 sweeping `$20-$3F` from RADAR WARNING through the stop | pure | VBI `$BDDE-$BDF5` |
-| Clicks / beeps | 4 | `beep_timer $03`: START `$AF`/AUDF4 `$40`; others `$80-$8F` | pure / 17-bit noise | VBI |
+| Clicks / beeps | 4 | `beep_timer $03` (VBI, after its DEC): bit7 clear and non-zero -> AUDC4 `$AF`, AUDF4 `$40` (one frame per count); bit7 set -> AUDC4 = `$03 & $8F`, AUDF4 `$10`; 0 / `$80` -> AUDC4 = `$03` (silent). START `$AF`/AUDF4 `$40`; map destination change `$03=2` (2 frames) | pure / 17-bit noise | VBI `$BDCD-$BDF5` |
+| **Engine blown** (live, natural, `tests/data/re_blown_beep.json`) | 4 | `$03=$8F` at `$A8F2`: AUDC4 `$8E, $8D ... $80` (one step per frame, 15 frames), AUDF4 `$10`; AUDC1 drops to `$20` (engine silent) at the same frame | 17-bit noise, volume 14 -> 0 | `overrev_check $A8F2` |
+| **Pump: engine repair** (live; blown state at the pump **by poke** `$19=$80`, `tests/data/re_pump_beeps.json`) | 4 | `$03=$FF` at `$A9A1`: 127 frames, AUDC4 sawtooth `$8E..$80, $8F..$80` x8 (volume ramps 15 -> 0 every 16 frames), AUDF4 `$10`; refuelling waits until it ends | 17-bit noise | `pump_fill $A99F` |
+| **Pump: fuel click** (live, real play after an empty tank by poke) | 4 | `$03=1` every 8 frames per fuel unit: **one frame** of AUDC4 `$AF`, AUDF4 `$40`, then AUDC4 0; one click per unit up to `$29`. Engine AUDC1 `$20` at the pump | pure, volume 15 | `pump_fill $A9A9` |
+| **Contact skid** (live, rain) | 1 | while `$69` bit7: low nibble >= 9: AUDC1 `$0x` (vol = nibble), AUDF1 `nibble^$0F` (static); else AUDC1 `$C5`, AUDF1 `$0A`/`$0B` by frame parity (live). `$69` bit7 clear (other hazards): AUDC1 `$2F`, AUDF1 `$1A`/`$1B` (static) | 4-bit poly vol 5; 5-bit poly | `$A743-$A776` |
 | WELCOME tune (arrival) | 1-4 | AUDC `$A9 $AB $AD $AD`, AUDF from `tab_893C/88DC/899C/13C3`, `$60` steps of 3 frames | pure | `tune_play $A60A` |
 | SORRY tune (game over) | 1 (+2) | AUDC1 `$AF`, AUDF1 `tab_990E`, `$22` steps of 8 frames | pure | `tune_play` |
 
-Not captured live: the engine-blown beep, pump beeps (`pump_fill`), police-stop sounds beyond the siren. Data:
+Not captured live: police-stop sounds beyond the siren. Captures from 2026-12-04 (above) by `tools/atari_re_drive.py --pokey` (POKEY read after every frame; the VBI writes the beep registers, so a value lasts exactly one frame). Data:
 `tests/data/atari_pokey_drive.json`, `tests/data/atari_pokey_tunes.json` (one record per frame, `mark` = segment).
 
 ### 6b. Random sources (static, G7 input)
@@ -382,16 +494,15 @@ and race end by poke). Pages 1-6 are OS/stack (not ported).
 | `$1400-$1FFF` | 16 | map bitmap marks (driven road) |
 | `$2000-$3FFF` | 5,350 | road bitmap (driving screen) |
 | `$7300-$78FF` | 188 | standings tables, dashboard digits `$7556-$7564`, route `$7519` |
-| `$7C00-$7FFF` | 172 | buffer filled from `$2000-$23FF` by the disk code at `$8381` (opposing field?) |
+| `$7C00-$7FFF` | 172 | **standings pages, one per route** (section 5k; the disk "opposing field" load also lands here) |
 | `$8000-$BFFF` | 39 | SMC sites (section 5) |
 
 Non-display state is about **224 + 198 + 188 = ~610 bytes**, an upper bound in one way and incomplete in another:
 the zero-page 224 includes OS/boot leftovers (bytes the XEX never loaded are compared with 0; the static write-target
 count is 170 zero-page bytes), and the runs did not include pump, night, hazard legs, name entry or U.S. Tour.
-**Biggest unknown: the standings.** They are kept as screen text in about `$7300-$78FF` (DL pointers per route
-`tab_793E`/`tab_7942`: `$77F1`, `$782C`, `$77D0`, `$7810`); only 188 bytes changed live, but all 4 route tables must stay
-writable for a session: up to ~1.5 KB as text, ~1 KB if stored compactly (10 rows x 4 routes x ~26 bytes: name 17, date 4,
-time/score). **Zero-page pressure:** the game uses 170-224 zero-page bytes; GBDK's runtime and the Stage 0 kernel also
+**Standings (answered, section 5k):** stored compactly at `$7C00-$7FFF`, 4 routes x 10 records x 25 bytes = **1,000 bytes**
+(name 17, date 2 BCD, miles 3 BCD, ET 3 BCD); the screen text in `$7300-$78FF` (DL pointers `tab_793E`/`tab_7942`) is only
+rendered from them and need not be kept. **Zero-page pressure:** the game uses 170-224 zero-page bytes; GBDK's runtime and the Stage 0 kernel also
 need zero page, and carried-over asm prefers zero-page addressing. Plus what the port needs for the map marks and its
 own NES buffers. Display memory (road bitmap, PMG, text, DLs) becomes
 VRAM/OAM/tables on the NES, so it does not count against the 2 KB CPU RAM in the same way; the Stage 0 kernel tables
@@ -410,4 +521,188 @@ route select need a menu or a button combination; name entry needs a letter pick
 PMBASE `$08`, single-line. The DLI kernel repositions the missiles (`HPOSM0-3` at `$8D72-$8D84`, roadside object pieces,
 spacing `tab_9F54`) and the players per road band; the VBI sets `HPOSP0/P1 = $31 / $31+$70` (horizon objects, moved every
 32 frames) and `COLPM0/1` by `$42`. Collisions are latched by the DLI (`$0F` P1PL, `$10` M0PL|M3PL). The per-band
-multiplexing of the traffic cars is not yet traced.
+multiplexing of the traffic cars: **section 7c** (Stage 3).
+
+## 7. Road rendering (Stage 3 deep RE, 2026-12-03)
+
+Code read first, then checked live on every driving frame of five Altirra traces (`tools/atari_road_trace.py`,
+`tests/data/road_trace_{day,night,snow,fog,city}.json.gz`) by the hand-transcribed model `tools/road_model.py`
+(`tools/road_validate.py`, results in 7d). **Beam line** = Altirra `beam_y` = DL line + 8: DLI at 69,
+horizon 70-82 (13 lines), road 83-184 (102 lines = 51 line pairs), dashboard from 185. "Live" = checked on the traces,
+"static" = from the code only. Names in `docs/atari_labels.json`.
+
+### 7a. Display list `$0A00`, the road shape and the horizon
+
+**DL** (all lines wide playfield, `DMACTL=$3F`: 48 bytes = 192 px per mode-E line; live): 29 blank, message
+line (mode 6, LMS `$0A05`), 25 blank, DLI on the blank line 61 (beam 69), 13 horizon lines (mode E + HSCROL,
+one LMS `$0A0E`), 51 road pairs (mode E + HSCROL, LMS on the first line, the second line continues at LMS+48),
+4 dashboard lines (mode 2, LMS `$751A`), JVB. Mode E pixel = 1 colour clock; colours 0 COLBK, 1 COLPF0,
+2 COLPF1, 3 COLPF2.
+
+**Picture rule (live, render check 7d).** Displayed wide-playfield pixel p (0..191, p=0 at hpos `$20`) of a line
+shows the bitmap's **linear** pixel `4*(A-$2000) + p - HSCROL`, A = the line's fetch address (LMS or LMS+48).
+The bitmap is therefore a 48-byte-stride picture (192 px rows) read through a sliding window; the window always
+straddles two 192-px rows (7e). Altirra's 336-px screenshot shows p = 12..179 (x = 2p-24), rows = beam-16.
+
+**Road position bytes (live).** One byte p_k per pair k = 0..50 (beam 83+2k, 84+2k), zp `$E5-2k` (odd
+addresses `$E5..$81`; the even bytes between hold the per-line slopes and are scratch on odd frames).
+`road_dl_build $B5F9` (even frames only) writes LMS lo = `T_k[15-(p>>4)] + base_k` (`tab_1000` columns 1-5,
+stride 16: 4 bytes per step) and HSCROL = `p & 15` (stored as `p^$F0` twice per pair in `hscrol_tab $74A6-$750D`,
+`$750D` = beam 83 ... `$74A8` = beam 184). Net effect: **window start = C_k - p_k**, one pixel per unit, monotonic.
+LMS hi is fixed except pairs 4, 12, 20, 28, 36, 44 (hi = H or H-1 by the sign of `tab_1002`). Pair 0 lo comes
+from `tab_0FF4+16n` (no base; for p >= `$F0` that reads PMG P3 memory, not seen live). Pair 9 (beam 101-102,
+DL `$0A41`) points into a copy of the rows that would cross the 4 KB boundary at `$3000` (`$2C37`/`$2C67` <- `$3027`,
+kept current by the marking code): it shows exactly the natural rows' pixels (live, 7e), so a port can ignore it.
+
+**Pair positions (`road_accumulate $B1E6`, even frames, live).** p_0 = `$7C`; the 26 segment slopes `$7D+s`
+(each covers 4 lines from the bottom, 2 for s=0) are expanded per line with a carried fraction
+`v = (v_prev & $0F) + slope_s`, and the pair positions are summed upward: two lines per pair, each adding
+`pos_delta_tab $0800[v] = -(v>>4)` (8 -> +8). Straight road: slope 8 -> -1 per pair. `$26 = p_50 + $50`
+(road reference for off-road/station tests), `$28` = `$40` if p_50 < `$11`, `$80` if >= `$3C`.
+
+**Geometry (`road_geometry $AF85`, live).** 26 slopes from 8 perspective segments (ends `seg_end_tab $9378`: 6,11,15,19,
+22,24,25,26 entries); slope = `$BF + 8` with `$BF` = the running curve offset `$97`, which in a curve segment changes
+by `curve_inc_tab $9380` per entry (sign by the curve direction) plus `$99` every 4 entries; the segment where the
+far curve begins (`$5E & 7`) gets a transition from `$60` and `curve_entry_tab $1463`. Result
+`$7C = (sum of $BF >> 2) + view_x $6D + $59`. On odd frames the same loop also projects the road objects
+(`$B07F`, traffic x `$43,X`), not part of the road model.
+
+**Random road (`curve_step`, `$ACFF` + `$AEE0-$AF49`, live).** Odd frames: `$60 -= 2*speed`; each borrow is one
+step (even frames: `SEC` at `$ACF7`, no step; also none while a tune plays: `$ACFA` skips to `drive_tail`, the whole
+road freezes). `$5E`: bits 6-7 near curve, 4-5 far curve (0 straight, **1 = left, 3 = right** on screen (live: mean curvature of the
+line positions -28.7 / +22.4 on `day`); 2 is mapped to 0),
+bits 0-2 the segment (7..1) where the far curve starts: it moves one segment toward the car per step, at 1 the far
+curve becomes the near one. Otherwise `$6A` counts down; at 0 a new far curve `rng_lo & $30` (P = 1/2 straight,
+1/4 each direction) and `$6A = rng_hi`. Near a city (`$34` bit7) the far curve is forced to 1 with a transition at 7.
+Deterministic from `$5A/$5B` (spec 6b) on normal legs. **Exception:** on STEERING TEST legs (`$32=3`) each new road
+object spawned while `$34=0` sets `$5E=0` (`$ADA8-$ADAE`, POKEY-random object spawn, before the curve step): not in
+`curve_step`; see 7d.
+
+**Horizon (decode live; the scroll rule static, its result `$0A0F`/`$07` is a model input).** 13 lines from LMS
+`$0A0F:$0A10` (`$2267` at the leg start), HSCROL = `horizon_fine $07` written by the VBI (`$BE5A`; the DLI writes no
+HSCROL before beam 83). `view_scroll $AB9C` (steering): view delta -> `$6D`; `$07 = ($07 + delta) & 7`, on its
+carry/borrow LMS lo +-2 bytes, wrapping `>= $6D -> $67` and `< $62 -> $67`: lo stays in `$63-$6B` (live) and the
+mesas repeat every 24 px, so normally the horizon is a 24-px periodic strip at window `4*lo - $07` (5 coarse x 8 fine
+positions). Exception: each 192-px data line ends with a 4-px non-periodic tail (cols 188-191) that enters the window
+at lo `$63`/`$6B` (85 % of horizon line-frames are exactly periodic). Horizon objects P0/P1 at `$31`/`$31+$70`.
+
+**City approach (live, trace `city_skyline`; reached by poking the distance to 135.0 miles, then natural driving).**
+Below 130 miles `$34` bit7: the horizon LMS no longer wraps and drifts through memory with the (forced) curve
+(`$2267` -> `$2040` in ~1,300 frames, the horizon shows other bitmap rows); at lo < `$16` with hi `$20` (`$A9E3`) it
+switches to the city skyline at `$2536` (here at 52.5 miles). Then per mile (units digit change, near road straight,
+`$AA7C`) `$33` 8 -> 6 -> 4 -> 2: `skyline_rows $7AF8` (even and odd frames) points the top (8-`$33`)/2 road pairs at
+skyline rows (horizon LMS + `tab_1009/1014`), and the DLI skips HSCROL/ground/road colours for the first 8-`$33`
+road lines (`CPX $33`, SMC `$8E26`); after that the skyline LMS rises `+$30` (one row) per mile up to `$2756`. The VBI then
+takes the horizon colours per destination city (`tab_45C4/45AB/4592`, night `tab_460F/45F6/45DD`, fog 4), and
+`curve_step` keeps the far curve straight (`$5E |= 7`).
+
+### 7b. Road bitmap `$2000-$3FFF` and the centre-line markings
+
+**Static content** (built at `warm_start` `$A13A-$A1B9` via `sub_81A3`, horizon ground strip `$24D6` per terrain at
+`$BA19`; extracted live by `tools/road_bitmap.py` -> `assets/atari/extracted/road_bitmap_2000_3fff.bin/.png`, markings
+cleared): rows of 48 bytes. Rows ~12-21 = the horizon strip (13 displayed lines from `$2267`, 24-px periodic mesas;
+colours 1-3 = horizon COLPF0/1/2), rows 64-168 = the road: a right-angled triangle (left edge vertical, right edge
+one pixel wider per row) whose perspective and curves come entirely from the per-line window (7a). Edges and centre
+line use colour 1/2 (band colours, 7c), surface colour 3 (COLPF2 = road colour), outside colour 0 (COLBK = ground).
+Terrain changes only the horizon art (`$2269-$2AFD`: snow 768 bytes, fog 599 bytes differ from plains; extracted as
+`road_bitmap_2000_3fff_terrain0D/0E.*`; terrains 9, `$0B`, `$0C` not captured). Rows ~50-57 hold the city skyline (7a).
+
+**Markings = the 59-byte writes of Stage 0 (live: every bitmap change while driving is one of these).**
+`road_markings $B412`, **odd frames only** (30 Hz), skipped while a tune plays: `mark_phase $2B -= min(2*speed, $74)`;
+phase = `$2B >> 4` (0-15) selects table `$94EA` (0-7) or `$92F4` (8-15) and bit `tab_93EA[phase]`. 47 steps s:
+byte at `$2F37 + $60*s + 2 + (s+1)/4` and the same column one row down get `$DF/$F7/$FD/$7F` (pixel (s+1)%4 =
+colour 1) when the table bit is set, else `$FF`: a diagonal centre line from row 81 col 9 to row 173 col 20 (2 rows
+per step). Then `$2F39 = $DF`, `$2C39 = $2C69 = ($2FF9)` (the pair-9 copy). The last 2 steps are outside the
+bitmap: they write `$4024`, `$4054`, `$4084`, `$40B4`; **`$40B4` = `tab_40A6[14]`, the avg-mph minutes table
+(spec 5b) entry for 14 minutes**, which therefore holds `$FD`/`$FF` (the file ships with `$FD`). Steps 44-46 read
+table bytes past the 44-entry tables. 16 phases -> marking variants: see 7f. At speed 0 the phase does not move.
+
+### 7c. DLI kernel colours and the traffic bands (live: every kernel write of every traced frame)
+
+Writes take effect on the line where they land; a store at machine cycle >= 104 counts for the next line. Lines
+advance at each `STA WSYNC` plus two measured crossings where the code runs past a line end under the horizon DMA
+(`$8D74` -> beam 71, `$8E1A` -> beam 81). Band-start stores land mid-line (x 21-91): that line is split.
+
+| Beam | Register(s) | Value |
+|---|---|---|
+| 70-82 (VBI) | COLBK, COLPF1, COLPF2, HSCROL, COLPM0/1, SIZEP0/1, HPOSP0/1 | sky `$00` (incl. the sunset ramp `$BE1D`), horizon `tab_9201`/`tab_91E1` by terrain (day) or `$79` (night), snow at night `6`/`8`; `$07`; P0/P1 horizon objects `2`(fog)/`$0D`(day)/`9`(night), x `$31`, `$31+$70` |
+| 70 | COLPF0, COLPF3 | `$13` (VBI: `tab_91F1[...]`, horizon colour 1), `$22` (roadside object colour, fifth player) |
+| 70-71 | SIZEM, HPOSM3..0 | `tab_9F58[$2E]`; `$2D` + k*`tab_9F54[SIZEM&3]` (the roadside object, 4 missiles) |
+| 73-78 | COLBK | dusk only: `tab_90F1[$01]`, `$01` -1 every 2 lines (`$01` bit7 = off) |
+| 79 | HPOSP0/1, COLPM1 | player car x `$3F`, `$86` |
+| 80-81 | PRIOR `$11`, SIZEP0/1 `$11`, COLPM3 (line 81 on the fog / snow-day branches: more cycles), COLPM0 | COLPM3 = fog 4 / snow-night 4 / `tab_105B[$32]` (day) / `tab_1056[$32]` (night); COLPM0 = 0 day, 2 night |
+| 83-90 | HSCROL, COLBK, COLPF2 | `hscrol_tab`; ground `$42`; road colour = SMC `$8E2D` = `tab_90E1[$30]` (day) / `[$79]` (night), 2 for snow at night. Only for X < `$33` (all 8 lines unless the skyline grows). COLPF0/1 there still hold the horizon colours `$13`/VBI |
+| 91-184 | per line HSCROL; per band COLPF0+COLPF1, COLPM2, SIZEP2/3, HPOSP2/3 | 7 bands X=6..0 (top to bottom): `band_colpf $C1,X` (`tab_9218[terrain]`+(6-X) by day, 2+(6-X) at night and snow-night), `$BA,X`, `band_size_tab $9B5A,X`, `band_car_x $43,X`; band X ends when the line counter Y = `band_end $F5,X` (from `($09)`, 7c) |
+| 185- | COLPF2 `0`, COLPF1 `$0A`, PRIOR 8, COLBK `0` | dashboard |
+
+COLBK stays the ground colour `$42` and COLPF2 the road colour over the whole road: **per frame the road has 4
+playfield colours per band** (COLBK, COLPF2 fixed; COLPF0 = COLPF1 per band, stepping +1 per band = luminance +2
+every 2 bands). Edges and the centre line share the band colour.
+
+**Traffic-car multiplexing.** P2+P3 are one traffic car per band (same HPOS and size, COLPM2 per band, COLPM3 per
+frame), 7 bands -> up to 7 cars on screen, at most one per line. Band boundaries: `band_tab_ptr $09` (hi `$14`)
+= `(($61>>1)&$78) + $5C` on odd frames, then -1; `band_tables $7B19` copies 7 line counters to `$F5-$FB` every frame,
+so the bands slide toward the car as `$61` advances. Car shapes are copied into P2/P3 memory per band on odd frames
+(`$B593`); sizes `$9B5A` = `$55` (double) for the two nearest bands when occupied, else normal. M0-M3 = one roadside
+object (4 missiles side by side, fifth-player colour COLPF3 = `$22`), P0+P1 = the player car (double width) from
+beam 79, the horizon objects above.
+
+### 7d. Model and validation (`tools/road_model.py`, `tools/road_validate.py`)
+
+Layers (hand transcription, carry-exact): `curve_step` (r), `geometry` (d), `accumulate` (c), `dl_build` (b, + `sub_7af8`),
+`markings` (m), `vbi_state` + `decode` (a: the DLI kernel at line level, with the measured line crossings), `source`/
+`nes_lines` (per line: fetch address, `pix0`, row, x, HSCROL, COLBK/COLPF0-2, marking phase). `frame()` = the logic of one frame from
+the RAM at `$AF85` (after `curve_step`, which runs earlier in the frame and is checked against the previous frame): odd frames
+`markings` + `sub_7af8`, even frames `geometry` + `accumulate` + `dl_build` (+ `sub_7af8`). `decode` needs the zero page at
+DLI entry (traffic x, band tables and colours are set later in the frame). Exception to "deterministic": see `$ADAE` below.
+**Inputs actually read** (read tracker): road state `$5E $60 $6A $6D $2B $2F $34 $5D $5F` (+ `$5A/$5B` for a new curve),
+`$09/$0A` + `($09)`, `$33`, horizon `$0A0F/$0A10` and `$07`; colours/objects `$00 $01 $13 $22 $2D $2E $30-$32 $3D $3F $42 $43-$49
+$79 $BA-$C7 $F5-$FB`, `tab_9B5A-9B60`, `tab_9F58/59` (written at run time by `$B309`); static tables `$0800` (built at
+warm_start), `$1000-$10FF`, `$1463+8k`, `$9072`, `$90AD-$90CA`, `$90E1`, `$90F1`, `$91E1-$9220`, `$92F4`, `$93EA`, `$94EA`,
+`$9377-$938A`, `$45xx/$46xx` (skyline colours). The horizon scroll (`$AB9C`) is not modelled: `$0A0F`/`$07` are inputs.
+
+**Traces** (NTSC, `tests/data/road_trace_*.json.gz`, every driving frame; natural input unless noted): `day` 1,990 frames
+(LA -> Albuquerque: straights, curves both ways, cruise, brake to 0 and restart, off-road weaves), `night` 600 (OPTION x8,
+start hour 7; dusk ramp by poke of tod), `snow` 600 (Billings -> Denver by poke of the map leg; snow at night by poke of
+tod), `fog` 300 (St. Louis -> Cincinnati by poke), `city` 388 (CITY LIMITS and arrival, distance by poke), `city_skyline`
+760 (see 7a), `steering` 300 (STEERING TEST leg Detroit -> Cincinnati by poke: hazard `$32=3` colour tables).
+Run times 3-10 min each (`--lite` ~0.4 s/frame). **Result: 4,938 frames, every layer byte-exact on every frame except
+one `curve_step` frame on `steering`** (live `$5E=0` from the `$ADAE` object-spawn reset, model `$37`) (geometry and accumulate 995/995 and DL build
+995/995 on `day`, where those intermediate stops were recorded; the other traces check them end to end), every kernel
+register write of every frame (value and effective line), all bitmap changes, curve state; **render check: 40
+screenshots of the published traces, every playfield pixel identical** (horizon + road, beam 70-184; pixels covered
+by a player/missile are masked, so object positions/shapes are not render-verified).
+Explained, not hidden: (1) `tab_9F58/59` were not recorded in `day` (545 frames take them from the live SIZEM write);
+(2) the DL bytes `$0A05/$0A06` (message line, VBI) and `$0A0F/$0A10` (horizon, steering) are outside the road layers;
+(3) one gap in `city_skyline` (untraced fast-forward) skips the cross-frame checks for one frame; (4) frames while a
+tune plays are not recorded (no driving logic runs).
+
+### 7e. NES-relevant numbers (normal driving, 3,878 frames; `tools/road_stats.py` -> `tests/data/road_stats.json`)
+
+- **30 Hz road:** DL/HSCROL change on even frames only, markings on odd frames only; at speed 0 nothing moves but the view.
+- **Rows:** road lines use bitmap rows 65-168 (about one row per beam line, 104 rows), horizon rows 13-25;
+  116 rows in all. Each line's window covers parts of 2 rows (linear read). A cylindrical per-row picture (wrap inside the
+  row) gives the same pixels on beam 95-184 always and on beam 83-94 in 72-78 % of frames (else 1-4 px differ, up to 19 px
+  on beam 83). The pair-9 jump-back always equals the natural rows (7,756/7,756).
+- **X offsets:** per line the window start moves over at most 124 px (beam 83) down to 46 px (beam 184); 124 distinct
+  shifts; **50 % of line-frames start on an odd Atari pixel** (half NES pixel at 1.5x); HSCROL uses all 16 values.
+  Visible width in Altirra: 168 of the 192 wide-playfield pixels (p 12-179).
+- **Horizon:** 24-px periodic strip, 40 window positions; near a city it drifts through memory and becomes the skyline (7a).
+- **Colours:** per line COLBK = ground, COLPF2 = road (fixed per frame), COLPF0 = COLPF1 = band colour (7 bands, +1 per
+  band); beam 83-90 use the horizon COLPF0/1. Sky ramp only at dusk (beam 73-78).
+- **Markings:** 16 phases, 16 distinct variants, 47 steps (2 rows each, rows 81-173), updated at 30 Hz; phase speed
+  `min(2*speed, $74)`/16 per odd frame.
+- **Objects per scanline:** by design at most 3 objects per road line: the player car (P0+P1 overlaid, double width,
+  16 colour clocks), one traffic car (P2+P3 overlaid, one per band, 8 or 16 cc) and one roadside object (4 missiles,
+  8 or 16 cc wide since SIZEM is `$00`/`$55`); above beam 79 the two horizon objects. Worst case at 1.5x: 3 x 3 = **9 NES
+  sprites on one line** (> 8). Observed in 42 screenshots: at most 2 objects / 6 NES sprites per line.
+
+### 7f. Open questions (Stage 3)
+
+- The horizon scroll `$AB9C` (steering delta -> `$07`/`$0A0F`/`$31`) is static only; steering itself is Stage 5.
+- Horizon art for terrains 9, `$0B`, `$0C` and other routes not extracted (built by `sub_80FC` at the leg start).
+- The left edge for HSCROL > 12 (p < HSCROL reads the previous byte) is outside Altirra's visible window; real TV overscan
+  not checked. P/M hpos to screenshot mapping (x = 2*(hpos-`$2C`)) is derived from the playfield calibration only.
+- `$40B4` (`tab_40A6[14]`, avg-mph minutes) is overwritten by the markings: effect on the 14-minute avg mph not checked live.
+- Traffic-car shapes, positions `$43,X` and the odd-frame object projection (`$B07F`) are Stage 5 (only their band
+  multiplexing is covered here).

@@ -1,0 +1,496 @@
+{
+ "render": {
+  "city_00000": {
+   "pixels": 18992,
+   "mismatch": 0,
+   "pmg_masked": 328,
+   "bad_lines": {}
+  },
+  "city_00100": {
+   "pixels": 18798,
+   "mismatch": 0,
+   "pmg_masked": 522,
+   "bad_lines": {}
+  },
+  "city_00200": {
+   "pixels": 18702,
+   "mismatch": 0,
+   "pmg_masked": 618,
+   "bad_lines": {}
+  },
+  "city_00300": {
+   "pixels": 18742,
+   "mismatch": 0,
+   "pmg_masked": 578,
+   "bad_lines": {}
+  },
+  "city_skyline_00000": {
+   "pixels": 18992,
+   "mismatch": 0,
+   "pmg_masked": 328,
+   "bad_lines": {}
+  },
+  "city_skyline_00100": {
+   "pixels": 18648,
+   "mismatch": 0,
+   "pmg_masked": 672,
+   "bad_lines": {}
+  },
+  "city_skyline_00200": {
+   "pixels": 18932,
+   "mismatch": 0,
+   "pmg_masked": 388,
+   "bad_lines": {}
+  },
+  "city_skyline_00300": {
+   "pixels": 18682,
+   "mismatch": 0,
+   "pmg_masked": 638,
+   "bad_lines": {}
+  },
+  "city_skyline_00400": {
+   "pixels": 18882,
+   "mismatch": 0,
+   "pmg_masked": 438,
+   "bad_lines": {}
+  },
+  "city_skyline_00500": {
+   "pixels": 18964,
+   "mismatch": 0,
+   "pmg_masked": 356,
+   "bad_lines": {}
+  },
+  "city_skyline_00600": {
+   "pixels": 18790,
+   "mismatch": 0,
+   "pmg_masked": 530,
+   "bad_lines": {}
+  },
+  "city_skyline_00700": {
+   "pixels": 18956,
+   "mismatch": 0,
+   "pmg_masked": 364,
+   "bad_lines": {}
+  },
+  "day_00000": {
+   "pixels": 18992,
+   "mismatch": 0,
+   "pmg_masked": 328,
+   "bad_lines": {}
+  },
+  "day_00150": {
+   "pixels": 18864,
+   "mismatch": 0,
+   "pmg_masked": 456,
+   "bad_lines": {}
+  },
+  "day_00300": {
+   "pixels": 18810,
+   "mismatch": 0,
+   "pmg_masked": 510,
+   "bad_lines": {}
+  },
+  "day_00450": {
+   "pixels": 18794,
+   "mismatch": 0,
+   "pmg_masked": 526,
+   "bad_lines": {}
+  },
+  "day_00600": {
+   "pixels": 18860,
+   "mismatch": 0,
+   "pmg_masked": 460,
+   "bad_lines": {}
+  },
+  "day_00750": {
+   "pixels": 18657,
+   "mismatch": 0,
+   "pmg_masked": 663,
+   "bad_lines": {}
+  },
+  "day_00900": {
+   "pixels": 18663,
+   "mismatch": 0,
+   "pmg_masked": 657,
+   "bad_lines": {}
+  },
+  "day_01050": {
+   "pixels": 18739,
+   "mismatch": 0,
+   "pmg_masked": 581,
+   "bad_lines": {}
+  },
+  "day_01200": {
+   "pixels": 18767,
+   "mismatch": 0,
+   "pmg_masked": 553,
+   "bad_lines": {}
+  },
+  "day_01350": {
+   "pixels": 18962,
+   "mismatch": 0,
+   "pmg_masked": 358,
+   "bad_lines": {}
+  },
+  "day_01500": {
+   "pixels": 18848,
+   "mismatch": 0,
+   "pmg_masked": 472,
+   "bad_lines": {}
+  },
+  "day_01650": {
+   "pixels": 18808,
+   "mismatch": 0,
+   "pmg_masked": 512,
+   "bad_lines": {}
+  },
+  "day_01800": {
+   "pixels": 18926,
+   "mismatch": 0,
+   "pmg_masked": 394,
+   "bad_lines": {}
+  },
+  "day_01950": {
+   "pixels": 18926,
+   "mismatch": 0,
+   "pmg_masked": 394,
+   "bad_lines": {}
+  },
+  "fog_00000": {
+   "pixels": 19015,
+   "mismatch": 0,
+   "pmg_masked": 305,
+   "bad_lines": {}
+  },
+  "fog_00100": {
+   "pixels": 18915,
+   "mismatch": 0,
+   "pmg_masked": 405,
+   "bad_lines": {}
+  },
+  "fog_00200": {
+   "pixels": 18875,
+   "mismatch": 0,
+   "pmg_masked": 445,
+   "bad_lines": {}
+  },
+  "night_00000": {
+   "pixels": 18995,
+   "mismatch": 0,
+   "pmg_masked": 325,
+   "bad_lines": {}
+  },
+  "night_00150": {
+   "pixels": 18876,
+   "mismatch": 0,
+   "pmg_masked": 444,
+   "bad_lines": {}
+  },
+  "night_00300": {
+   "pixels": 18688,
+   "mismatch": 0,
+   "pmg_masked": 632,
+   "bad_lines": {}
+  },
+  "night_00450": {
+   "pixels": 18940,
+   "mismatch": 0,
+   "pmg_masked": 380,
+   "bad_lines": {}
+  },
+  "snow_00000": {
+   "pixels": 19012,
+   "mismatch": 0,
+   "pmg_masked": 308,
+   "bad_lines": {}
+  },
+  "snow_00150": {
+   "pixels": 18798,
+   "mismatch": 0,
+   "pmg_masked": 522,
+   "bad_lines": {}
+  },
+  "snow_00300": {
+   "pixels": 18838,
+   "mismatch": 0,
+   "pmg_masked": 482,
+   "bad_lines": {}
+  },
+  "snow_00450": {
+   "pixels": 18764,
+   "mismatch": 0,
+   "pmg_masked": 556,
+   "bad_lines": {}
+  },
+  "steering_00000": {
+   "pixels": 19020,
+   "mismatch": 0,
+   "pmg_masked": 300,
+   "bad_lines": {}
+  },
+  "steering_00100": {
+   "pixels": 18944,
+   "mismatch": 0,
+   "pmg_masked": 376,
+   "bad_lines": {}
+  },
+  "steering_00200": {
+   "pixels": 18928,
+   "mismatch": 0,
+   "pmg_masked": 392,
+   "bad_lines": {}
+  }
+ },
+ "road_trace_day.json.gz": {
+  "a_kernel_writes": [
+   1990,
+   1990
+  ],
+  "a_per_line_state": [
+   1990,
+   1990
+  ],
+  "a_vbi_start_state": [
+   1990,
+   1990
+  ],
+  "b_dl_build": [
+   995,
+   995
+  ],
+  "c_accumulate": [
+   995,
+   995
+  ],
+  "d_geometry": [
+   995,
+   995
+  ],
+  "e_end_to_end": [
+   1989,
+   1989
+  ],
+  "m_even_bitmap_kept": [
+   995,
+   995
+  ],
+  "m_markings": [
+   994,
+   994
+  ],
+  "note_s9f_from_live_SIZEM": 545,
+  "o_odd_dl_kept": [
+   994,
+   994
+  ],
+  "r_curve_step": [
+   1989,
+   1989
+  ]
+ },
+ "road_trace_night.json.gz": {
+  "a_kernel_writes": [
+   600,
+   600
+  ],
+  "a_per_line_state": [
+   600,
+   600
+  ],
+  "a_vbi_start_state": [
+   600,
+   600
+  ],
+  "e_end_to_end": [
+   599,
+   599
+  ],
+  "m_even_bitmap_kept": [
+   300,
+   300
+  ],
+  "m_markings": [
+   299,
+   299
+  ],
+  "o_odd_dl_kept": [
+   299,
+   299
+  ],
+  "r_curve_step": [
+   599,
+   599
+  ]
+ },
+ "road_trace_snow.json.gz": {
+  "a_kernel_writes": [
+   600,
+   600
+  ],
+  "a_per_line_state": [
+   600,
+   600
+  ],
+  "a_vbi_start_state": [
+   600,
+   600
+  ],
+  "e_end_to_end": [
+   599,
+   599
+  ],
+  "m_even_bitmap_kept": [
+   300,
+   300
+  ],
+  "m_markings": [
+   299,
+   299
+  ],
+  "o_odd_dl_kept": [
+   299,
+   299
+  ],
+  "r_curve_step": [
+   599,
+   599
+  ]
+ },
+ "road_trace_fog.json.gz": {
+  "a_kernel_writes": [
+   300,
+   300
+  ],
+  "a_per_line_state": [
+   300,
+   300
+  ],
+  "a_vbi_start_state": [
+   300,
+   300
+  ],
+  "e_end_to_end": [
+   299,
+   299
+  ],
+  "m_even_bitmap_kept": [
+   150,
+   150
+  ],
+  "m_markings": [
+   149,
+   149
+  ],
+  "o_odd_dl_kept": [
+   149,
+   149
+  ],
+  "r_curve_step": [
+   299,
+   299
+  ]
+ },
+ "road_trace_city.json.gz": {
+  "a_kernel_writes": [
+   388,
+   388
+  ],
+  "a_per_line_state": [
+   388,
+   388
+  ],
+  "a_vbi_start_state": [
+   388,
+   388
+  ],
+  "e_end_to_end": [
+   387,
+   387
+  ],
+  "m_even_bitmap_kept": [
+   194,
+   194
+  ],
+  "m_markings": [
+   193,
+   193
+  ],
+  "o_odd_dl_kept": [
+   193,
+   193
+  ],
+  "r_curve_step": [
+   387,
+   387
+  ]
+ },
+ "road_trace_city_skyline.json.gz": {
+  "a_kernel_writes": [
+   760,
+   760
+  ],
+  "a_per_line_state": [
+   760,
+   760
+  ],
+  "a_vbi_start_state": [
+   760,
+   760
+  ],
+  "e_end_to_end": [
+   758,
+   758
+  ],
+  "m_even_bitmap_kept": [
+   380,
+   380
+  ],
+  "m_markings": [
+   378,
+   378
+  ],
+  "note_gap_in_trace_(cross-frame_layers_skipped)": 1,
+  "o_odd_dl_kept": [
+   378,
+   378
+  ],
+  "r_curve_step": [
+   758,
+   758
+  ]
+ },
+ "road_trace_steering.json.gz": {
+  "a_kernel_writes": [
+   300,
+   300
+  ],
+  "a_per_line_state": [
+   300,
+   300
+  ],
+  "a_vbi_start_state": [
+   300,
+   300
+  ],
+  "e_end_to_end": [
+   299,
+   299
+  ],
+  "m_even_bitmap_kept": [
+   150,
+   150
+  ],
+  "m_markings": [
+   149,
+   149
+  ],
+  "o_odd_dl_kept": [
+   149,
+   149
+  ],
+  "r_curve_step": [
+   298,
+   299
+  ]
+ }
+}

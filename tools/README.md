@@ -22,6 +22,15 @@ Add each new tool to the table below with a one-line purpose.
 | `tools/atari_pokey_capture.py` | Stage 1 step 5: per-frame POKEY AUDF/AUDC/AUDCTL capture along a timeline in real play (sound inventory) |
 | `tools/disasm_trace.py` | Stage 1: recursive-descent disassembly with code/data separation from `$A010`/`$8D34`/`$BD24` + coverage PCs; merges hand names from `docs/atari_labels.json` -> `docs/atari_disasm_*.txt` + `docs/atari_disasm_index.txt`. `python -I` |
 | `tools/atari_state_trace.py` | Stage 1: samples chosen RAM bytes every N frames along a timeline and prints the transitions (`--addrs 3E,5C --every 10`) |
+| `tools/atari_road_trace.py` | Stage 3: per-frame road trace in real play (scenarios `day`, `night`, `snow`, `fog`, `city`, `city_skyline`; autopilot + scripted brake/weave/pokes, untraced `fast` phases; `--lite` skips the `$B1E6`/`$B5F9` stops; keep each run under ~10 min): ZP at `$AF85`, `$7C-$E5` at `$B1E6`/`$B5F9`, DL/HSCROL table/bitmap diff at the DLI, every DLI-kernel register write (CPU history) -> `tests/data/road_trace_*.json.gz`; `--shots N` adds RAM + screenshot for the render check. ~0.65 s/frame (`--lite` ~0.4) |
+| `tools/atari_re_drive.py` | Stage 1 leftovers: per-frame trace in real play after a `--setup` timeline: autopilot (`--policy auto`, `--weave`, `--brake-at`) or scripted input (`--policy script`), records any `--watch` addresses (incl. SMC operands) and with `--pokey` AUDF/AUDC/AUDCTL every frame -> `tests/data/re_*.json` (~12 frames/s) |
+| `tools/atari_steer_model.py` | Spec 5i: exact per-frame steering model (`$AADC`, dither, snow, skid, curve push) checked against an `atari_re_drive.py` trace (`re_steer*.json`: 0 mismatches) |
+| `tools/atari_dials.py` | Spec 5j: the 44 dial needle shapes -> `tests/data/atari_dial_needles.json`; `--check` runs the rpm/mph needle step model against a trace (`re_dials_drive.json`: 0 mismatches) |
+| `tools/atari_standings.py` | Spec 5k: decodes the 4 x 10 standings records (25 bytes: name, date, miles, ET) from the entry image or a RAM dump -> `tests/data/atari_standings.json`. `python -I` |
+| `tools/road_model.py` | Stage 3: validated hand transcription of the road code: `curve_step`, `geometry`, `accumulate`, `dl_build`, `markings`, `vbi_state`, `decode` (DLI kernel: per beam line source address, HSCROL, colours, P2/P3 bands) and `source()` (linear bitmap pixel of each line). Spec section 7 |
+| `tools/road_validate.py` | Stage 3: checks `road_model.py` layer by layer and end to end against the road traces (byte-exact per frame, mismatches listed); `--render DIR` renders the playfield from the model and compares with the Altirra screenshots. `python -I` |
+| `tools/road_bitmap.py` | Stage 3: road bitmap `$2000-$3FFF` with markings cleared + PNG + the 47 marking steps and 16 phase variants -> `assets/atari/extracted/road_bitmap_2000_3fff.*`, `road_markings.json`; compares the bitmaps of several traces |
+| `tools/road_stats.py` | Stage 3: NES-relevant numbers from the traces (rows used, X offsets/shifts, odd offsets at 1.5x, row wrap, jump-back pair, objects and NES sprites per scanline from the shots) -> `tests/data/road_stats.json` |
 | `tools/profile_report.py` | Buckets `atari_profile.py` JSON by speed and road spread, prints peaks |
 | `tests/feasibility/build.ps1` | Builds the Stage 0 NES scroll-kernel test ROM (`build/feasibility/kernel_test.nes`) with overlap/alignment checks |
 | `tests/feasibility/measure.mjs` | Mesen Lua probe: NMI / windows / band cycles, hit line, hblank write dots over N frames |
@@ -53,3 +62,21 @@ Source: `C:\dev\AI\!ATARI_PORTS\river-raid-port`. Each hard-codes River Raid's X
 * `AltirraBridge.from_token_file()` fails on stale token files; pass the live server's token path when known.
 * `frame(n)` is a gate: the next command waits for `n` emulated frames.
 * The bundled GBDK `lcc` needs `-mmos6502:nes` (not `-mnes`) for NES targets.
+
+## Art pipeline (Stage 3/4)
+
+| Tool | Purpose |
+|---|---|
+| `tools/atari_palette.py` | Altirra NTSC palette (rendered COLBK sweep, `--fetch --port 67xx`) + Mesen 2C02 palette (`MesenCE-MCP/settings.json`), both checked against real screenshots; CIEDE2000 nearest NES colour per Atari byte -> `tests/data/palette_map.json`, swatch `shots/palette/atari_vs_nes.png`. Also measures the screenshot geometry (clock `$30` = x 8, DL line D = y D-8). Offline re-run: no args |
+| `tools/resample15.py` | 1.5x horizontal resample (D3): Altirra screenshot (`--png`, `--rows` DL lines, `--window normal/visible`) or raw mode-E bytes -> 256-px PNG; refuses hi-res rows unless `--hires-ok` or `--hires keep34:A:B`. Test: `python -I tests/host_resample.py` |
+| `tools/nes_chr.py` | `convert`: PNG -> CHR (gb-interleaved for `set_bkg_data`, or `--format native`), map, packed attributes, palettes as `.c/.h`, decode self-check, `--png2asset-check`. `analyze`: unique tiles, tiles/16x16 areas over 3 colours, palettes needed, per `--region`, `--scan-phases` |
+| `tools/nes_road_gen.py` | Stage 4 main-ROM road data: generates `src/nes/gen/*` (kernel, tables, init state) from the spike A generators and `src/config.h` D15 geometry; `check` mode verifies the generated files are current |
+| `tools/spike_extras_gen.py`, `tools/spike_extras_needles.py` | Stage 4 extras budget spike (`tests/spike_extras/`): test data for OAM/collision/dashboard micro-benchmarks; needle shape/tile analysis |
+| `tools/city_skyline.py` | City approach / skyline study (`docs/CITY_SKYLINE.md`): trace stats, layout options A / A-hold / B, mock PNGs to `shots/city/` |
+| `tools/atari_skyline.py` | Per-city skylines + per-terrain mesa strips from the static `sub_80FC` block copies (`docs/CITY_SKYLINES_PER_CITY.md`): rebuild check against every road trace bitmap, `assets/atari/extracted/skyline_*.bin/.png`, option-A rows/tiles/swap per city -> `tests/data/city_skylines_per_city.json`, sheet `shots/city/per_city/`. `python -I` |
+| `tools/dash_atari.py` | Stage 4 / G4: Atari dashboard renderer from a RAM dump (mode-2 chars `$7000`/`$751A` + dashboard PMG from the DLI tail SMC, GTIA hi-res rule); `check --all` = 0 px vs 52 screenshots (blink phase explained) -> `tests/data/dash_render_check.json`. `python -I` |
+| `tools/dash_g4.py` | Stage 4 / G4: dashboard candidates A left / B keep34 / C or34 / D per-glyph fit at D15, over 538 dynamic states (needles, digits, odometer roll, fuel, radar, blink): CHR, palettes, attribute conflicts, per-update CHR-RAM bytes -> `tests/data/dash_g4.json`, `shots/dashboard/g4_*.png`, `assets/nes/dashboard/<rule>/` (`docs/DASHBOARD_G4.md`). `python -I` |
+| `tools/dash_msg.py` | Stage 4: message line (mode 6, OS font, narrow playfield) -> NES 12-px chars; 0 px vs 36 screenshots; tiles -> `assets/nes/dashboard/msg/`, `shots/dashboard/msg_lines.png`, `tests/data/dash_msg.json`. `python -I` |
+| `tools/nes_layout_check.py` | Main-ROM screen-memory plan (`docs/NES_SCREEN_LAYOUT.md`): checks layout L1 against `src/nes/gen/road_init.s` (no row overlaps, variant rule, 480 attribute quadrants, double-duty cells = solid ground, top/bottom `$1000` windows, skyline/mesa rows, CHR budget per table, palette-write cycle estimates; exit 1 on failure, `--json`); `strict` = pair count without double duty; `trim` = per-city bottom trim to N skyline rows. `python -I` |
+
+png2asset (`-map -pack_mode nes -use_nes_attributes -noflip`) gives the same tile count on a clean image but uses its own RGB->NES table (not Mesen's) and does not share colour 0 across BG palettes; `nes_chr.py` is the reference.

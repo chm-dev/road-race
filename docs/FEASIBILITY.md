@@ -259,3 +259,348 @@ Findings:
    `__shadow_OAM_base` (+256 bytes RAM, gate G1). Not decided here.
 7. **Overrun hazard:** if window A overruns past line 75, the kernel misses the hit and polls `$2002` through the
    next vblank; a `$2002` read on the vblank-set cycle can swallow that NMI. The game loop will need a guard.
+
+## Stage 3: prototype A (per-scanline X+Y hblank kernel road)
+
+Measured 2026-12-03 on `roms/spike_a.nes` (`tests/spike_a/`, NOT the game ROM) in MesenCE-MCP NTSC, 2,650 frames
+of trace playback (stream = day 1,989 + night 599 frames of `tests/data/road_trace_*.json.gz`, one trace frame per NES frame).
+Reproduce:
+
+```powershell
+.\tests\spike_a\spike_a.ps1                                   # gen (tools/spike_a_layout.py gen) + build + checks
+node tests/spike_a/measure_a.mjs probe 2650                   # -> tests/data/spike_a_probe.json
+node tests/spike_a/measure_a.mjs shots 10,300,500,900,1300,1700,2050,2300,2501
+node tests/spike_a/measure_a.mjs seq 430:12                   # 12 consecutive FREE-RUNNING frames, road moving
+python -I tests/spike_a/compare_shots.py                      # -> tests/data/spike_a_shots.json, shots/spike_a/cmp_f*.png
+python -I tools/spike_a_layout.py stats|compare|jitter --traces day,night   # host layout, CHR, all-frame compare
+```
+
+**Design (derived from the model, not chosen by eye).** One nametable pixel row per Atari beam line (13 horizon + 102
+road), holding that line's linear source span (all window starts seen in the traces + 2 px), row-aligned and
+resampled 1.5x with the D15 rule. Per line the window start in row coordinates is `a0 = D_k - p_k` (road pair k,
+`p_k` from `road_accumulate`; `pix0 + p_k` is constant per line on every traced frame, D_k = 141 for all pairs) or
+`4*($0A0F-$63) - $07 + 9` (horizon); scroll X = `(3*a0 >> 1) - 2` from 3 page-aligned 256-byte tables. Markings:
+each road line 97-184 shows exactly one centre-line pixel (step `(L-97)/2`, x = 37+s; checked on all frames), so a
+second "marking on" row sits at Y+128 (same second `$2006` byte) and the kernel picks it per line from a 16x44 ROM
+table `VAR[phase]` via a ZP pointer set on odd frames. The kernel is unrolled (115 lines, no branches, 114/114/113
+cycles) and does the table lookups itself in the line's dead time, so no per-line RAM tables exist: RAM = jk[51] +
+jh + vp(2) + 2 temps = 56 B (Stage 2 tables: 306 B). Top (0-62) and bottom (178-239) regions render through BG table
+`$1000`, where the road tile indices are blank, so road rows scrolled into view there show nothing (2 extra `$2000`
+writes in hblank). `road_geometry $AF85` and `road_accumulate $B1E6` run as carried-over 6502 (`atari_road.s`,
+Atari ZP `$78-$E5` at its own addresses) on the traced inputs; a per-frame checksum of the model's `$7C` + 51 pair
+bytes is checked in the ROM (8-bit additive, every even frame). Frame loop: NMI -> window A (idle) -> kernel ->
+window B: the frame's road logic (as on the Atari: logic after the band); its palette shadow is then uploaded by
+the next NMI, before the band that shows it (running it in window A would show every palette change one frame late).
+
+| metric | prototype A (measured unless marked) |
+|---|---|
+| band (hit -> done), 115 lines incl. horizon | **13,160** constant (Stage 2, 102 lines: 11,681; +1,479 for the 13 horizon lines) |
+| NMI | 844-849 (+~29 entry/rti) |
+| free: window A (NMI exit -> hit) + window B (band end -> NMI) | 8,559-8,566 + 7,181-7,189 = **15,740** (Stage 2: 17,210) |
+| even-frame road work, Atari code carried over (geometry + accumulate) | 4,944-5,203 (already part of the Atari's ~12.5k) |
+| even-frame NES-only road work: jk build (replaces `$B5F9`) + horizon a0 | **573 + 8-69 = 642 peak** |
+| odd-frame NES-only road work: marking pointer (replaces the 47-step bitmap loop) + horizon a0 | 62-67 + 8-69 |
+| peak even frame, everything road (band + Atari road code + NES extras), all 1,326 even frames | 13,160 + 5,203 + 642; whole test logic incl. stream reading 5,650-6,066 in window B (ends by line 238; >= 325 left before the NMI) |
+| margin vs FEASIBILITY ~4.5k | 15,740 - 12,500 - 642 = **~2.6k** (A uses ~2.1k of it: 1,479 band + 642 extras); not credited: the Atari's own `$B5F9`/`$B412` cost inside the 12.5k (not measured) |
+| VRAM bytes per frame (road, horizon, markings) | **0** (palette changes go through the NMI's fixed 32-byte upload) |
+| CHR tiles (road + horizon), displayed | **49** (55 in the whole nametable, indices 0-54 of table `$0000`); 104 if all three horizon terrains (plains/snow/fog) stay loaded. Table `$0000`: 201 free (dashboard estimate 110-120, `shots/resample/report_*.json`: fits). Table `$1000` must be blank at 0-54 (top/bottom trick), so font + sprite tiles + hit tiles share its 201 slots; a dashboard drawn in the bottom region would also come from `$1000` (or needs a third `$2000` write at line ~210) |
+| nametable | **512 px wide = VERTICAL mirroring** (road rows need 445 px, horizon 316); 203 of 240 rows + 16 label rows |
+| RAM | 56 B renderer (+ 110 B Atari ZP work area, game state) |
+| ROM | kernel 4,806 B unrolled + jk build ~0.4 KB + tables 1.8 KB (TX/TC/TN 768, VAR 1,024) |
+| kernel timing (2,650 frames) | hit line 62 dot 24-43; 116 X writes per frame at dots 263-284; v<-t 275-296; `$2000` 288-312 |
+| live table build vs model | 0 checksum errors in 2,650 frames (8-bit sum of `$7C` + 51 pairs); jk[51]/jh read back == model on the 9 held screenshots |
+| pixels vs model (host, all 2,590 frames, x 2-253, lines 63-177 = 28,980 px) | mean **337/frame** (1.2 %): half-pixel rounding 186 (only lines with odd a0, 0 on even), palette 152; max 1,737 (night, dusk sky ramp) |
+| Mesen screenshot vs host emulation of the kernel | **0 px** on 21 screenshots (9 held, 12 free-running consecutive 429-440 with the road moving; whole 256 px, palette included) |
+
+Findings:
+
+1. **Mirroring is a G2 item:** the kernel needs two nametables side by side (vertical mirroring; the spike patches
+   its own header, `build.ps1` and `roms/road_race.nes` stay single-screen). Rows: 203 used + labels; the real
+   message line + dashboard (~40 rows, packable into 32 using both 256-px halves) would leave ~5 rows: it fits, just.
+   Exact half pixels (two parity variants per row) would need ~2 x 203 rows, i.e. four-screen nametables; that
+   mapper 30 offers four-screen (with 32 KB CHR-RAM) is from memory, UNVERIFIED, and the tile count of that
+   layout was NOT measured: not built.
+2. **Half pixels:** 49 % of line-frames have an odd a0. Floor rounding puts an edge 0 px (78 %) or +1 px (22 %)
+   from the ideal 1.5x render, never more; moving edges then step 2/1 where the ideal steps 1/2 (155k of 500k
+   edge moves in the traces): a 1-px temporal wobble that does not accumulate. Free-running sequence
+   `shots/spike_a/f429-f440.png` (road moving, rounding class 279-289 px/frame): visibility is for the user's eye.
+3. **Palette class** (G3, not a kernel limit): one backdrop (sky) so the dusk COLBK ramp on beam 73-81 is lost
+   (worst frames); the 7 band colours are approximated by 3 road palettes on fixed attribute zones (beam 83-112 /
+   113-160 / 161-184, best split over the traces), zone colour = majority per frame.
+4. **No tearing possible:** the per-line inputs (jk, jh, vp) are written by window-B code and read by the kernel on
+   the same CPU, so a band can never show a half-built table (logic ended by line 238, before the NMI). No double
+   buffer needed (0 B). Rules for the real loop: accumulate + jk build must not be split by the kernel call, and
+   palette writes must land before the NMI that precedes the band using them (the B part of the split logic run).
+5. **Sprites:** the kernel leaves no CPU during lines 63-177, so no mid-band OAM rewrites: all objects come from one
+   OAM per frame (64 sprites, 8 per line). Up to 3 objects/line = 9 sprites at 1.5x (spec 7e); 8 if the roadside
+   object is narrow (SIZEM `$00`, 12 px). Options for the 9th: per-frame OAM order cycling (flicker at 30 Hz on those
+   lines) or a fixed priority (drop/clip the roadside object); not chosen. Sprite 0 is reserved for the hit (line 62).
+6. **Not covered by the prototype:** city approach (horizon LMS drifts, window starts -218..-8, span 378 px > 341:
+   more rows or a different horizon scheme), skyline rows, traffic/player sprites, the Atari's dl_build/markings
+   cost credit, real hardware timing (Mesen only; X writes keep >= 7 dots after dot 256).
+
+## Stage 3: prototype A flicker fixes
+
+2026-12-03, user report: (1) the upper quarter of the road edges/stripes flickers, worst at night; (2) the edge colour
+flickers between two reds. Both have one cause: **the zone band-colour vote** (`frame_palette`, majority of band pixels
+per fixed attribute zone `[7,0] [1,2,3] [4,5]`). Evidence (scratch scripts `build/scratch/spike_a_flicker/`):
+
+- **Geometry is not it (H2a-c rejected).** Shape-only (palette removed) port-only pixel toggles: top quarter 0.31 px/frame
+  day, 0.03 night (all trace frames); Atari-ideal vs NES toggles 2.6 vs 2.3 (day). Cylindrical wrap and half pixels give a
+  static offset that does not alternate.
+- **The original alternates bands too, in thin strips.** Live Altirra capture `night` frames 0-71 (port 6810, `zg`
+  identical to the stored trace on 72/72 frames): `$09` alternates `$8C/$CC` every 2 frames (frames 10-35), so band
+  boundaries jump ~5 lines back and forth at 15 Hz; e.g. beam 103-106 alternate `$02`/`$04`. Measured on the Altirra
+  screenshots (beam 83-184): 2.4 top lines/frame change band colour (12.7 whole road), largest contiguous run 12 lines.
+- **The port turned that into whole-zone blinks.** The vote sits near 50/50 and flips with every band update; the
+  zone (30-48 lines) changes colour. Mesen free-running, same frames: top 4.9 lines/frame, runs mean 25 / max 48 lines.
+  At night zone 0 flips `$0F`/`$2D`, and `$0F` (Atari band `$02`/`$03`) equals the `$0F` ground and road: **the top-quarter
+  edges vanish every other band update** (`shots/spike_a_flicker/sheet_night_10-17.png`). By day zones flip `$07`/`$06`
+  (top) and `$06`/`$17` (bottom; Atari `$34`->`$06` vs `$36`->`$17`, the map also changes hue). All traces: blinks of
+  >= 12 lines 15.1/s day, 14.1/s night.
+- **Fix (`tools/spike_a_layout.py` `ZoneColours`, used by `compare` and `spike_a_gen.generate`):** zone colour = the band
+  colour of one reference line (beam 102 / 137 / 172, min. colour error over day+night), taken only after it has been
+  wanted for 5 frames (3 band updates), and a contrast rule: a band colour that maps onto the ground/road NES colour while
+  the Atari colours differ uses `$2D` instead of `$0F`. Old rule: `--rule majority`; no contrast: `--no-contrast`.
+- **After:** Mesen night 2-65: 0 band-colour changes (before 4.9 top lines/frame); day 380-443: unchanged legit slides
+  (4 changes, 0 blinks, before and after). All traces: >= 12-line blinks 0.51/s day, 0.10/s night. Mesen == host render
+  0 px on all 256 sequence shots (before and after). Palette-class mismatch vs the model 152 -> 177 px/frame (lag + contrast).
+- **Cost:** spike kernel, CHR (49), RAM (56 B), rows, CPU unchanged (only the stream content changed: 15,147 -> 13,275 B).
+  The real game must compute the rule at runtime from `$F5-$FB`/`$C1,X`: 3 band lookups + a persistence counter on odd
+  frames, estimated ~0.2-0.3k cycles + 6 B RAM (not built). The pixel vote was not portable anyway.
+- **G3 choices left to the user:** (a) contrast rule on (night top band `$2D`, brighter than the Atari's near-black `$02`
+  but visible) vs off (`$0F`, edges invisible on the top quarter at night); (b) the filter drops the original's thin
+  15 Hz band strobe instead of copying it at zone size; (c) finer colour steps need attribute rewrites per 16-line area
+  (host estimate: 8 area changes/s day with persistence, 16-32 attribute bytes each; not built).
+
+## Stage 3: prototype B (tile-based road, no per-line kernel)
+
+Measured 2026-12-03, MesenCE-MCP (port 9101), NTSC. ROM `roms/spike_b.nes` (NOT the game: replays the recorded
+`day` 1,990 + `night` 600 trace frames in a loop). Reproduce:
+
+```powershell
+python -I tools/spike_b_road.py extract (Get-ChildItem tests/data/road_trace_*.json.gz).FullName
+python -I tools/spike_b_road.py shapes                  # full shape space from the validated model
+python -I tools/spike_b_gen.py --n 128                  # codebook + tests/spike_b/gen/*.c (ROM data)
+.\tests\spike_b\spike_b.ps1                             # roms/spike_b.nes
+node tests/spike_b/measure.mjs                          # -> tests/data/spike_b_measure.json, shots/spike_b/
+python -I tools/spike_b_compare.py                      # -> tests/data/spike_b_compare.json, shots/spike_b/cmp_*.png
+python -I tools/spike_b_fullspace.py --phases 0,4,8,12  # -> tests/data/spike_b_fullspace.json
+```
+
+**How many road states / tiles (exact).** The road is fully determined by the 51 pair positions p_k + the marking
+phase. p_k = p_0 + rel_k, where rel_k depends only on (`$5E`, `$60`): **367 distinct shapes** over all 36,864 codes;
+p_0 (`$7C`, steering/view) moves the whole road while it stays in the shape's valid range (75-144 values; outside it
+the Atari window wraps or the LMS-hi step breaks the picture). Every normal-driving trace frame (4,178) matched
+`shape + p_0` exactly (city skyline frames not covered). Exact states: **41,248** (shape x p_0), **659,968** with the 16
+marking phases. One state as a road nametable = 13 x 32 = **416 bytes** (all states stored whole: ~17 MB); a full band
+rewrite is ~4x what one vblank carried here. Exact unique 8x8 tiles (NES classes ground/line/road): traces 1,850 (X = 0
+layout), full space **>= 3,642** (4 of 16 phases rendered); with a global X scroll for p_0 (512-px nametable) 2,437
+without / 4,378 with markings over all 734 shape images. A frame needs 54-63 distinct tiles, but streaming exact tiles
+from a 128-slot CHR cache needs p95 38 new tiles = 608 CHR bytes + 64 nametable bytes per frame: **exact is impossible**.
+
+**Built: best approximation.** Road at X scroll 0 with p_0 baked into the nametable (a global-scroll road would need a
+second split ~102 lines after the first = ~11.6k busy cycles on mapper 30). 128 road tiles = weighted k-medoids
+codebook of the exact tiles of the 6 normal traces (budget: 256 - dashboard 110-120 in the same pattern table). Per tile
+row (13) the key (p of its 4 pairs + its marking bits) selects a row pattern; the live path (6502 asm,
+`tests/spike_b/road.s`) looks the key up and writes only the union of the old/new feature-slot spans (left edge, centre,
+right edge, boundary moves; exact for all 390,831 pattern pairs) through an own NMI stripe drain (30 cycles per stripe
++ 8 per byte). VRAM cost cap 1,300 cycles/frame; rows over the cap or over the CPU guard (changed rows per frame) wait
+one frame (round robin). Horizon: exact, two parity copies in a 512-px strip (vertical mirroring), one split.
+Measured = this implementation; the live path covers p_k + phase -> stripes only (palette set, band groups and horizon
+scroll come precomputed through the replay, ~0.3k for the palette staging measured separately).
+
+| | prototype B (measured, full stream pass, 2,654 frames, guard 8 rows) |
+|---|---|
+| Splits | sprite-0 hit line 62 -> horizon (X write dots 263-283, v<-t 287-307); 13-line cycle-counted wait -> road + BG table 1 (X 261-281, v<-t 273-293, PPUCTRL 285-305). Busy: **1,570** |
+| NMI (vector -> exit) | 831 idle - **2,035** max (ends by line 258; last `$2007` by line 258) |
+| VRAM per frame | nametable **96 bytes** max (even 71, odd 96: markings + rows deferred from the even frame); attributes 0 (fixed palette groups) |
+| Live path (p_k + phase -> stripes) | even frames mean **8,087**, max **17,932**; odd mean 11,786, max 17,737 |
+| Per tile row | key check ~120 on every row; a changed row: lookup ~270, spans ~630, emit ~490 |
+| CPU guard trade-off | none: max 21.8k, 15 % frames lost; 9 rows: 18.9k, 9 lost; **8 rows: 17.9k, 0 lost, rows deferred in 48 % of frames (4,230 rows, longest lag 1 frame)**. With game logic in the same window the guard must drop further (more lag) |
+| Free per frame | 29,780 - NMI - split - live - palette staging (319): **~7.9k at peak**, ~17k mean |
+| Pixels vs model (27 shots, 252 x 115 px) | tile quantisation mean 122 (max 307); colour mean 83 (max 1,478: dusk sky ramp; band colours on 3 attribute groups); not-yet-updated rows mean 22 (max 260, 16 motion shots; 0 on held frames) |
+| Codebook error, full state space (164,992 images) | mean 199, p95 268, max 334 px/frame (in-sample traces: mean 117) |
+| CHR | table 1: 128 road + 1 blank (127 left for dashboard); table 0: 3 + 48 font + 88 horizon (117 left for sprites) |
+| ROM | file 256 KB (replay stream inside); switchable banks hold 116 KB; road data = **96 KB key/pattern tables (day+night keys only) + 2 KB CHR**. Full space: 177,564 row keys (4-byte entries alone ~710 KB): this lookup does not scale; a parametric runtime would be needed (not built). Main ROM default: 32 KB |
+| RAM | 236 B BSS + ~50 B zero page + stripe list in the stack page (<= 168 B); no 306-B kernel tables |
+
+Findings: (1) B's mandatory busy time is small (split 1.6k), its live path is not: markings are in the row key, so
+every moving frame changes 8-13 tile rows. Not tried: markings outside the row key, skipping rows the VRAM cap rolls
+back, one-byte slot compare. (2) Timing: stripes must be queued before the NMI, so the live path and the geometry +
+accumulate code that produce p_k must finish between line 75 and line 241 of the frame before, or the road is a frame
+late. (3) Peak VRAM fills the NTSC vblank (NMI ends at line 258); extended blanking of the empty top lines (~3.2k more
+cycles) is an option, not built. (4) Half pixels are baked into the tiles: no scroll jitter; the codebook drops or moves
+marking pixels in curves (red in `shots/spike_b/cmp_*.png`). (5) Sprites: OAM cannot be rewritten mid-frame; the
+9-sprite worst case needs OAM order cycling (flicker) or a priority/drop rule; not built.
+## Stage 3: prototype A centre-line stripes
+
+2026-12-04, user report: the centre-line dashes look jagged, mainly on a straight road. Scratch scripts
+`build/scratch/spike_a_stripes/` (host kernel emulation; Mesen free-running == emulation, 0 edge px on 42 shots).
+
+- **Cause (b)+(c), not the original.** On a straight road the Atari dash is a perfectly vertical 1-px column: visible
+  pixel `k = am - a0` is constant on all marked lines (k = 82 in the home position; 1,185 of 1,271 straight frames in
+  day/night/snow/city), `am = 37 + s - rmin` = the dash's row index (+1 every 2 lines). The marking-on rows drew it with
+  the natural 1.5x width of `am` (1,1,2,2,... NES px), so the straight 1-px stripe got a 1-px width bump every 2 lines
+  (b); with k odd the floor scroll rounding on odd-a0 lines also moves its left edge by 1 px every 2 lines (c).
+  Day+night, 108,602 dash line-frames: left edge exact 83 % / +1 17 %; width wrong 48 %; line-to-line steps that the
+  ideal does not have: 29,999 of 90,152.
+- **Fix (data only): `MARK_W = 1`** in `tools/spike_a_layout.py` (marking-on rows draw the dash 1 NES px wide).
+  Straight road, k even: a straight 1-px stripe == ideal. Spurious steps 29,999 -> 19,316; left edge unchanged; width
+  error now only on k-odd lines (ideal 2 px). Cost: kernel, cycles, RAM, rows, stream (13,275 B), VRAM unchanged;
+  CHR 49 -> 48 displayed (55 -> 54 in the nametable); road edges identical. Old rows: `gen --mark-w 0`.
+- **Residual = hardware (DEEP).** With k odd (car steered an odd number of Atari pixels off home) the stripe zigzags by
+  1 px every 2 lines (before: a 1-px left-edge bump). Proof: for fixed rows and one global scroll table a straight
+  stripe at every k needs a whole-pixel scale; at 1.5x one parity of k always keeps the 1-px step. Tried and rejected:
+  ceil rounding on lines with even `am` (`--rounding mark`; free: table index a0+1 + rows stored 1 px right): dash left
+  edge exact for both parities, but road-edge line-to-line step errors 148k -> 222k (curves). Real options: two parity
+  variants per marked row (+88 rows, needs four-screen/other mapper; or kernel picks Y by a0 parity, +cycles), or
+  sprites for the dash (no sprite budget per spec 7e).
+
+## Stage 4: main ROM integration
+
+Measured 2026-12-04 on the main ROM `roms/road_race.nes` (prototype A brought in; `tests/spike_a` unchanged and still
+builds) in MesenCE-MCP NTSC, 2,547 stepped frames of a scripted pad (idle, throttle to top speed, steer left/right,
+brake, 7 x SELECT+right to hour 8 = night, throttle at night). Reproduce:
+
+```powershell
+.\build.ps1 [-Gen]                 # -Gen: python -I tools/nes_road_gen.py gen -> src/nes/gen/*
+node tests/nes_smoke.mjs           # -> tests/data/nes_stage4_probe.json, nes_stage4_states.json, shots/stage4/
+```
+
+**What runs.** No trace stream: each frame `_rd_frame` (`src/nes/road_live.s`) runs the Atari road logic on RAM state,
+carried over line by line where it exists: `$A566` odd-frame toggle, `$A280` stick bits, `$A2F8` rng step, `$AADC-$AC74`
+steer_input + view_scroll (horizon `$07`/`$0A0F`, view `$6D`), `$ACDD/$ACF7-$AD1F` curve_dist_step, `$AED2-$AF49` band
+pointer + curve_step, `$AF4B` scene_colours, `$B1D9` band pointer -1, even frames `$AF85`/`$B1E6` geometry + accumulate
+(`src/nes/atari_road.s`, from the spike; `$BB` now loaded from `($09)` as on the Atari), odd frames the `$B412` phase,
+`$7B19` band ends + band colour base; horizon/road colours as the VBI/DLI take them. NES-only: jk build, marking pointer,
+horizon a0, palette (Atari -> NES LUT), zone colours (reference line per zone + 5-frame hold + contrast rule). The
+band at a zone's reference line is found from `$F5-$FB` by "walk X = 6 down while `$F5,X >= T`": T = 84 / 49 / 14 for
+beam 102 / 137 / 172, fitted by `tools/nes_road_gen.py` and exact on all 4,178 frames of day, night, snow, fog, city,
+steering against the DLI model. Placeholders (Stage 5): speed (A +1 / 4 frames to 70, B -1 / 2 frames, coast -1 / 16),
+hour `$79` (SELECT+left/right), traffic speed `$76` = `$45`, no road objects, no off-road, no tunes, no city approach,
+no dusk ramp. Start state = day trace frame 0. Band `$09` hi byte points at the NES copy of page `$1400`.
+
+Frame loop (`src/main.c`): `rd_kernel` (window A idle -> hit on line 62 -> band 63-177) -> `rd_frame` -> `rd_wait`.
+Even frames run past the NMI into window A (as the Atari's logic spans both windows; the palette is written before
+geometry, so before the NMI); `rd_wait` is the overrun guard: if `sys_time` already moved since the logic started it
+returns at once instead of losing a frame.
+
+| metric (2,547 frames, 1,274 even / 1,273 odd) | Stage 4 |
+|---|---|
+| band (hit -> done), NMI, frame | 13,160 constant; 845-850; 29,778-29,783 |
+| **logic, even frame** (NMI cycles excluded) | **7,031-7,393** (mean 7,257) |
+| of which geometry + accumulate (Atari code) | 5,082-5,250 |
+| jk build (NES, replaces `$B5F9`) | 573 |
+| steering + view_scroll (Atari code) | 189-520 |
+| curve step + scene colours + band ends + palette + zone colours | 941-1,119, of which the zone rule **468-618** (spike estimate was 0.2-0.3k) |
+| logic, odd frame | 1,487-1,913 |
+| logic end scanline | 191-250: 228 frames (even, peak) end after the NMI in window A; never later than line 250 |
+| **free at peak** (rd_wait idle + kernel poll, minimum per frame) | **8,281** |
+| VRAM bytes per frame | 0 (palette through the NMI's fixed upload) |
+| kernel timing | hit line 62 (dot 24-43); 116 X writes per frame at dots 263-284; v<-t 275-296; `$2000` 288-312 |
+| NMI per band / OAM DMA per frame / lost frames | 2,623 / 2,623; 1; 0 |
+| model check (`tools/nes_road_gen.py check`, 38 frozen states) | 0 errors: jk/`$26`/`$28` vs geometry+accumulate (19 even states), band ends, base palette vs the DLI/VBI model, zone wanted colour vs `ZoneColours.band`, 38 screenshots vs a host emulation of the kernel: 0 px |
+| ROM | 32,784 B; fixed bank 12,153 B used, 2,695 free below `_ROADTAB` + 1,530 after it; bank 0 3,936 used (12,448 free) |
+| RAM | 1,138 B free (`$038E-$07FF`); ZP 57 B free; Atari work area `$78-$E5` + `$F5-$FB` at their own addresses |
+
+Findings:
+
+1. **Margin.** Free at peak 8,281 cycles/frame. The carried-over Atari code at peak is ~6.0k (geometry/accumulate
+   5.25k, steering 0.52k, curve/scene/band ends/rng ~0.25k), so ~6.5k of the Atari's ~12.5k peak is not ported yet;
+   **projected margin ~1.8k** (spike A: ~2.6k). The difference is NES-only work: ~1.4k at peak (jk 573, zone rule
+   up to 618, palette conversion, pad, horizon) vs 642 in the spike (no zone rule, palette from the stream).
+2. **Cheap win if needed:** the band ends `$09` change on odd frames only and odd frames have ~5.4k spare; zone colours
+   + palette (~0.75k) could move to odd frames, but the 5-frame hold then counts differently (not done: the user
+   confirmed the rule as is). The zone loop itself could also drop ~0.2k with unrolling.
+3. Logic crossing the NMI is now the normal case on even frames; OAM double buffering (G1) becomes necessary once
+   the logic writes sprites (cars) across that boundary.
+4. Not credited, not measured: the Atari's own `$B5F9` dl_build and `$B412` 47-step marking loop inside its 12.5k.
+
+## Stage 4: extras budget
+
+Measured 2026-12-04 on `roms/spike_extras.nes` (`tests/spike_extras/`, NOT the game: no road kernel; `src/nes/crt0.s`
+and `nmi.s` unchanged) in MesenCE-MCP NTSC (port 9101), 1,200 frames per mode. Each extra exists in C (`xc.c`) and
+hand-written 6502 (`xa.s`) on the same inputs; outputs compared every frame: **0 mismatches** (OAM bytes, collision
+hit/no-hit, stripe bytes, zone state) in all runs. Cycles = between two probe marks minus the 18-cycle mark
+overhead; spans with an NMI inside are dropped. Reproduce:
+
+```powershell
+.\tests\spike_extras\spike_extras.ps1                  # gen (tools/spike_extras_gen.py) + build + checks
+node tests/spike_extras/measure_x.mjs 0 1200           # 0 worst case, split dashboard; 1 whole dashboard per frame;
+node tests/spike_extras/measure_x.mjs 3 1200           # 2 no stripes; 3 observed scene, no contact -> tests/data/spike_extras_mode<n>.json
+python -I tools/spike_extras_needles.py                # needle shapes as tiles -> tests/data/spike_extras_needles.json
+```
+
+**Inputs (worst case by design, spec 7c/7e, from the listing).** Sprites 8x16, x by the D15 rule (256-entry table).
+Scene max: player car (P0+P1, 13 lines `$AA-$B6`, 16 cc = 3 sprites), 7 traffic cars (one per band; the 2 nearest
+double = 3 sprites, others 2; assumed <= 16 lines, Stage 5 to confirm), roadside object (17 rows copied at `$B397`, 16 cc
+= 3 x 2 sprites), 2 horizon objects (3 sprites each): 11 objects, 31 sprites, x over the whole hpos range (clipping).
+Observed (mode 3): 4 traffic cars (max in the 7 traces), all on screen: 8 objects, 25 sprites. Flicker policy cost
+included (object order rotated per frame; slots linear from 1, unused slots hidden by an unrolled store run).
+**Collisions = GTIA semantics in software**: the DLI latches `P1PL` (`$0F`: P1 = player outline vs P2/P3 = traffic;
+P0/P1 rows are disjoint, checked) and `M0PL|M3PL` (`$10`, bit 0 = roadside missiles 0/3 vs P0 = player body), with
+`HITCLR` at beam 79, so only the 13 player rows (beam 170-182) can collide. Asm: traffic rows via a precomputed
+player-window table (31 offsets x 13 rows, 1 KB), missiles via per-frame masks of the P0 bits each missile bit
+covers. Worst case: 2 double-width bands over all 13 rows + the roadside object on all 13 rows, no early exit.
+**Dashboard** (`dash_digits $BA5A`, odd frames on the Atari): timer 5 + mph 3 nametable bytes, rolling odometer
+4 tiles x 8 CHR bytes (plane 0), 2 needles x 6 tiles x 8 bytes (needles are P0/P1 shapes, 21 lines x 8 cc -> 12 x 24
+px, rewritten in CHR-RAM), queued as stripes in the existing `$0100` transfer buffer (48 cycles/stripe + 8/byte in
+the NMI); every item changes every frame (worst).
+
+| extra | C (measured) | **asm (measured)** | runs where | frames |
+|---|---|---|---|---|
+| (a) OAM build, design max (11 objects / 31 sprites, clipping) | 14,959-18,681 | **2,794-3,464** | logic, before the NMI that DMAs it | every (see 1) |
+| (a) OAM build, observed (8 objects / 25 sprites) | 15,808-15,850 | **2,158-2,565** | | |
+| (c) collisions, contact worst (2 bands + roadside, 13 rows) | 6,179-8,666 | **1,059-1,968** | logic, any window | every |
+| (c) collisions, nothing within 16 clocks (typical) | 291-363 | **134-145** | | |
+| (b) dashboard stripes, odd: timer + mph + odometer + mph needle (12 stripes, 88 B) | 11,729 max | **2,004** | logic, before the NMI | odd |
+| (b) NMI drain of that packet (NMI 2,086 vs 844 idle) | - | **+1,242**; last `$2007` at dot 6,067 of 6,820 (vblank ends), `PPUMASK` 6,250 | vblank | odd |
+| (b) dashboard, even: rpm needle (6 stripes, 48 B) + NMI drain | 6,670 | **1,128 + 678** (NMI 1,522; last write 4,384) | | even |
+| (b) whole dashboard in one frame (18 stripes, 136 B, 209 B buffer) | 18,320 | 3,082 + **1,862**: last `$2007` at 7,935 > 6,820 = **past vblank, does not fit** | | - |
+| zone colours (reference band + hold + contrast) | 1,074-1,261 | **521-572** (main ROM: 468-618, already inside its margin) | logic, before the NMI | every |
+
+Cost model (asm): OAM ~135 per object + ~37 per sprite (fast path; ~70 when clipped) + 4 per hidden slot;
+traffic collision ~54 per double-width row; missiles ~35 per row + ~0.3k per frame for the masks.
+**C is 4-7x slower** (OAM ~16k): all three extras must be asm (D8), not C.
+
+Frame budget (peak frames, asm; Atari per-parity peaks from `tests/data/atari_profile_drive*.json`: logic + VBI + DLI
+tail max **12,500 on even frames, 12,398 on odd**, t parity; the 12.5k is not one parity's cost):
+
+| | even frame (road geometry) | odd frame (markings, objects, dashboard on the Atari) |
+|---|---|---|
+| margin before the extras | **~1.8k** (main ROM projection above, zone rule included); spike A said ~2.6k | ~1.8k + the odd-frame Atari work the NES does not run |
+| Atari work the NES replaces, **static cycle counts from the listing, NOT measured** | `$B5F9` dl_build ~50/pair x 51 = **~2.5k** (jk build 573 already counted) | `$B412` markings ~48 x 47 = **~2.3k**; `$B593` P2/P3 shape copy ~32 x ~94 lines + bands = **~3.4k**; `dash_digits` PMG/char copies **~1.5k** |
+| extras, design worst (all every frame, split dashboard) | OAM 3.46 + collisions 1.97 + rpm needle 1.81 = **7.2k: does not fit** (-5.4k; -2.9k with the credit) | OAM 3.46 + coll 1.97 + dashboard 2.00 + NMI 1.24 = **8.7k**: fits only with the credits (~+0.4k of ~9.1k) |
+| extras, observed scene, no contact | OAM 2.57 + coll 0.15 + rpm needle 1.81 = 4.5k: -2.7k (-0.2k with credit) | 2.57 + 0.15 + 2.00 + 1.24 = 6.0k: fits with the credits |
+
+Findings:
+
+1. **Verdict: the extras do not fit "every frame" on the even (road) frame**, even at the observed scene; they fit
+   with frame-parity scheduling, which follows the Atari: traffic projection (`$B07F`), car shapes (`$B593`), band
+   ends (`$09`) and the dashboard all change on odd frames only. Proposed: **full OAM build + dashboard on odd frames**;
+   on even frames only patch what moves every frame (player car x `$3F` from steering: 3 bytes, ~0.05k; which other
+   objects move on even frames is Stage 5 RE) + collisions. Even frames then carry ~0.2k typical / ~2.0k at contact
+   vs ~1.8k (+2.5k dl_build credit if it holds). Odd frames carry ~6-9k vs ~1.8k + ~7.2k credits.
+2. **The credits decide it and are static estimates.** The Atari's even/odd work that the NES replaces (dl_build,
+   markings, shape copies, PMG dashboard copies) adds up to ~2.5k / ~7.2k by instruction counts from the listing;
+   measuring them (Altirra profile with those routines excluded) is the next check before committing to the plan.
+3. **Vblank, not CPU, limits the dashboard.** Odd-frame packet (12 stripes) ends 570 dots before the pre-render line;
+   the whole dashboard in one frame overruns vblank by ~1,100 dots. Options: (a) as measured, rpm needle on even
+   frames (costs the even frame 1.8k); (b) **needles as sprites from fixed tiles**: both dials use the same 44 shapes,
+   **87 distinct 8x8 cells (80 with H/V flip), <= 4 non-blank cells = 4 sprites per needle**
+   (`tests/data/spike_extras_needles.json`), 0 VRAM and ~0.3k of OAM work, but 87 CHR tiles; (c) extended blanking of
+   the sky lines above the message line (~28 lines, ~3.2k more VRAM time; needs a mid-frame scroll restore, not built);
+   (d) needles on alternate odd frames (15 Hz each: skips needle steps, less faithful).
+4. **Collisions are cheap unless cars touch** (134-145 typical, ~2k at full contact); an early exit on the first hit
+   and a bounding-box reject keep the peak to contact frames. GTIA semantics reproduced in software (pixel-exact in
+   colour clocks: P1 outline vs P2|P3, missiles 0/3 vs P0); the reading of the semantics is from the listing, not yet
+   checked against an Atari capture.
+5. **Zone colours** measured 521-572 in asm (the 0.2-0.3k estimate was low; the main ROM measures 468-618 and already
+   counts it). Moving it to odd frames saves ~0.5k on even frames (finding 2 of the integration section).
+6. **OAM timing:** the OAM must be complete before the NMI that DMAs it, or the sprites show half-updated or lag the
+   road by a frame. Building it on odd frames, whose logic ends before the NMI today (only even frames cross it), avoids
+   the 256-B double buffer; if the full odd logic later crosses the NMI too, the OAM build goes first in it or a
+   double buffer is needed (G1).
+7. Not covered: real traffic shapes/heights (dummy all-non-zero rows here), objects on even frames (Stage 5), sound,
+   the real CHR layout (G4/G5), real hardware.

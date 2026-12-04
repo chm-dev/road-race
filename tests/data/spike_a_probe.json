@@ -1,0 +1,107 @@
+{
+ "rom": "roms/spike_a.nes",
+ "frames_stepped": 2650,
+ "frames_band": 2650,
+ "even_frames": 1326,
+ "odd_frames": 1324,
+ "logic_even_mean": 5783,
+ "logic_odd_mean": 175,
+ "nmi": {
+  "min": 844,
+  "max": 849
+ },
+ "win_a": {
+  "min": 8559,
+  "max": 8566
+ },
+ "logic_even": {
+  "min": 5650,
+  "max": 6066
+ },
+ "logic_odd": {
+  "min": 118,
+  "max": 289
+ },
+ "geo": {
+  "min": 4944,
+  "max": 5203
+ },
+ "jk": {
+  "min": 573,
+  "max": 573
+ },
+ "odd": {
+  "min": 62,
+  "max": 67
+ },
+ "kpoll": {
+  "min": 8547,
+  "max": 8554
+ },
+ "band": {
+  "min": 13160,
+  "max": 13160
+ },
+ "win_b": {
+  "min": 7181,
+  "max": 7189
+ },
+ "frame": {
+  "min": 29778,
+  "max": 29783
+ },
+ "hit_sl": {
+  "min": 62,
+  "max": 62
+ },
+ "hit_dot": {
+  "min": 24,
+  "max": 43
+ },
+ "x_dot": {
+  "min": 263,
+  "max": 284
+ },
+ "vt_dot": {
+  "min": 275,
+  "max": 296
+ },
+ "c2000_dot": {
+  "min": 288,
+  "max": 312
+ },
+ "x_count": {
+  "min": 116,
+  "max": 116
+ },
+ "vt_count": {
+  "min": 116,
+  "max": 116
+ },
+ "c2000_count": {
+  "min": 2,
+  "max": 2
+ },
+ "ck": {
+  "min": 776,
+  "max": 776
+ },
+ "logic_end_sl": {
+  "min": 179,
+  "max": 238
+ },
+ "hz": {
+  "min": 8,
+  "max": 69
+ },
+ "pal": {
+  "min": 16,
+  "max": 187
+ },
+ "free_b": {
+  "min": 325,
+  "max": 7051
+ },
+ "model_checksum_errors": 0,
+ "nframe_end": 137
+}

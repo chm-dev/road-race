@@ -1,0 +1,137 @@
+[
+ {
+  "file": "shots\\spike_b\\motion_0.png",
+  "frame": 98,
+  "kind": "motion"
+ },
+ {
+  "file": "shots\\spike_b\\motion_1.png",
+  "frame": 145,
+  "kind": "motion"
+ },
+ {
+  "file": "shots\\spike_b\\motion_2.png",
+  "frame": 206,
+  "kind": "motion"
+ },
+ {
+  "file": "shots\\spike_b\\motion_3.png",
+  "frame": 281,
+  "kind": "motion"
+ },
+ {
+  "file": "shots\\spike_b\\motion_4.png",
+  "frame": 369,
+  "kind": "motion"
+ },
+ {
+  "file": "shots\\spike_b\\motion_5.png",
+  "frame": 473,
+  "kind": "motion"
+ },
+ {
+  "file": "shots\\spike_b\\motion_6.png",
+  "frame": 591,
+  "kind": "motion"
+ },
+ {
+  "file": "shots\\spike_b\\motion_7.png",
+  "frame": 722,
+  "kind": "motion"
+ },
+ {
+  "file": "shots\\spike_b\\motion_8.png",
+  "frame": 868,
+  "kind": "motion"
+ },
+ {
+  "file": "shots\\spike_b\\motion_9.png",
+  "frame": 1028,
+  "kind": "motion"
+ },
+ {
+  "file": "shots\\spike_b\\motion_10.png",
+  "frame": 1202,
+  "kind": "motion"
+ },
+ {
+  "file": "shots\\spike_b\\motion_11.png",
+  "frame": 1391,
+  "kind": "motion"
+ },
+ {
+  "file": "shots\\spike_b\\motion_12.png",
+  "frame": 1594,
+  "kind": "motion"
+ },
+ {
+  "file": "shots\\spike_b\\motion_13.png",
+  "frame": 1811,
+  "kind": "motion"
+ },
+ {
+  "file": "shots\\spike_b\\motion_14.png",
+  "frame": 2043,
+  "kind": "motion"
+ },
+ {
+  "file": "shots\\spike_b\\motion_15.png",
+  "frame": 2289,
+  "kind": "motion"
+ },
+ {
+  "file": "shots\\spike_b\\hold_0.png",
+  "frame": 0,
+  "kind": "hold"
+ },
+ {
+  "file": "shots\\spike_b\\hold_400.png",
+  "frame": 400,
+  "kind": "hold"
+ },
+ {
+  "file": "shots\\spike_b\\hold_700.png",
+  "frame": 700,
+  "kind": "hold"
+ },
+ {
+  "file": "shots\\spike_b\\hold_1000.png",
+  "frame": 1000,
+  "kind": "hold"
+ },
+ {
+  "file": "shots\\spike_b\\hold_1200.png",
+  "frame": 1200,
+  "kind": "hold"
+ },
+ {
+  "file": "shots\\spike_b\\hold_1400.png",
+  "frame": 1400,
+  "kind": "hold"
+ },
+ {
+  "file": "shots\\spike_b\\hold_1700.png",
+  "frame": 1700,
+  "kind": "hold"
+ },
+ {
+  "file": "shots\\spike_b\\hold_1990.png",
+  "frame": 1990,
+  "kind": "hold"
+ },
+ {
+  "file": "shots\\spike_b\\hold_2100.png",
+  "frame": 2100,
+  "kind": "hold"
+ },
+ {
+  "file": "shots\\spike_b\\hold_2300.png",
+  "frame": 2300,
+  "kind": "hold"
+ },
+ {
+  "file": "shots\\spike_b\\hold_2500.png",
+  "frame": 2500,
+  "kind": "hold"
+ }
+]

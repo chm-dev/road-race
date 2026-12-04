@@ -1,0 +1,193 @@
+{
+ "generated_by": "tools/dash_msg.py",
+ "chars_used": 27,
+ "glyphs_differ_altirraos_vs_atari_xl": [],
+ "screenshot_checks": [
+  {
+   "shot": "shots/atari/blown/blown_1500.png",
+   "text": "  PUSH TO PUMP  ",
+   "diff_px": 0
+  },
+  {
+   "shot": "shots/atari/blown/blown_300.png",
+   "text": "  PUSH TO PUMP  ",
+   "diff_px": 0
+  },
+  {
+   "shot": "shots/atari/blown/blown_fire.png",
+   "text": "  PUSH TO PUMP  ",
+   "diff_px": 0
+  },
+  {
+   "shot": "shots/atari/blown/engine_blown.png",
+   "text": " ENGINE BLOWN!  ",
+   "diff_px": 0
+  },
+  {
+   "shot": "shots/atari/consol/attract.png",
+   "text": " \"START\" ENGINE ",
+   "diff_px": 0
+  },
+  {
+   "shot": "shots/atari/option/opt0.png",
+   "text": " \"START\" ENGINE ",
+   "diff_px": 0
+  },
+  {
+   "shot": "shots/atari/police/p2283.png",
+   "text": "  RADAR WARNING ",
+   "diff_px": 0
+  },
+  {
+   "shot": "shots/atari/police/p2403.png",
+   "text": "  RADAR WARNING ",
+   "diff_px": 0
+  },
+  {
+   "shot": "shots/atari/police/p2523.png",
+   "text": " OK, WISE GUY!! ",
+   "diff_px": 0
+  },
+  {
+   "shot": "shots/atari/standings_NN/NNNY.png",
+   "text": " \"START\" ENGINE ",
+   "diff_px": 0
+  },
+  {
+   "shot": "shots/atari/standings_NY/NY_120.png",
+   "text": " \"START\" ENGINE ",
+   "diff_px": 0
+  },
+  {
+   "shot": "shots/atari/standings_NY/NY_540.png",
+   "text": " \"START\" ENGINE ",
+   "diff_px": 0
+  },
+  {
+   "shot": "shots/atari/standings_NY/NY_fire.png",
+   "text": " \"START\" ENGINE ",
+   "diff_px": 0
+  },
+  {
+   "shot": "shots/atari/survey/attract_1000.png",
+   "text": " \"START\" ENGINE ",
+   "diff_px": 0
+  },
+  {
+   "shot": "shots/atari/survey/attract_2000.png",
+   "text": " \"START\" ENGINE ",
+   "diff_px": 0
+  },
+  {
+   "shot": "shots/atari/survey/attract_400.png",
+   "text": " \"START\" ENGINE ",
+   "diff_px": 0
+  },
+  {
+   "shot": "shots/atari/survey/boot_120.png",
+   "text": " \"START\" ENGINE ",
+   "diff_px": 0
+  },
+  {
+   "shot": "shots/atari/survey/drive_coast_600.png",
+   "text": "  PUSH TO PUMP  ",
+   "diff_px": 0
+  },
+  {
+   "shot": "shots/atari/survey/drive_cruise_1800.png",
+   "text": "  PUSH TO PUMP  ",
+   "diff_px": 0
+  },
+  {
+   "shot": "shots/atari/survey/drive_cruise_600.png",
+   "text": "  GAS ON RIGHT  ",
+   "diff_px": 0
+  },
+  {
+   "shot": "shots/atari/survey/drive_gear2.png",
+   "text": "  PUSH TO PUMP  ",
+   "diff_px": 0
+  },
+  {
+   "shot": "shots/atari/survey/drive_steer_left.png",
+   "text": "  GAS ON RIGHT  ",
+   "diff_px": 0
+  },
+  {
+   "shot": "shots/atari/survey/drive_stick_down.png",
+   "text": "  PUSH TO PUMP  ",
+   "diff_px": 0
+  },
+  {
+   "shot": "shots/atari/survey/drive_throttle_300.png",
+   "text": " ENGINE BLOWN!  ",
+   "diff_px": 0
+  },
+  {
+   "shot": "build/coverage_scratch/cov_brake.png",
+   "text": "  GAS ON RIGHT  ",
+   "diff_px": 0
+  },
+  {
+   "shot": "build/coverage_scratch/cov_dawn.png",
+   "text": " OK, WISE GUY!! ",
+   "diff_px": 0
+  },
+  {
+   "shot": "build/coverage_scratch/cov_leg_condemned.png",
+   "text": "  PUSH TO PUMP  ",
+   "diff_px": 0
+  },
+  {
+   "shot": "build/coverage_scratch/cov_leg_construction.png",
+   "text": "  GAS ON RIGHT  ",
+   "diff_px": 0
+  },
+  {
+   "shot": "build/coverage_scratch/cov_leg_rain.png",
+   "text": "  PUSH TO PUMP  ",
+   "diff_px": 0
+  },
+  {
+   "shot": "build/coverage_scratch/cov_leg_steering.png",
+   "text": "  PUSH TO PUMP  ",
+   "diff_px": 0
+  },
+  {
+   "shot": "build/coverage_scratch/cov_night.png",
+   "text": "  RADAR WARNING ",
+   "diff_px": 0
+  },
+  {
+   "shot": "build/coverage_scratch/cov_police_stop.png",
+   "text": " OK, WISE GUY!! ",
+   "diff_px": 0
+  },
+  {
+   "shot": "build/coverage_scratch/cov_pump.png",
+   "text": "   FILL'ER UP?  ",
+   "diff_px": 0
+  },
+  {
+   "shot": "build/coverage_scratch/cov_race_again.png",
+   "text": " \"SELECT\" FIELD ",
+   "diff_px": 0
+  },
+  {
+   "shot": "build/coverage_scratch/cov_radar.png",
+   "text": "  RADAR WARNING ",
+   "diff_px": 0
+  },
+  {
+   "shot": "build/coverage_scratch/cov_steer.png",
+   "text": "  GAS ON RIGHT  ",
+   "diff_px": 0
+  }
+ ],
+ "total_diff_px": 0,
+ "lines": 16,
+ "unique_tiles_all_lines_precomposed": 98,
+ "tiles_per_line": 24,
+ "chr_ram_rewrite_per_message_change_bytes": 192,
+ "nametable_rows": 1
+}

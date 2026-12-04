@@ -1,0 +1,48 @@
+{
+ "baseline_A_horizon": {
+  "pixel_rows": 13,
+  "tile_rows": 2,
+  "unique_tiles": 23,
+  "row_width_nes_px": 316
+ },
+ "A": {
+  "mesa": {
+   "pixel_rows": 12,
+   "tile_rows": 2,
+   "unique_tiles": 58,
+   "nametable_bytes": 128
+  },
+  "sky": {
+   "pixel_rows": 12,
+   "tile_rows": 2,
+   "unique_tiles": 70,
+   "nametable_bytes": 128
+  },
+  "swap_to_skyline": {
+   "new_tiles": 70,
+   "chr_bytes": 1120,
+   "nametable_bytes": 128,
+   "total_vram_bytes": 1248
+  }
+ },
+ "B": {
+  "mesa": {
+   "pixel_rows": 23,
+   "tile_rows": 3,
+   "unique_tiles": 104,
+   "nametable_bytes": 192
+  },
+  "sky": {
+   "pixel_rows": 22,
+   "tile_rows": 3,
+   "unique_tiles": 134,
+   "nametable_bytes": 192
+  },
+  "swap_to_skyline": {
+   "new_tiles": 134,
+   "chr_bytes": 2144,
+   "nametable_bytes": 192,
+   "total_vram_bytes": 2336
+  }
+ }
+}

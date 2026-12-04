@@ -81,3 +81,44 @@ History and rationale log. `HANDOFF.md` is the current state. Do not rewrite or 
 - RE: spec sections 5c-5h + 6 (clock/day-night, road conditions via leg table `tools/atari_legs.py`, speed/brake model, police, SELECT STARTING TIME, U.S. Tour end, natural arrival/empty tank via `tools/atari_autodrive.py`; live POKEY table `tools/atari_pokey_capture.py`, random sources, live RAM map `tools/atari_ram_use.py`, pad inputs, PMG summary). New coverage runs night, leg_* x6, tour; 4,875/5,278 instructions seen. `hour_update $ACED` renamed from `timer_out_tail`.
 - Stage 2: `src/platform.h`, `src/config.h`, `src/main.c`, `src/nes/{crt0.s,nmi.s,kernel.s,frame.c,testpat.c,nes_frame.h}`, `build.ps1`, `docs/NES_RAM_MAP.md`, `tests/nes_smoke.mjs`, `tests/nes_measure.mjs`, `tests/nes_probe.mjs`, `tests/png.mjs`, `tests/data/nes_stage2_mode*.json`, FEASIBILITY section 5. crt0 adapted from GBDK 4.5.0 source (fake-LCD/deferred ISR/TIM dropped). Kernel X-write timing moved to dot >= 260 (Stage 0 hit dot 254, pixel 254-255 glitch).
 - Build: 32,784 B, mapper 30, fixed bank 5,122 B used, ZP 164 free, RAM 818 + 52 free. Free CPU ~17.2k/frame (NMI ~875, A ~10.0k, band 11,681, B ~7.18k). `node tests/nes_smoke.mjs` ALL PASS (re-run by orchestrator). Not yet reviewed by the user.
+
+### 2026-12-03 - Stage 3 step 1: road deep RE + validated model; art tools (branch `main`)
+
+- Road (subagent): spec section 7; `tools/atari_road_trace.py`, `road_model.py`, `road_validate.py`, `road_bitmap.py`, `road_stats.py`; traces `tests/data/road_trace_*.json.gz` (7 scenarios, 4,938 frames); assets `assets/atari/extracted/road_bitmap_*`, `road_markings.json`. Validator re-run by the orchestrator: all layers byte-exact except steering frame 18 (`$ADAE` reset of `$5E`, not modelled). Found: 30 Hz road, 192-px fetch / 168 visible (plan assumed 160), 16 marking variants, up to 9 sprites/line by design.
+- Art (subagent): `tools/atari_palette.py`, `tools/resample15.py`, `tools/nes_chr.py`, `tests/host_resample.py` (ALL PASS, re-run), `tests/data/palette_map.json`, `shots/palette/`, `shots/resample/` (G3/G4/G5 numbers). No ROM change.
+
+### 2026-12-03 - Gates G1/G6/G7 + width decided; Stage 3 prototypes A and B; SRAM research (branch `main`)
+
+- User decisions D15-D18 (PORTING_PLAN section 1): width 168 -> 252 px (clocks $2C-$D3, margin 2; `src/config.h`, `tools/resample15.py` default `visible`), G7 software LFSR same odds, G6 pad map, G1 8 KB SRAM (mapper 30 has no $6000 RAM: options in HANDOFF).
+- Prototype A (`tests/spike_a/`, `roms/spike_a.nes` 32,784 B): unrolled 115-line X+Y kernel, one nametable row per Atari line + marking copy, $AF85/$B1E6 as carried-over asm; band 13,160, free 15,740, margin ~2.6k; 0 VRAM; 49 tiles; Mesen = host emulation on 21 shots; vs model mean 337 px/frame.
+- Prototype B (`tests/spike_b/`, `roms/spike_b.nes` 262,160 B): exact tile road impossible (41,248 states); 128-tile codebook + row keys; live path peak 17.9k, 8-row guard, 96 B VRAM peak; vs model mean ~227 px.
+- Both ROMs rebuilt by the orchestrator; FEASIBILITY sections appended by the agents. Not play-tested.
+
+### 2026-12-03 - G2 = prototype A; flicker fix in prototype A (branch `main`)
+
+- User chose G2 = A (D19). User reported top-quarter edge/stripe flicker (night) and red edge colour flicker.
+- Cause (subagent, evidence vs Altirra frame sequences): per-frame majority vote of band colour per fixed attribute zone flipped on band updates; geometry ruled out. Fix: `ZoneColours` (reference line, 5-frame hold, contrast rule) in `tools/spike_a_layout.py`/`spike_a_gen.py`; stream 15,147 -> 13,275 B, kernel unchanged. Blinks >= 12 lines 15.1/s -> 0.51/s day, 14.1/s -> 0.10/s night; colour error 152 -> 177 px/frame.
+- `roms/spike_a.nes` rebuilt by the orchestrator (32,784 B). Bugs `[~]`, waiting for the user's playtest.
+
+### 2026-12-04 - Prototype A: flicker fix confirmed; centre-line stripe fix (branch `main`)
+
+- User confirmed the flicker fix in play (`[x]`) and reported jagged centre stripes on straight road.
+- Subagent: Atari dash is straight; port added width bumps (1.5x width per row) and a left-edge shift when dash pixel k is odd. Data-only fix `MARK_W = 1` (`tools/spike_a_layout.py`): straight when k even; 1-px zigzag remains when k odd (whole-pixel scroll limit, deep). Line-to-line steps vs ideal 29,999 -> 19,316 (day+night). `--rounding mark` analysed and rejected (edges step 50 % more on curves). `roms/spike_a.nes` rebuilt by the orchestrator; not play-tested.
+
+### 2026-12-04 - Session end: docs updated for a fresh session (branch `main`)
+
+- HANDOFF rewritten (Stages 0-3 done, G2 = A, next = Stage 4 bringing prototype A into the main ROM; waiting on the user: stripe playtest + dash width choice, SRAM route). PORTING_PLAN: Stages 1-3 marked done, D3/section 4 point to D15. BUGS&FEATS: flicker `[x]`, stripes `[~]`.
+- ROMs current: `roms/road_race.nes` (Stage 2 test pattern), `roms/spike_a.nes` (chosen road, stripe fix), `roms/spike_b.nes` (rejected, reference).
+
+### 2026-12-04 - User: stripe fix accepted; SRAM deferred to the end (branch `main`)
+
+- User confirmed the centre-line stripe fix in play and accepted the current state (1-px dashes, odd-k zigzag residual): `BUGS&FEATS.md` `[x]`.
+- SRAM route (D18) stays undecided: saving is dealt with at the very end of the project; until then 2 KB RAM, standings session-only. HANDOFF and PORTING_PLAN D18 updated.
+
+### 2026-12-04 - Stage 4 start: live road in main ROM, extras budget, city study, Stage 1 leftovers (branch `main`)
+
+- Orchestrated, 4 parallel subagents. (1) Prototype A moved into `roms/road_race.nes`: 115-line kernel, road asm carried over from `$A566`..`$B412` run live from game state, runtime zone colours, `tools/nes_road_gen.py` -> `src/nes/gen/*`; deleted `src/nes/kernel.s`, `frame.c`. Fixed: band pointer hi `$14` hit mirrored RAM. Build 32,784 B vertical, fixed bank 2,695 B free, RAM 1,138 B free. Even logic peak 7,393, margin ~1.8k. `node tests/nes_smoke.mjs` ALL PASS (orchestrator re-ran). Placeholder speed/traffic/hour. Not play-tested.
+- (2) Extras budget spike `tests/spike_extras/` (`roms/spike_extras.nes`, Mesen 9101): OAM, collisions, dashboard need asm; fit only on the Atari's 30 Hz split, resting on static odd-frame credits (~7.2k) still to measure. `docs/FEASIBILITY.md` "Stage 4: extras budget".
+- (3) City skyline study `docs/CITY_SKYLINE.md`: 360 px needed vs 342 per row; options A / A-hold / B / B-streamed with mocks in `shots/city/`; user decision pending.
+- (4) Stage 1 leftovers via Altirra: spec 5i (rain = longer skid `$69`; steering model 0 mismatches / 3,591 frames, re-run by orchestrator), 5j dials (0 / 849), 5k standings (1,000 B), 5g Tour, 6a beeps (blown, pump, fuel click), `$34`. New tools `atari_re_drive/steer_model/dials/standings.py`.
+- Waiting on user: playtest, skyline option, needle method, sprites-per-line policy, standings RAM.

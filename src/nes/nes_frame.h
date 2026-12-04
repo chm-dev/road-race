@@ -1,13 +1,12 @@
 /*
- * nes_frame.h - NES frame structure (Stage 2 decision 3a: own NMI / crt0).
+ * nes_frame.h - NES frame structure (Stage 2 decision 3a: own NMI / crt0; Stage 4: prototype A road).
  *
  *   NMI (nmi.s, line 241)  OAM DMA + palette + VRAM buffer + scroll, every frame
- *   frame_wait()           returns after the next NMI           -> window A
- *   frame_band()           sprite-0 hit on line 75, then the 102-line X+Y
- *                          kernel (lines 76-177)                -> window B
- *   window B               runs until the next NMI
- * Later the game logic runs as one block across window B + the next window A,
- * like the Atari (docs/FEASIBILITY.md).
+ *   rd_wait()              returns after the NMI that follows the last rd_frame()   -> window A
+ *   rd_kernel()            window A idle until the sprite-0 hit on line 62, then the 115-line
+ *                          X+Y kernel: horizon lines 63-75, road lines 76-177       -> window B
+ *   rd_frame()             window B: one Atari driving frame of road logic (asm, road_live.s);
+ *                          palette shadow for the next NMI, jk/jh/vp for the next band
  */
 #ifndef NES_FRAME_H
 #define NES_FRAME_H
@@ -19,18 +18,14 @@
 extern volatile uint16_t sys_time;          /* +1 per NMI */
 void frame_wait(void) NO_OVERLAY_LOCALS;    /* wait for the next NMI (never polls $2002) */
 
-/* kernel.s: per-line tables in RAM (fixed addresses, docs/NES_RAM_MAP.md) */
-extern uint8_t kt_x[ROAD_LINES];
-extern uint8_t kt_y[ROAD_LINES];
-extern uint8_t kt_lo[ROAD_LINES];
-void kernel_xy(void) NO_OVERLAY_LOCALS;
+/* road.c */
+void road_init(void);                        /* VRAM, sprite 0, scroll, road state (display off) */
 
-/* frame.c */
-void frame_band(void);                       /* window A -> band -> window B */
-
-/* testpat.c (Stage 2 scaffolding test picture only) */
-void testpat_init(void);
-void testpat_window_a(void);
-void testpat_window_b(void);
+/* road_live.s / gen/road_kernel.s (asm, no arguments) */
+void rd_reset(void) NO_OVERLAY_LOCALS;
+void rd_frame(void) NO_OVERLAY_LOCALS;
+void rd_wait(void) NO_OVERLAY_LOCALS;        /* overrun guard: returns at once if the NMI already came */
+void rd_kernel(void) NO_OVERLAY_LOCALS;
+extern uint8_t rd_overruns;
 
 #endif /* NES_FRAME_H */

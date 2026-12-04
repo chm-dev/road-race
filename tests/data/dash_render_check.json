@@ -1,0 +1,981 @@
+{
+ "generated_by": "tools/dash_atari.py check",
+ "beam_lines": [
+  185,
+  216
+ ],
+ "dumps": 52,
+ "total_diff_px": 848,
+ "unexplained_px": 0,
+ "results": [
+  {
+   "stem": "shots/atari/blown/blown_1500",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 108,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 71,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 38
+   }
+  },
+  {
+   "stem": "shots/atari/blown/blown_300",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 108,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 71,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 38
+   }
+  },
+  {
+   "stem": "shots/atari/blown/blown_fire",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 108,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 71,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 38
+   }
+  },
+  {
+   "stem": "shots/atari/blown/engine_blown",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 101,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 71,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 39
+   }
+  },
+  {
+   "stem": "shots/atari/blown/rev_150",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 101,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 72,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 40
+   }
+  },
+  {
+   "stem": "shots/atari/consol/attract",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 101,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 73,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 42
+   }
+  },
+  {
+   "stem": "shots/atari/option/opt0",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 101,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 73,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 42
+   }
+  },
+  {
+   "stem": "shots/atari/police/p2083",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 108,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 71,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 38
+   }
+  },
+  {
+   "stem": "shots/atari/police/p2283",
+   "diff_px": 48,
+   "rows_with_diff": [
+    194,
+    195,
+    196,
+    197,
+    198,
+    199
+   ],
+   "state": {
+    "hposp0": 101,
+    "hposp1": 152,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 194,
+    "hposm1": 71,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 38
+   },
+   "explained_by": "m0 blink (radar light)",
+   "diff_px_after": 0
+  },
+  {
+   "stem": "shots/atari/police/p2403",
+   "diff_px": 48,
+   "rows_with_diff": [
+    194,
+    195,
+    196,
+    197,
+    198,
+    199
+   ],
+   "state": {
+    "hposp0": 101,
+    "hposp1": 152,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 194,
+    "hposm1": 70,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 37
+   },
+   "explained_by": "m0 blink (radar light)",
+   "diff_px_after": 0
+  },
+  {
+   "stem": "shots/atari/police/p2523",
+   "diff_px": 48,
+   "rows_with_diff": [
+    194,
+    195,
+    196,
+    197,
+    198,
+    199
+   ],
+   "state": {
+    "hposp0": 108,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 194,
+    "hposm1": 70,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 37
+   },
+   "explained_by": "m0 blink (radar light)",
+   "diff_px_after": 0
+  },
+  {
+   "stem": "shots/atari/standings_NN/NNNY",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 101,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 73,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 42
+   }
+  },
+  {
+   "stem": "shots/atari/standings_NY/NY_120",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 101,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 73,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 42
+   }
+  },
+  {
+   "stem": "shots/atari/standings_NY/NY_540",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 101,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 73,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 42
+   }
+  },
+  {
+   "stem": "shots/atari/standings_NY/NY_fire",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 101,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 73,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 42
+   }
+  },
+  {
+   "stem": "shots/atari/survey/attract_1000",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 101,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 73,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 42
+   }
+  },
+  {
+   "stem": "shots/atari/survey/attract_2000",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 108,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 73,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 42
+   }
+  },
+  {
+   "stem": "shots/atari/survey/attract_400",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 101,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 73,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 42
+   }
+  },
+  {
+   "stem": "shots/atari/survey/boot_120",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 101,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 73,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 42
+   }
+  },
+  {
+   "stem": "shots/atari/survey/drive_coast_600",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 108,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 69,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 34
+   }
+  },
+  {
+   "stem": "shots/atari/survey/drive_cruise_1800",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 108,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 69,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 34
+   }
+  },
+  {
+   "stem": "shots/atari/survey/drive_cruise_600",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 108,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 71,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 38
+   }
+  },
+  {
+   "stem": "shots/atari/survey/drive_gear2",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 108,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 71,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 38
+   }
+  },
+  {
+   "stem": "shots/atari/survey/drive_gear3",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 108,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 72,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 40
+   }
+  },
+  {
+   "stem": "shots/atari/survey/drive_start",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 108,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 72,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 41
+   }
+  },
+  {
+   "stem": "shots/atari/survey/drive_steer_left",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 101,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 71,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 38
+   }
+  },
+  {
+   "stem": "shots/atari/survey/drive_steer_right",
+   "diff_px": 256,
+   "rows_with_diff": [
+    192,
+    193,
+    194,
+    195,
+    196,
+    197,
+    198,
+    199
+   ],
+   "state": {
+    "hposp0": 101,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 0,
+    "hposm0": 0,
+    "hposm1": 70,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 37
+   },
+   "explained_by": "p3 blink (over-rev)",
+   "diff_px_after": 0
+  },
+  {
+   "stem": "shots/atari/survey/drive_stick_down",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 108,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 69,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 34
+   }
+  },
+  {
+   "stem": "shots/atari/survey/drive_throttle_300",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 101,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 71,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 39
+   }
+  },
+  {
+   "stem": "build/coverage_scratch/cov_after_stop",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 101,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 67,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 30
+   }
+  },
+  {
+   "stem": "build/coverage_scratch/cov_brake",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 108,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 71,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 38
+   }
+  },
+  {
+   "stem": "build/coverage_scratch/cov_dawn",
+   "diff_px": 48,
+   "rows_with_diff": [
+    194,
+    195,
+    196,
+    197,
+    198,
+    199
+   ],
+   "state": {
+    "hposp0": 108,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 194,
+    "hposm1": 70,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 37
+   },
+   "explained_by": "m0 blink (radar light)",
+   "diff_px_after": 0
+  },
+  {
+   "stem": "build/coverage_scratch/cov_drive",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 108,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 71,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 39
+   }
+  },
+  {
+   "stem": "build/coverage_scratch/cov_dusk",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 108,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 72,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 40
+   }
+  },
+  {
+   "stem": "build/coverage_scratch/cov_idle",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 101,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 67,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 30
+   }
+  },
+  {
+   "stem": "build/coverage_scratch/cov_leg_condemned",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 108,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 71,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 38
+   }
+  },
+  {
+   "stem": "build/coverage_scratch/cov_leg_construction",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 108,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 70,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 37
+   }
+  },
+  {
+   "stem": "build/coverage_scratch/cov_leg_fog",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 101,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 70,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 36
+   }
+  },
+  {
+   "stem": "build/coverage_scratch/cov_leg_rain",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 108,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 71,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 38
+   }
+  },
+  {
+   "stem": "build/coverage_scratch/cov_leg_snow_night",
+   "diff_px": 256,
+   "rows_with_diff": [
+    192,
+    193,
+    194,
+    195,
+    196,
+    197,
+    198,
+    199
+   ],
+   "state": {
+    "hposp0": 101,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 0,
+    "hposm0": 0,
+    "hposm1": 69,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 34
+   },
+   "explained_by": "p3 blink (over-rev)",
+   "diff_px_after": 0
+  },
+  {
+   "stem": "build/coverage_scratch/cov_leg_snow",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 101,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 70,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 36
+   }
+  },
+  {
+   "stem": "build/coverage_scratch/cov_leg_steering",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 108,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 70,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 37
+   }
+  },
+  {
+   "stem": "build/coverage_scratch/cov_night",
+   "diff_px": 48,
+   "rows_with_diff": [
+    194,
+    195,
+    196,
+    197,
+    198,
+    199
+   ],
+   "state": {
+    "hposp0": 108,
+    "hposp1": 152,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 194,
+    "hposm1": 71,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 38
+   },
+   "explained_by": "m0 blink (radar light)",
+   "diff_px_after": 0
+  },
+  {
+   "stem": "build/coverage_scratch/cov_police",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 101,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 69,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 34
+   }
+  },
+  {
+   "stem": "build/coverage_scratch/cov_police_stop",
+   "diff_px": 48,
+   "rows_with_diff": [
+    194,
+    195,
+    196,
+    197,
+    198,
+    199
+   ],
+   "state": {
+    "hposp0": 108,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 194,
+    "hposm1": 70,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 37
+   },
+   "explained_by": "m0 blink (radar light)",
+   "diff_px_after": 0
+  },
+  {
+   "stem": "build/coverage_scratch/cov_pump",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 108,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 56,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 8
+   }
+  },
+  {
+   "stem": "build/coverage_scratch/cov_race_again",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 101,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 73,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 42
+   }
+  },
+  {
+   "stem": "build/coverage_scratch/cov_radar",
+   "diff_px": 48,
+   "rows_with_diff": [
+    194,
+    195,
+    196,
+    197,
+    198,
+    199
+   ],
+   "state": {
+    "hposp0": 101,
+    "hposp1": 152,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 194,
+    "hposm1": 70,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 37
+   },
+   "explained_by": "m0 blink (radar light)",
+   "diff_px_after": 0
+  },
+  {
+   "stem": "build/coverage_scratch/cov_refuelled",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 108,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 72,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 40
+   }
+  },
+  {
+   "stem": "build/coverage_scratch/cov_steer",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 101,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 0,
+    "hposm0": 0,
+    "hposm1": 71,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 38
+   }
+  },
+  {
+   "stem": "build/coverage_scratch/cov_throttle_g3",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 101,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 69,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 34
+   }
+  },
+  {
+   "stem": "build/coverage_scratch/cov_to_radar",
+   "diff_px": 0,
+   "rows_with_diff": [],
+   "state": {
+    "hposp0": 108,
+    "hposp1": 145,
+    "hposp2": 108,
+    "hposp3": 64,
+    "hposm0": 0,
+    "hposm1": 71,
+    "hposm2": 171,
+    "hposm3": 163,
+    "chactl": 2,
+    "fuel": 38
+   }
+  }
+ ]
+}

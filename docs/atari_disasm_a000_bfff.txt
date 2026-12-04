@@ -226,7 +226,7 @@ L_A1BE:
 * A1BF  29 F0     AND #$F0
 * A1C1  A8        TAY
 * A1C2  B9 00 10  LDA tab_1000,Y
-* A1C5  9D 00 08  STA tab_0800,X
+* A1C5  9D 00 08  STA pos_delta_tab,X
 * A1C8  E8        INX
 * A1C9  D0 F3     BNE L_A1BE
 * A1CB  A2 08     LDX #$08
@@ -260,14 +260,14 @@ L_A1EC:
 * A204  F0 02     BEQ L_A208
 * A206  A9 04     LDA #$04
 L_A208:
-* A208  85 35     STA stick_block_tbd
+* A208  85 35     STA route_mode
 * A20A  BD 75 10  LDA route_start_city,X
 * A20D  85 3C     STA city_from
 * A20F  BD 7A 10  LDA route_end_city_tbd,X
 * A212  85 36     STA route_goal
 * A214  85 3D     STA city_to
 * A216  A2 08     LDX #$08
-* A218  86 33     STX $33
+* A218  86 33     STX skyline_rows
 * A21A  86 11     STX input_hold
 * A21C  E8        INX
 * A21D  86 30     STX terrain
@@ -430,7 +430,7 @@ L_A317:
 * A319  A5 10     LDA coll_m0m3pl
 * A31B  29 01     AND #$01
 * A31D  F0 18     BEQ L_A337
-* A31F  A5 69     LDA crash_tbd
+* A31F  A5 69     LDA skid
 * A321  D0 14     BNE L_A337
 * A323  A0 01     LDY #$01
 * A325  A5 21     LDA roadside_obj
@@ -442,7 +442,7 @@ L_A317:
 * A331  10 02     BPL L_A335
   A333  A9 9F     LDA #$9F
 L_A335:
-* A335  85 69     STA crash_tbd
+* A335  85 69     STA skid
 L_A337:
 * A337  A5 11     LDA input_hold
 * A339  F0 05     BEQ L_A340
@@ -455,7 +455,7 @@ L_A340:
 L_A346:
 * A346  98        TYA
 * A347  D0 21     BNE L_A36A
-* A349  A5 69     LDA crash_tbd
+* A349  A5 69     LDA skid
 * A34B  D0 47     BNE L_A394
 * A34D  A9 01     LDA #$01
 * A34F  24 17     BIT radar
@@ -472,7 +472,7 @@ L_A346:
 * A365  8D B6 BD  STA $BDB6                  ; SMC: patches insn $BDB5; SMC: patches the JMP at $BDB5 (low byte $C2 -> $B8) so the VBI runs the bytes at $BDB8 as code
 * A368  D0 2A     BNE L_A394
 L_A36A:
-* A36A  A5 A9     LDA $A9
+* A36A  A5 A9     LDA $A9                    ; hazard contact ($32 != 0): speed -4 per contact frame while >= $10; $69 = tab_1066/106B[$32] by view_x sign (rain $92/$82)
 * A36C  C9 10     CMP #$10
 * A36E  90 05     BCC L_A375
 * A370  38        SEC
@@ -481,21 +481,21 @@ L_A373:
 * A373  85 A9     STA $A9
 L_A375:
 * A375  B9 66 10  LDA tab_1066,Y
-* A378  24 6D     BIT $6D
+* A378  24 6D     BIT view_x
 * A37A  10 03     BPL L_A37F
 * A37C  B9 6B 10  LDA tab_106B,Y
 L_A37F:
 * A37F  C0 00     CPY #$00
 * A381  D0 0F     BNE L_A392
 * A383  29 F0     AND #$F0
-* A385  85 69     STA crash_tbd
+* A385  85 69     STA skid
 * A387  A5 5F     LDA speed
 * A389  20 AE 97  JSR lsr4
 * A38C  AA        TAX
 * A38D  BD 20 93  LDA tab_9320,X
-* A390  05 69     ORA crash_tbd
+* A390  05 69     ORA skid
 L_A392:
-* A392  85 69     STA crash_tbd
+* A392  85 69     STA skid
 L_A394:
 * A394  A5 A9     LDA $A9
 L_A396:
@@ -543,7 +543,7 @@ L_A3CC:
 * A3D5  85 1A     STA gas_sign_tbd
 * A3D7  85 19     STA overrev
 * A3D9  85 20     STA pump_flags_tbd
-* A3DB  85 34     STA city_near_tbd
+* A3DB  85 34     STA city_near
 * A3DD  85 A2     STA carry_min
 * A3DF  85 A3     STA carry_hours
 * A3E1  86 74     STX tod_sub
@@ -561,7 +561,7 @@ L_A3CC:
 * A3FA  E0 04     CPX #$04
 * A3FC  D0 04     BNE L_A402
 * A3FE  A9 00     LDA #$00
-* A400  85 35     STA stick_block_tbd
+* A400  85 35     STA route_mode
 L_A402:
 * A402  85 3C     STA city_from
 * A404  BD 7A 10  LDA route_end_city_tbd,X
@@ -596,10 +596,10 @@ select_pressed:
 * A435  38        SEC
 * A436  6E 7E 07  ROR standings_flag
 * A439  20 5B 7A  JSR sub_7A5B
-* A43C  20 6D 84  JSR sub_846D
+* A43C  20 6D 84  JSR standings_select_route
 * A43F  A9 0B     LDA #$0B
 * A441  85 AE     STA standings_row
-* A443  20 BD 81  JSR sub_81BD
+* A443  20 BD 81  JSR standings_insert_render
 * A446  A9 A1     LDA #$A1
 * A448  8D BE 13  STA tab_13BE
 * A44B  A9 78     LDA #$78
@@ -643,10 +643,10 @@ L_A468:
 ; ==== standings_loop
 ; show route table, wait Y/N; N = next route ($7519 1..4)
 standings_loop:
-* A49C  20 6D 84  JSR sub_846D
+* A49C  20 6D 84  JSR standings_select_route
 * A49F  A9 0B     LDA #$0B
 * A4A1  85 AE     STA standings_row
-* A4A3  20 BD 81  JSR sub_81BD
+* A4A3  20 BD 81  JSR standings_insert_render
 L_A4A6:
 * A4A6  A9 17     LDA #$17
 * A4A8  8D BE 13  STA tab_13BE
@@ -691,7 +691,7 @@ option_pressed:
 * A4F5  85 71     STA et_hours_hi
 * A4F7  85 72     STA et_hours_lo
 * A4F9  85 73     STA et_min
-* A4FB  85 34     STA city_near_tbd
+* A4FB  85 34     STA city_near
 * A4FD  38        SEC
 * A4FE  66 3E     ROR mode
 * A500  20 C1 7B  JSR sub_7BC1
@@ -801,13 +801,13 @@ L_A5AD:
 * A5AD  A5 02     LDA frame_ctr
 * A5AF  29 07     AND #$07
 * A5B1  D0 0C     BNE tod_tick
-* A5B3  A5 69     LDA crash_tbd
+* A5B3  A5 69     LDA skid
 * A5B5  29 0F     AND #$0F
 * A5B7  D0 04     BNE L_A5BD
-* A5B9  85 69     STA crash_tbd
+* A5B9  85 69     STA skid
 * A5BB  F0 02     BEQ tod_tick
 L_A5BD:
-* A5BD  C6 69     DEC crash_tbd
+* A5BD  C6 69     DEC skid
 
 ; ==== tod_tick
 ; every driving frame: $18 divides by 4; tod_sub $74 -1 per 4 frames; on its wrap (every 1024 frames) tod $75 -1; tod&$3F=0 -> $3F; tod&$3F=$24 -> $17 (skips $23-$18). Live 2026-12-03 (sec 5c)
@@ -961,7 +961,7 @@ L_A6A0:
 * A6C3  8D 14 09  STA tab_0914
 * A6C6  24 5C     BIT player_game
 * A6C8  10 03     BPL L_A6CD
-* A6CA  20 CE 84  JSR sub_84CE
+* A6CA  20 CE 84  JSR field_place_tbd
 L_A6CD:
 * A6CD  A9 07     LDA #$07
 * A6CF  4C A7 B8  JMP map_select_dest
@@ -1030,7 +1030,7 @@ L_A734:
 * A73E  B9 4C 14  LDA tab_144C,Y             ; SMC live b92314/b93814/b94a14; SMC written by $A73A
 L_A741:
 * A741  85 AC     STA $AC
-* A743  A5 69     LDA crash_tbd
+* A743  A5 69     LDA skid
 * A745  F0 33     BEQ L_A77A
 * A747  30 1B     BMI L_A764
 * A749  A0 0F     LDY #$0F
@@ -1300,7 +1300,7 @@ L_A906:
 * A90D  A9 31     LDA #$31
 L_A90F:
 * A90F  AA        TAX
-* A910  BD 26 8C  LDA tab_8C26,X
+* A910  BD 26 8C  LDA bcd_double_tab,X
 * A913  A8        TAY
 * A914  4A        LSR A
 * A915  4A        LSR A
@@ -1411,18 +1411,21 @@ L_A9C1:
 L_A9C8:
 * A9C8  A5 37     LDA timer_lo
 * A9CA  05 38     ORA timer_hi
-* A9CC  F0 09     BEQ L_A9D7
+* A9CC  F0 09     BEQ city_skyline_tbd
 * A9CE  A5 02     LDA frame_ctr
 * A9D0  29 1F     AND #$1F
-* A9D2  D0 03     BNE L_A9D7
+* A9D2  D0 03     BNE city_skyline_tbd
 * A9D4  20 4D 84  JSR sub_844D
-L_A9D7:
+
+; ==== city_skyline_tbd
+; below 130 miles: $34 bit7; when the drifting horizon LMS reaches lo < $16 with hi $20 it switches to the skyline $2536; $AA7C: per mile (units digit change, near road straight) $33 -= 2 (first time lo from $7C), then the skyline LMS += $30 per mile up to $2756. Live (trace city_skyline)
+city_skyline_tbd:
 * A9D7  A5 3A     LDA dist_hi
 * A9D9  C9 13     CMP #$13
 * A9DB  B0 1E     BCS L_A9FB
-* A9DD  A5 34     LDA city_near_tbd
+* A9DD  A5 34     LDA city_near
 * A9DF  09 80     ORA #$80
-* A9E1  85 34     STA city_near_tbd
+* A9E1  85 34     STA city_near
 * A9E3  AD 0F 0A  LDA tab_0A0F
 * A9E6  C9 16     CMP #$16
 * A9E8  B0 11     BCS L_A9FB
@@ -1519,15 +1522,15 @@ L_AA7C:
   AA85  29 F0     AND #$F0
   AA87  C5 A7     CMP $A7
   AA89  F0 43     BEQ L_AACE
-  AA8B  A5 5E     LDA $5E
+  AA8B  A5 5E     LDA road_curve
   AA8D  29 F8     AND #$F8
   AA8F  D0 3D     BNE L_AACE
-  AA91  A6 33     LDX $33
+  AA91  A6 33     LDX skyline_rows
   AA93  E0 04     CPX #$04
   AA95  90 1E     BCC L_AAB5
   AA97  E0 08     CPX #$08
   AA99  D0 14     BNE L_AAAF
-  AA9B  A5 7C     LDA $7C
+  AA9B  A5 7C     LDA road_top_x
   AA9D  4A        LSR A
   AA9E  4A        LSR A
   AA9F  38        SEC
@@ -1542,7 +1545,7 @@ L_AA7C:
 L_AAAF:
   AAAF  CA        DEX
   AAB0  CA        DEX
-  AAB1  86 33     STX $33
+  AAB1  86 33     STX skyline_rows
   AAB3  10 19     BPL L_AACE
 L_AAB5:
   AAB5  AD 0F 0A  LDA tab_0A0F
@@ -1568,7 +1571,7 @@ arrival:
 * AAD3  85 6C     STA dist_frac
 * AAD5  A9 01     LDA #$01
 * AAD7  85 5D     STA tune_step
-* AAD9  20 F8 7A  JSR sub_7AF8
+* AAD9  20 F8 7A  JSR skyline_rows
 
 ; ==== steer_input
 ; $A4 = stick bits; $A9 curve push and $A8 steer step from speed (cap $58) via sub_93AD; steer step halved on snow ($77 bit6), fixed $0C while crashed, min 8; no steering at speed 0. Adds +-$A8 to $29 (lateral) and $6D. Static (deep RE Stage 3/5)
@@ -1576,7 +1579,7 @@ steer_input:
 * AADC  AD 00 D3  LDA PORTA
 * AADF  29 0F     AND #$0F
 * AAE1  49 0F     EOR #$0F
-* AAE3  05 28     ORA $28
+* AAE3  05 28     ORA road_edge_flags
 * AAE5  85 A4     STA $A4
 * AAE7  A5 02     LDA frame_ctr
 * AAE9  29 0F     AND #$0F
@@ -1592,7 +1595,7 @@ L_AAF4:
 * AAFB  50 01     BVC L_AAFE
 * AAFD  4A        LSR A
 L_AAFE:
-* AAFE  A4 69     LDY crash_tbd
+* AAFE  A4 69     LDY skid
 * AB00  F0 02     BEQ L_AB04
 * AB02  A9 0C     LDA #$0C
 L_AB04:
@@ -1610,7 +1613,7 @@ L_AB0A:
 * AB19  4C 77 AC  JMP police_hold
 L_AB1C:
 * AB1C  A0 01     LDY #$01
-* AB1E  A5 69     LDA crash_tbd
+* AB1E  A5 69     LDA skid
 * AB20  F0 06     BEQ L_AB28
 * AB22  29 10     AND #$10
 * AB24  F0 1E     BEQ L_AB44
@@ -1618,11 +1621,11 @@ L_AB1C:
 L_AB28:
 * AB28  A5 5C     LDA player_game
 * AB2A  D0 14     BNE L_AB40
-* AB2C  A5 5E     LDA $5E
+* AB2C  A5 5E     LDA road_curve
 * AB2E  D0 0D     BNE L_AB3D
 * AB30  A5 3F     LDA car_x_tbd
 * AB32  38        SEC
-* AB33  E5 26     SBC road_x_ref_tbd
+* AB33  E5 26     SBC road_x_ref
 * AB35  29 FC     AND #$FC
 * AB37  F0 04     BEQ L_AB3D
   AB39  90 09     BCC L_AB44
@@ -1650,7 +1653,7 @@ L_AB44:
 L_AB5C:
 * AB5C  8A        TXA
 L_AB5D:
-* AB5D  24 28     BIT $28
+* AB5D  24 28     BIT road_edge_flags
 * AB5F  70 02     BVS L_AB63
 * AB61  50 0A     BVC L_AB6D
 L_AB63:
@@ -1661,7 +1664,7 @@ L_AB63:
   AB6C  AA        TAX
 L_AB6D:
 * AB6D  18        CLC
-* AB6E  4C 9C AB  JMP L_AB9C
+* AB6E  4C 9C AB  JMP view_scroll
 L_AB71:
 * AB71  E6 5A     INC rng_lo
 * AB73  50 03     BVC L_AB78
@@ -1682,27 +1685,30 @@ L_AB78:
 L_AB8D:
 * AB8D  8A        TXA
 L_AB8E:
-* AB8E  24 28     BIT $28
-* AB90  10 0A     BPL L_AB9C
+* AB8E  24 28     BIT road_edge_flags
+* AB90  10 0A     BPL view_scroll
 * AB92  AD 10 0A  LDA tab_0A10
 * AB95  C9 24     CMP #$24
 * AB97  A9 00     LDA #$00
-* AB99  90 01     BCC L_AB9C
+* AB99  90 01     BCC view_scroll
   AB9B  AA        TAX
-L_AB9C:
+
+; ==== view_scroll
+; steering delta -> view x $6D, horizon fine scroll $07 (0-7, HSCROL set by the VBI) and coarse LMS $0A0F +-2 bytes: wraps $6D->$67 / <$62->$67 (24 px period) except near a city ($34 bit7): then no wrap, the horizon drifts through memory until $A9E3 switches to the skyline. Static (the model takes $0A0F/$07 as input)
+view_scroll:
 * AB9C  18        CLC
-* AB9D  65 6D     ADC $6D
-* AB9F  85 6D     STA $6D
+* AB9D  65 6D     ADC view_x
+* AB9F  85 6D     STA view_x
 * ABA1  8A        TXA
 * ABA2  18        CLC
 * ABA3  10 42     BPL L_ABE7
 * ABA5  85 A7     STA $A7
-* ABA7  A5 07     LDA $07
+* ABA7  A5 07     LDA horizon_fine
 * ABA9  85 AA     STA $AA
 * ABAB  29 07     AND #$07
 * ABAD  65 A7     ADC $A7
 * ABAF  29 07     AND #$07
-* ABB1  85 07     STA $07
+* ABB1  85 07     STA horizon_fine
 * ABB3  B0 18     BCS L_ABCD
 * ABB5  AD 0F 0A  LDA tab_0A0F
 * ABB8  18        CLC
@@ -1712,13 +1718,13 @@ L_AB9C:
 L_ABC0:
 * ABC0  C9 6D     CMP #$6D
 * ABC2  90 06     BCC L_ABCA
-* ABC4  24 34     BIT city_near_tbd
+* ABC4  24 34     BIT city_near
 * ABC6  30 02     BMI L_ABCA
 * ABC8  A9 67     LDA #$67
 L_ABCA:
 * ABCA  8D 0F 0A  STA tab_0A0F
 L_ABCD:
-* ABCD  A5 07     LDA $07
+* ABCD  A5 07     LDA horizon_fine
 * ABCF  38        SEC
 * ABD0  E5 AA     SBC $AA
 * ABD2  29 07     AND #$07
@@ -1727,20 +1733,20 @@ L_ABCD:
 * ABD8  38        SEC
 * ABD9  E5 AA     SBC $AA
 * ABDB  85 AA     STA $AA
-* ABDD  A5 31     LDA $31
+* ABDD  A5 31     LDA horizon_obj_x
 * ABDF  38        SEC
 * ABE0  E5 AA     SBC $AA
-* ABE2  85 31     STA $31
+* ABE2  85 31     STA horizon_obj_x
 * ABE4  4C 25 AC  JMP L_AC25
 L_ABE7:
 * ABE7  85 A7     STA $A7
-* ABE9  A5 07     LDA $07
+* ABE9  A5 07     LDA horizon_fine
 * ABEB  85 AA     STA $AA
 * ABED  29 07     AND #$07
 * ABEF  65 A7     ADC $A7
 * ABF1  85 A8     STA $A8
 * ABF3  29 07     AND #$07
-* ABF5  85 07     STA $07
+* ABF5  85 07     STA horizon_fine
 * ABF7  A5 A8     LDA $A8
 * ABF9  29 F8     AND #$F8
 * ABFB  F0 18     BEQ L_AC15
@@ -1752,27 +1758,27 @@ L_ABE7:
 L_AC08:
 * AC08  C9 62     CMP #$62
 * AC0A  B0 06     BCS L_AC12
-* AC0C  24 34     BIT city_near_tbd
+* AC0C  24 34     BIT city_near
 * AC0E  30 02     BMI L_AC12
 * AC10  A9 67     LDA #$67
 L_AC12:
 * AC12  8D 0F 0A  STA tab_0A0F
 L_AC15:
-* AC15  A5 07     LDA $07
+* AC15  A5 07     LDA horizon_fine
 * AC17  38        SEC
 * AC18  E5 AA     SBC $AA
 * AC1A  29 07     AND #$07
 * AC1C  85 AA     STA $AA
-* AC1E  A5 31     LDA $31
+* AC1E  A5 31     LDA horizon_obj_x
 * AC20  18        CLC
 * AC21  65 AA     ADC $AA
-* AC23  85 31     STA $31
+* AC23  85 31     STA horizon_obj_x
 L_AC25:
 * AC25  88        DEY
 * AC26  30 4F     BMI police_hold
 * AC28  A5 5D     LDA tune_step
 * AC2A  D0 4B     BNE police_hold
-* AC2C  24 5E     BIT $5E
+* AC2C  24 5E     BIT road_curve
 * AC2E  50 47     BVC police_hold
 * AC30  30 21     BMI L_AC53
 * AC32  A6 A9     LDX $A9
@@ -1785,14 +1791,14 @@ L_AC25:
 * AC3E  65 29     ADC car_lateral
 * AC40  85 29     STA car_lateral
 * AC42  A9 00     LDA #$00
-* AC44  24 28     BIT $28
+* AC44  24 28     BIT road_edge_flags
 * AC46  70 08     BVS L_AC50
 * AC48  A5 A4     LDA $A4
 * AC4A  C9 84     CMP #$84
 * AC4C  D0 24     BNE L_AC72
   AC4E  F0 1E     BEQ L_AC6E
 L_AC50:
-* AC50  4C 9C AB  JMP L_AB9C
+* AC50  4C 9C AB  JMP view_scroll
 L_AC53:
 * AC53  A9 00     LDA #$00
 * AC55  38        SEC
@@ -1804,7 +1810,7 @@ L_AC53:
 * AC5E  65 29     ADC car_lateral
 * AC60  85 29     STA car_lateral
 * AC62  A9 00     LDA #$00
-* AC64  24 28     BIT $28
+* AC64  24 28     BIT road_edge_flags
 * AC66  30 E8     BMI L_AC50
 * AC68  A5 A4     LDA $A4
 * AC6A  C9 48     CMP #$48
@@ -1900,9 +1906,12 @@ hour_update:
 * ACF5  84 C2     STY $C2
 * ACF7  38        SEC
 * ACF8  A5 5D     LDA tune_step
-* ACFA  F0 03     BEQ L_ACFF
+* ACFA  F0 03     BEQ curve_dist_step
 * ACFC  4C CD B7  JMP drive_tail
-L_ACFF:
+
+; ==== curve_dist_step
+; odd frames: $60 -= 2*speed; the borrow (PHP here, PLP/BCS at $AEE0) lets curve_step advance $5E. Even frames: C=1 from $ACF7, no step. Spec 7a (live, tools/road_model.curve_step)
+curve_dist_step:
 * ACFF  24 2F     BIT odd_frame
 * AD01  10 16     BPL L_AD19
 * AD03  A5 5F     LDA speed
@@ -1914,10 +1923,10 @@ L_ACFF:
 * AD0D  85 FC     STA $FC
 * AD0F  0A        ASL A
 * AD10  85 A8     STA $A8
-* AD12  A5 60     LDA $60
+* AD12  A5 60     LDA curve_dist
 * AD14  38        SEC
 * AD15  E5 A7     SBC $A7
-* AD17  85 60     STA $60
+* AD17  85 60     STA curve_dist
 L_AD19:
 * AD19  08        PHP
 * AD1A  A5 61     LDA $61
@@ -1978,7 +1987,7 @@ L_AD74:
   AD74  A9 01     LDA #$01
   AD76  85 17     STA radar
 L_AD78:
-* AD78  B5 69     LDA crash_tbd,X
+* AD78  B5 69     LDA skid,X
 * AD7A  95 68     STA $68,X
 * AD7C  B5 53     LDA $53,X
 * AD7E  95 52     STA $52,X
@@ -2005,10 +2014,10 @@ L_AD9D:
 * ADA2  B9 C2 93  LDA tab_93C2,Y
 * ADA5  4C B7 AD  JMP L_ADB7
 L_ADA8:
-* ADA8  A5 34     LDA city_near_tbd
+* ADA8  A5 34     LDA city_near
 * ADAA  D0 04     BNE L_ADB0
 * ADAC  A9 00     LDA #$00
-* ADAE  85 5E     STA $5E
+* ADAE  85 5E     STA road_curve
 L_ADB0:
 * ADB0  BD B7 93  LDA $93B7,X
 * ADB3  48        PHA
@@ -2056,7 +2065,7 @@ L_ADED:
 L_ADFE:
 * ADFE  29 7F     AND #$7F
 * AE00  AA        TAX
-* AE01  24 34     BIT city_near_tbd
+* AE01  24 34     BIT city_near
 * AE03  10 01     BPL L_AE06
 * AE05  E8        INX
 L_AE06:
@@ -2115,7 +2124,7 @@ L_AE5A:
 * AE5C  D0 23     BNE L_AE81
 * AE5E  4A        LSR A
 * AE5F  85 62     STA obj1_type_tbd
-* AE61  A5 26     LDA road_x_ref_tbd
+* AE61  A5 26     LDA road_x_ref
 * AE63  C5 3F     CMP car_x_tbd
 * AE65  26 62     ROL obj1_type_tbd
 * AE67  20 EF 83  JSR sub_83EF
@@ -2182,36 +2191,39 @@ L_AED0:
 * AED0  85 52     STA $52
 L_AED2:
 * AED2  24 2F     BIT odd_frame
-* AED4  10 0A     BPL L_AEE0
+* AED4  10 0A     BPL curve_step
 * AED6  A5 61     LDA $61
 * AED8  4A        LSR A
 * AED9  29 78     AND #$78
 * AEDB  18        CLC
 * AEDC  69 5C     ADC #$5C
-* AEDE  85 09     STA $09
-L_AEE0:
+* AEDE  85 09     STA band_tab_ptr
+
+; ==== curve_step
+; random road: $5E bits 0-2 = transition segment (7..1, DEC per step; at 1 the far curve (bits 4-5) becomes near (bits 6-7)); else $6A-- ; at 0 new far curve rng_lo&$30 ($20->0) and $6A=rng_hi. City near ($34 bit7): far curve forced to 1 ($5E|=$17), once the skyline is up ($0A10>=$24) far straight ($5E|=7, ROR $34). Spec 7a, validated live
+curve_step:
 * AEE0  28        PLP
 * AEE1  B0 35     BCS L_AF18
-* AEE3  A5 5E     LDA $5E
+* AEE3  A5 5E     LDA road_curve
 * AEE5  29 07     AND #$07
 * AEE7  F0 16     BEQ L_AEFF
 * AEE9  4A        LSR A
 * AEEA  D0 0F     BNE L_AEFB
-* AEEC  A5 5E     LDA $5E
+* AEEC  A5 5E     LDA road_curve
 * AEEE  29 30     AND #$30
-* AEF0  85 5E     STA $5E
+* AEF0  85 5E     STA road_curve
 * AEF2  0A        ASL A
 * AEF3  0A        ASL A
-* AEF4  05 5E     ORA $5E
-* AEF6  85 5E     STA $5E
+* AEF4  05 5E     ORA road_curve
+* AEF6  85 5E     STA road_curve
 * AEF8  4C 41 AF  JMP L_AF41
 L_AEFB:
-* AEFB  C6 5E     DEC $5E
+* AEFB  C6 5E     DEC road_curve
 * AEFD  D0 42     BNE L_AF41
 L_AEFF:
-* AEFF  24 34     BIT city_near_tbd
+* AEFF  24 34     BIT city_near
 * AF01  10 0F     BPL L_AF12
-* AF03  A5 5E     LDA $5E
+* AF03  A5 5E     LDA road_curve
 * AF05  29 C0     AND #$C0
 * AF07  AE 10 0A  LDX tab_0A10
 * AF0A  E0 24     CPX #$24
@@ -2219,9 +2231,9 @@ L_AEFF:
 * AF0E  09 17     ORA #$17
 * AF10  D0 37     BNE L_AF49
 L_AF12:
-* AF12  A5 6A     LDA $6A
+* AF12  A5 6A     LDA curve_len
 * AF14  F0 05     BEQ L_AF1B
-* AF16  C6 6A     DEC $6A
+* AF16  C6 6A     DEC curve_len
 L_AF18:
 * AF18  4C 41 AF  JMP L_AF41
 L_AF1B:
@@ -2233,28 +2245,28 @@ L_AF1B:
 L_AF25:
 * AF25  85 A8     STA $A8
 * AF27  A5 5B     LDA rng_hi
-* AF29  85 6A     STA $6A
+* AF29  85 6A     STA curve_len
 * AF2B  A5 A8     LDA $A8
-* AF2D  45 5E     EOR $5E
+* AF2D  45 5E     EOR road_curve
 * AF2F  29 30     AND #$30
 * AF31  F0 06     BEQ L_AF39
 * AF33  A5 A8     LDA $A8
 * AF35  09 07     ORA #$07
 * AF37  85 A8     STA $A8
 L_AF39:
-* AF39  A5 5E     LDA $5E
+* AF39  A5 5E     LDA road_curve
 * AF3B  0A        ASL A
 * AF3C  0A        ASL A
 * AF3D  05 A8     ORA $A8
-* AF3F  85 5E     STA $5E
+* AF3F  85 5E     STA road_curve
 L_AF41:
 * AF41  4C 4B AF  JMP scene_colours
 L_AF44:
   AF44  38        SEC
-  AF45  66 34     ROR city_near_tbd
+  AF45  66 34     ROR city_near
   AF47  09 07     ORA #$07
 L_AF49:
-* AF49  85 5E     STA $5E
+* AF49  85 5E     STA road_curve
 
 ; ==== scene_colours
 ; ground colour $42 = tab_90FE[$79] ? tab_90FE[$30] (day, terrain colour) : 0 (night); fog $30=$0E -> $02; snow at night -> $42=6; $77 = colour*8 (bit6 = snow); sky $00 = tab_9211[$79] (fog: 2), $0B = $00^3. Live 2026-12-03
@@ -2293,12 +2305,16 @@ L_AF7F:
 * AF7F  85 00     STA sky_colour
 * AF81  49 03     EOR #$03
 * AF83  85 0B     STA $0B
-* AF85  A5 5E     LDA $5E
+
+; ==== road_geometry
+; per-segment road slopes $7D-$96 (26 segments, ends tab_9378) from $5E/$60/$97/$99, curvature tab_9380; even frames only the road; odd frames also project road objects ($B07F). Result $7C = (sum>>2)+$6D+$59 = x of the top line pair. Spec 7a, validated live
+road_geometry:
+* AF85  A5 5E     LDA road_curve
 * AF87  29 07     AND #$07
 * AF89  85 C3     STA $C3
 * AF8B  A0 00     LDY #$00
 * AF8D  84 C4     STY $C4
-* AF8F  B1 09     LDA ($09),Y
+* AF8F  B1 09     LDA (band_tab_ptr),Y
 * AF91  85 BB     STA $BB
 * AF93  4A        LSR A
 * AF94  4A        LSR A
@@ -2306,14 +2322,14 @@ L_AF7F:
 * AF97  A2 00     LDX #$00
 * AF99  86 78     STX $78
 * AF9B  86 99     STX $99
-* AF9D  86 97     STX $97
+* AF9D  86 97     STX curve_slope
 * AF9F  86 98     STX $98
 * AFA1  86 A0     STX $A0
 * AFA3  86 A1     STX $A1
 * AFA5  8A        TXA
 * AFA6  A8        TAY
 L_AFA7:
-* AFA7  A5 5E     LDA $5E
+* AFA7  A5 5E     LDA road_curve
 * AFA9  C4 C3     CPY $C3
 * AFAB  90 53     BCC L_B000
 * AFAD  D0 4F     BNE L_AFFE
@@ -2322,7 +2338,7 @@ L_AFA7:
 * AFB3  4A        LSR A
 * AFB4  29 78     AND #$78
 * AFB6  A8        TAY
-* AFB7  B9 63 14  LDA tab_1463,Y
+* AFB7  B9 63 14  LDA curve_entry_tab,Y
 * AFBA  C9 20     CMP #$20
 * AFBC  F0 3C     BEQ L_AFFA
 * AFBE  85 A8     STA $A8
@@ -2330,11 +2346,11 @@ L_AFA7:
 * AFC2  85 78     STA $78
 * AFC4  A9 00     LDA #$00
 * AFC6  85 A9     STA $A9
-* AFC8  A5 60     LDA $60
+* AFC8  A5 60     LDA curve_dist
 * AFCA  49 FF     EOR #$FF
 * AFCC  4A        LSR A
 * AFCD  18        CLC
-* AFCE  E5 60     SBC $60
+* AFCE  E5 60     SBC curve_dist
 * AFD0  26 A9     ROL $A9
 * AFD2  0A        ASL A
 * AFD3  26 A9     ROL $A9
@@ -2349,34 +2365,34 @@ L_AFDC:
 * AFE0  26 99     ROL $99
 * AFE2  24 A8     BIT $A8
 * AFE4  30 07     BMI L_AFED
-* AFE6  A5 97     LDA $97
+* AFE6  A5 97     LDA curve_slope
 * AFE8  65 A9     ADC $A9
 * AFEA  4C F8 AF  JMP L_AFF8
 L_AFED:
 * AFED  A9 01     LDA #$01
 * AFEF  E5 99     SBC $99
 * AFF1  85 99     STA $99
-* AFF3  A5 97     LDA $97
+* AFF3  A5 97     LDA curve_slope
 * AFF5  38        SEC
 * AFF6  E5 A9     SBC $A9
 L_AFF8:
-* AFF8  85 97     STA $97
+* AFF8  85 97     STA curve_slope
 L_AFFA:
 * AFFA  A4 98     LDY $98
-* AFFC  A5 5E     LDA $5E
+* AFFC  A5 5E     LDA road_curve
 L_AFFE:
 * AFFE  0A        ASL A
 * AFFF  0A        ASL A
 L_B000:
-* B000  85 C1     STA $C1
-* B002  B9 78 93  LDA tab_9378,Y
+* B000  85 C1     STA band_colpf
+* B002  B9 78 93  LDA seg_end_tab,Y
 * B005  85 BE     STA $BE
 * B007  38        SEC
 * B008  F9 77 93  SBC tab_9377,Y
 * B00B  A8        TAY
 * B00C  B9 B9 10  LDA tab_10B9,Y
 * B00F  A8        TAY
-* B010  A5 97     LDA $97
+* B010  A5 97     LDA curve_slope
 L_B012:
 * B012  85 BF     STA $BF
 * B014  18        CLC
@@ -2401,8 +2417,8 @@ L_B032:
 * B032  E8        INX
 * B033  E4 BE     CPX $BE
 * B035  F0 2F     BEQ L_B066
-* B037  B9 80 93  LDA tab_9380,Y
-* B03A  24 C1     BIT $C1
+* B037  B9 80 93  LDA curve_inc_tab,Y
+* B03A  24 C1     BIT band_colpf
 * B03C  50 1B     BVC L_B059
 * B03E  10 03     BPL L_B043
 * B040  18        CLC
@@ -2411,7 +2427,7 @@ L_B043:
 * B043  49 FF     EOR #$FF
 * B045  38        SEC
 L_B046:
-* B046  65 97     ADC $97
+* B046  65 97     ADC curve_slope
 * B048  C8        INY
 L_B049:
 * B049  C6 78     DEC $78
@@ -2424,7 +2440,7 @@ L_B049:
 * B055  68        PLA
 * B056  4C 12 B0  JMP L_B012
 L_B059:
-* B059  A5 97     LDA $97
+* B059  A5 97     LDA curve_slope
 * B05B  50 EC     BVC L_B049
 L_B05D:
 * B05D  A5 A1     LDA $A1
@@ -2437,13 +2453,13 @@ L_B066:
 * B06A  C0 08     CPY #$08
 * B06C  B0 EF     BCS L_B05D
 * B06E  A9 03     LDA #$03
-* B070  24 C1     BIT $C1
+* B070  24 C1     BIT band_colpf
 * B072  50 08     BVC L_B07C
 * B074  30 02     BMI L_B078
 * B076  A9 FD     LDA #$FD
 L_B078:
-* B078  65 97     ADC $97
-* B07A  85 97     STA $97
+* B078  65 97     ADC curve_slope
+* B07A  85 97     STA curve_slope
 L_B07C:
 * B07C  4C A7 AF  JMP L_AFA7
 L_B07F:
@@ -2530,7 +2546,7 @@ L_B0FE:
 * B101  46 A9     LSR $A9
 * B103  6A        ROR A
 * B104  18        CLC
-* B105  65 6D     ADC $6D
+* B105  65 6D     ADC view_x
 * B107  E0 19     CPX #$19
 * B109  B0 68     BCS car_x_from_lateral
 * B10B  69 3C     ADC #$3C
@@ -2584,7 +2600,7 @@ L_B15A:
 * B15D  99 53 00  STA $0053,Y
 * B160  E6 C4     INC $C4
 * B162  A4 C4     LDY $C4
-* B164  B1 09     LDA ($09),Y
+* B164  B1 09     LDA (band_tab_ptr),Y
 * B166  85 BB     STA $BB
 * B168  4A        LSR A
 * B169  4A        LSR A
@@ -2597,7 +2613,7 @@ L_B15A:
 ; car x $3F derived from $29, clamped $38..$B8
 car_x_from_lateral:
 * B173  69 58     ADC #$58
-* B175  85 7C     STA $7C
+* B175  85 7C     STA road_top_x
 * B177  18        CLC
 * B178  A5 29     LDA car_lateral
 * B17A  69 81     ADC #$81
@@ -2630,7 +2646,7 @@ L_B19E:
   B1A9  A5 AB     LDA $AB
   B1AB  29 04     AND #$04
   B1AD  F0 1E     BEQ L_B1CD
-  B1AF  24 5E     BIT $5E
+  B1AF  24 5E     BIT road_curve
   B1B1  30 1A     BMI L_B1CD
   B1B3  50 18     BVC L_B1CD
   B1B5  70 15     BVS L_B1CC
@@ -2644,7 +2660,7 @@ L_B1B7:
   B1C2  A5 AB     LDA $AB
   B1C4  29 08     AND #$08
   B1C6  F0 05     BEQ L_B1CD
-  B1C8  24 5E     BIT $5E
+  B1C8  24 5E     BIT road_curve
   B1CA  10 01     BPL L_B1CD
 L_B1CC:
   B1CC  88        DEY
@@ -2657,13 +2673,16 @@ L_B1CD:
 * B1D7  84 C4     STY $C4
 * B1D9  24 2F     BIT odd_frame
 * B1DB  10 02     BPL L_B1DF
-* B1DD  C6 09     DEC $09
+* B1DD  C6 09     DEC band_tab_ptr
 L_B1DF:
 * B1DF  24 2F     BIT odd_frame
-* B1E1  10 03     BPL L_B1E6
+* B1E1  10 03     BPL road_accumulate
 * B1E3  4C 79 B2  JMP L_B279
-L_B1E6:
-* B1E6  A5 7C     LDA $7C
+
+; ==== road_accumulate
+; even frames: $E5=$7C, DL $0A1E; per-line slope bytes = (fraction&$0F)+segment slope (4 lines per segment), pair positions $E3..$81 (odd zp) summed through tab_0800 (= -(v>>4), 8 -> +8); $26 = $81+$50, $28 road-at-edge flags. Spec 7a
+road_accumulate:
+* B1E6  A5 7C     LDA road_top_x
 * B1E8  85 E5     STA $E5
 * B1EA  49 F0     EOR #$F0
 * B1EC  8D 0D 75  STA tab_750D
@@ -2677,7 +2696,7 @@ L_B1E6:
 * B1FF  A2 61     LDX #$61
 * B201  D0 15     BNE L_B218
 L_B203:
-* B203  BE 72 90  LDX tab_9072,Y
+* B203  BE 72 90  LDX seg_line_tab,Y
 * B206  29 0F     AND #$0F
 * B208  18        CLC
 * B209  79 7D 00  ADC $007D,Y
@@ -2710,20 +2729,20 @@ L_B218:
 L_B23B:
 * B23B  B4 7D     LDY $7D,X
 * B23D  18        CLC
-* B23E  79 00 08  ADC tab_0800,Y
+* B23E  79 00 08  ADC pos_delta_tab,Y
 * B241  CA        DEX
 * B242  B4 7D     LDY $7D,X
 * B244  18        CLC
-* B245  79 00 08  ADC tab_0800,Y
+* B245  79 00 08  ADC pos_delta_tab,Y
 * B248  95 80     STA $80,X
 * B24A  CA        DEX
 * B24B  B4 7D     LDY $7D,X
 * B24D  18        CLC
-* B24E  79 00 08  ADC tab_0800,Y
+* B24E  79 00 08  ADC pos_delta_tab,Y
 * B251  CA        DEX
 * B252  B4 7D     LDY $7D,X
 * B254  18        CLC
-* B255  79 00 08  ADC tab_0800,Y
+* B255  79 00 08  ADC pos_delta_tab,Y
 * B258  95 80     STA $80,X
 * B25A  CA        DEX
 * B25B  D0 DE     BNE L_B23B
@@ -2740,16 +2759,16 @@ L_B267:
 L_B26F:
 * B26F  A9 00     LDA #$00
 L_B271:
-* B271  85 28     STA $28
+* B271  85 28     STA road_edge_flags
 * B273  8A        TXA
 * B274  18        CLC
 * B275  69 50     ADC #$50
-* B277  85 26     STA road_x_ref_tbd
+* B277  85 26     STA road_x_ref
 L_B279:
 * B279  24 2F     BIT odd_frame
 * B27B  10 03     BPL L_B280
 L_B27D:
-* B27D  4C 12 B4  JMP L_B412
+* B27D  4C 12 B4  JMP road_markings
 L_B280:
 * B280  A5 5D     LDA tune_step
 * B282  D0 F9     BNE L_B27D
@@ -2831,7 +2850,7 @@ L_B304:
 * B304  85 22     STA $22
 * B306  B9 F6 10  LDA tab_10F6,Y
 * B309  8D 59 9F  STA tab_9F59
-* B30C  8D 58 9F  STA tab_9F58
+* B30C  8D 58 9F  STA sizem_tab
 L_B30F:
 * B30F  A5 2C     LDA $2C
 * B311  4A        LSR A
@@ -2848,20 +2867,20 @@ L_B30F:
 * B326  C9 54     CMP #$54
 * B328  90 0B     BCC L_B335
 * B32A  A9 00     LDA #$00
-* B32C  85 2D     STA $2D
+* B32C  85 2D     STA roadside_x
 * B32E  A9 06     LDA #$06
 * B330  85 2E     STA obj_approach
 * B332  4C CA B3  JMP pump_entry_tbd
 L_B335:
-* B335  85 0C     STA $0C
+* B335  85 0C     STA dusk_colbk
 * B337  A8        TAY
 * B338  A9 60     LDA #$60
 * B33A  38        SEC
-* B33B  E5 0C     SBC $0C
+* B33B  E5 0C     SBC dusk_colbk
 * B33D  AA        TAX
 * B33E  18        CLC
 * B33F  69 54     ADC #$54
-* B341  85 0C     STA $0C
+* B341  85 0C     STA dusk_colbk
 * B343  98        TYA
 * B344  D0 03     BNE L_B349
 * B346  4C CA B3  JMP pump_entry_tbd
@@ -2905,7 +2924,7 @@ L_B379:
 * B37E  69 19     ADC #$19
 * B380  79 7B 00  ADC $007B,Y
 L_B383:
-* B383  85 2D     STA $2D
+* B383  85 2D     STA roadside_x
 * B385  A9 0B     LDA #$0B
 * B387  85 0D     STA $0D
 * B389  A4 21     LDY roadside_obj
@@ -2917,37 +2936,37 @@ L_B383:
 * B397  A0 10     LDY #$10
 L_B399:
 * B399  B1 FC     LDA ($FC),Y
-* B39B  91 0C     STA ($0C),Y
+* B39B  91 0C     STA (dusk_colbk),Y
 * B39D  88        DEY
 * B39E  10 F9     BPL L_B399
 * B3A0  A6 2E     LDX obj_approach
 * B3A2  E0 06     CPX #$06
 * B3A4  B0 24     BCS pump_entry_tbd
-* B3A6  A5 0C     LDA $0C
+* B3A6  A5 0C     LDA dusk_colbk
 * B3A8  38        SEC
 * B3A9  FD AA 10  SBC tab_10AA,X
 * B3AC  A8        TAY
 * B3AD  BD AA 10  LDA tab_10AA,X
-* B3B0  85 0C     STA $0C
+* B3B0  85 0C     STA dusk_colbk
 * B3B2  A9 00     LDA #$00
 L_B3B4:
-* B3B4  91 0C     STA ($0C),Y
+* B3B4  91 0C     STA (dusk_colbk),Y
 * B3B6  88        DEY
 * B3B7  10 FB     BPL L_B3B4
 * B3B9  20 8F 7A  JSR sub_7A8F
-* B3BC  A5 2D     LDA $2D
+* B3BC  A5 2D     LDA roadside_x
 * B3BE  A6 2E     LDX obj_approach
-* B3C0  BC 58 9F  LDY tab_9F58,X
+* B3C0  BC 58 9F  LDY sizem_tab,X
 * B3C3  F0 03     BEQ L_B3C8
 * B3C5  38        SEC
 * B3C6  E9 04     SBC #$04
 L_B3C8:
-* B3C8  85 2D     STA $2D
+* B3C8  85 2D     STA roadside_x
 
 ; ==== pump_entry_tbd
 ; stop at the gas station: $69=0, $20 bit5 clear, $21=2, $2E=0, speed<$15, $25 bit7, sub_8463/$7B test, A<$49 -> speed/gear/$1B/$1A=0, $20|=$40 (FILL'ER UP). Not reached live yet
 pump_entry_tbd:
-* B3CA  A5 69     LDA crash_tbd
+* B3CA  A5 69     LDA skid
 * B3CC  D0 41     BNE L_B40F
 * B3CE  A5 20     LDA pump_flags_tbd
 * B3D0  29 20     AND #$20
@@ -2985,7 +3004,10 @@ L_B3F5:
 * B40D  85 17     STA radar
 L_B40F:
 * B40F  4C 08 B5  JMP L_B508
-L_B412:
+
+; ==== road_markings
+; odd frames (not while tune_step): $2B -= min(2*speed,$74); phase=$2B>>4 picks table $94EA/$92F4 and mask tab_93EA; 47 steps write dash pixels ($DF/$F7/$FD/$7F) or $FF at $2F37+$60*s+2.. and +48; last 2 steps land at $4024-$40B4 (outside the bitmap, $40B4 = tab_40A6[14]). Spec 7b
+road_markings:
 * B412  A5 5D     LDA tune_step
 * B414  F0 03     BEQ L_B419
   B416  4C 08 B5  JMP L_B508
@@ -2997,10 +3019,10 @@ L_B419:
 * B420  A9 74     LDA #$74
 L_B422:
 * B422  85 A7     STA $A7
-* B424  A5 2B     LDA $2B
+* B424  A5 2B     LDA mark_phase
 * B426  38        SEC
 * B427  E5 A7     SBC $A7
-* B429  85 2B     STA $2B
+* B429  85 2B     STA mark_phase
 * B42B  4A        LSR A
 * B42C  29 78     AND #$78
 * B42E  4A        LSR A
@@ -3022,7 +3044,7 @@ L_B43D:
 * B44F  8C B0 B4  STY $B4B0                  ; SMC: patches insn $B4AF
 * B452  8C D0 B4  STY $B4D0                  ; SMC: patches insn $B4CF
 * B455  AA        TAX
-* B456  BD EA 93  LDA tab_93EA,X
+* B456  BD EA 93  LDA mark_mask,X
 * B459  85 A7     STA $A7
 * B45B  A9 2F     LDA #$2F
 * B45D  85 FD     STA $FD
@@ -3035,7 +3057,7 @@ L_B43D:
 * B46B  A2 00     LDX #$00
 * B46D  F0 20     BEQ L_B48F
 L_B46F:
-* B46F  BD EA 94  LDA tab_94EA,X             ; SMC live bdf492; SMC written by $B43D,$B449
+* B46F  BD EA 94  LDA mark_tab_lo,X          ; SMC live bdf492; SMC written by $B43D,$B449
 * B472  A0 FF     LDY #$FF
 * B474  25 A7     AND $A7
 * B476  F0 02     BEQ L_B47A
@@ -3055,7 +3077,7 @@ L_B47A:
 L_B48E:
 * B48E  E8        INX
 L_B48F:
-* B48F  BD EA 94  LDA tab_94EA,X             ; SMC live bdf492; SMC written by $B440,$B44C
+* B48F  BD EA 94  LDA mark_tab_lo,X          ; SMC live bdf492; SMC written by $B440,$B44C
 * B492  A0 FF     LDY #$FF
 * B494  25 A7     AND $A7
 * B496  F0 02     BEQ L_B49A
@@ -3074,7 +3096,7 @@ L_B49A:
 * B4AC  E6 FD     INC $FD
 L_B4AE:
 * B4AE  E8        INX
-* B4AF  BD EA 94  LDA tab_94EA,X             ; SMC live bdf492; SMC written by $B443,$B44F
+* B4AF  BD EA 94  LDA mark_tab_lo,X          ; SMC live bdf492; SMC written by $B443,$B44F
 * B4B2  A0 FF     LDY #$FF
 * B4B4  25 A7     AND $A7
 * B4B6  F0 02     BEQ L_B4BA
@@ -3093,7 +3115,7 @@ L_B4BA:
   B4CC  E6 FD     INC $FD
 L_B4CE:
 * B4CE  E8        INX
-* B4CF  BD EA 94  LDA tab_94EA,X             ; SMC live bdf492; SMC written by $B446,$B452
+* B4CF  BD EA 94  LDA mark_tab_lo,X          ; SMC live bdf492; SMC written by $B446,$B452
 * B4D2  A0 FF     LDY #$FF
 * B4D4  25 A7     AND $A7
 * B4D6  F0 02     BEQ L_B4DA
@@ -3135,7 +3157,7 @@ L_B508:
 L_B51A:
 * B51A  A5 5F     LDA speed
 * B51C  F0 23     BEQ L_B541
-* B51E  A5 69     LDA crash_tbd
+* B51E  A5 69     LDA skid
 * B520  D0 1F     BNE L_B541
 * B522  A6 1F     LDX gear
 * B524  A4 7A     LDY $7A
@@ -3190,7 +3212,7 @@ L_B56C:
 * B57B  D0 02     BNE L_B57F
 * B57D  A9 00     LDA #$00
 L_B57F:
-* B57F  8D 5A 9B  STA tab_9B5A
+* B57F  8D 5A 9B  STA band_size_tab
 * B582  A5 4D     LDA $4D
 * B584  C9 97     CMP #$97
 * B586  D0 02     BNE L_B58A
@@ -3229,7 +3251,7 @@ L_B5C4:
 * B5C5  84 BD     STY $BD
 * B5C7  A4 C4     LDY $C4
 * B5C9  E8        INX
-* B5CA  B1 09     LDA ($09),Y
+* B5CA  B1 09     LDA (band_tab_ptr),Y
 * B5CC  85 BC     STA $BC
 * B5CE  B9 53 00  LDA $0053,Y
 * B5D1  85 FC     STA $FC
@@ -3252,10 +3274,13 @@ L_B5DF:
 * B5ED  10 A4     BPL L_B593
 L_B5EF:
 * B5EF  24 2F     BIT odd_frame
-* B5F1  10 06     BPL L_B5F9
-* B5F3  20 F8 7A  JSR sub_7AF8
+* B5F1  10 06     BPL road_dl_build
+* B5F3  20 F8 7A  JSR skyline_rows
 * B5F6  4C CD B7  JMP drive_tail
-L_B5F9:
+
+; ==== road_dl_build
+; even frames: DL LMS lo (and hi for pairs 4,12,20,28,36,44) and the per-line HSCROL table $74A6-$750D from pair positions $E3..$81: LMS = base + T[15-(p>>4)], HSCROL = p&15, i.e. window start = const - p. Spec 7a, validated live
+road_dl_build:
 * B5F9  A5 E3     LDA $E3
 * B5FB  49 F0     EOR #$F0
 * B5FD  8D 0B 75  STA tab_750B
@@ -3295,7 +3320,7 @@ L_B611:
 L_B645:
 * B645  8C 2F 0A  STY tab_0A2F
 * B648  8D 2E 0A  STA tab_0A2E
-* B64B  20 F8 7A  JSR sub_7AF8
+* B64B  20 F8 7A  JSR skyline_rows
 * B64E  A2 04     LDX #$04
 L_B650:
 * B650  B5 D7     LDA $D7,X
@@ -3470,7 +3495,7 @@ L_B7AF:
 * B7AF  B5 7F     LDA $7F,X
 * B7B1  49 F0     EOR #$F0
 * B7B3  9D A7 74  STA tab_74A7,X
-* B7B6  9D A6 74  STA tab_74A6,X
+* B7B6  9D A6 74  STA hscrol_tab,X
 * B7B9  29 F0     AND #$F0
 * B7BB  A8        TAY
 * B7BC  B9 01 10  LDA tab_1001,Y
@@ -3485,7 +3510,7 @@ L_B7AF:
 ; ==== drive_tail
 ; end of the driving frame: JSR $7B19, then $2F toggles: odd frames -> dash_digits, even -> frame_end
 drive_tail:
-* B7CD  20 19 7B  JSR sub_7B19
+* B7CD  20 19 7B  JSR band_tables
 * B7D0  24 2F     BIT odd_frame
 * B7D2  30 03     BMI L_B7D7
 * B7D4  4C 5A BA  JMP dash_digits
@@ -3524,7 +3549,7 @@ final_standings_check:
 * B80B  AD 82 09  LDA tab_0982
 * B80E  C9 29     CMP #$29
 * B810  D0 4B     BNE L_B85D
-* B812  20 6D 84  JSR sub_846D
+* B812  20 6D 84  JSR standings_select_route
 * B815  A2 0B     LDX #$0B
 L_B817:
 * B817  BD F0 8C  LDA tab_8CF0,X
@@ -3541,9 +3566,9 @@ L_B828:
 * B82B  9D 6B 78  STA tab_786B,X
 * B82E  CA        DEX
 * B82F  10 F7     BPL L_B828
-* B831  20 6D 84  JSR sub_846D
+* B831  20 6D 84  JSR standings_select_route
 L_B834:
-* B834  BD C0 96  LDA tab_96C0,X
+* B834  BD C0 96  LDA standings_date_ofs,X
 * B837  18        CLC
 * B838  69 05     ADC #$05
 * B83A  85 A7     STA $A7
@@ -3611,7 +3636,7 @@ L_B8A0:
 ; stick (PORTA|$35)&$0F matched against tab_910E (8 directions) -> next city $3D, leg timer $37/$38; fire (with $1C) -> map_start_drive. Leg timer $37/$38 = carry-over $A2/$A3 + allowance (tab_87E8/tab_87D8, BCD hours:minutes, minutes wrap at 60)
 map_select_dest:
 * B8A7  A0 07     LDY #$07
-* B8A9  05 35     ORA stick_block_tbd
+* B8A9  05 35     ORA route_mode
 * B8AB  29 0F     AND #$0F
 * B8AD  25 5C     AND player_game
 L_B8AF:
@@ -3701,7 +3726,7 @@ L_B93E:
 ; map, after a leg: $35<<1 != 0 -> race over when city_from == $36 (live by poke); $35<<1 == 0 (U.S. Tour, $35=0) -> race over when $36 >= #$33 (51; $36 starts at $1A and counts newly marked map elements in map_mark_leg) (static only). Over -> sub_8145
 race_end_check:
 * B945  A0 00     LDY #$00
-* B947  A5 35     LDA stick_block_tbd
+* B947  A5 35     LDA route_mode
 * B949  0A        ASL A
 * B94A  F0 08     BEQ L_B954
 * B94C  A6 3C     LDX city_from
@@ -3783,7 +3808,7 @@ map_start_drive:
 * B9C4  A9 67     LDA #$67
 * B9C6  8D 0F 0A  STA tab_0A0F
 * B9C9  A9 08     LDA #$08
-* B9CB  85 33     STA $33
+* B9CB  85 33     STA skyline_rows
 * B9CD  A2 2C     LDX #$2C
 * B9CF  8E 1F 0A  STX tab_0A1F
 * B9D2  8E 23 0A  STX tab_0A23
@@ -3851,7 +3876,7 @@ L_BA57:
 * BA58  66 1C     ROR trig_latch
 
 ; ==== dash_digits
-; odd frames: timer $38:$37 (BCD) -> dashboard digits at $7560-$7564 via tab_1036
+; odd driving frames (30 Hz; $2F): timer digits $7560-$7564, rolling odometer glyphs ($7338-$7357 from $7408-$7458, roll from dist_frac via tab_8C58/8C62), rpm needle (SMC target $BB22 -> pos $BB4F +-1, P0 shape pos+4 -> $0CBE, HPOSP0 SMC $8F24 = $6C/$65), mph needle (target (speed>>2)+$1A mod $2C -> pos $BBAB +-1 the short way, P1 -> $0DBE, HPOSP1 SMC $8F29 = $98/$91), mph digits $756B-$756D. Live 2026-12-04 (tools/atari_dials.py --check, 0 mismatches). Spec 5j
 dash_digits:
 * BA5A  24 5C     BIT player_game
 * BA5C  30 02     BMI L_BA60
@@ -3965,7 +3990,7 @@ L_BB18:
 * BB1B  99 38 73  STA tab_7338,Y
 * BB1E  88        DEY
 * BB1F  10 F7     BPL L_BB18
-* BB21  A9 00     LDA #$00                   ; SMC live a902/a906/a913/a928/a92f/a933/a935/a937/a93c/a93d/a93e; SMC written by $805D,$A906
+* BB21  A9 00     LDA #$00                   ; SMC live a902/a906/a913/a928/a92f/a933/a935/a937/a93c/a93d/a93e; SMC written by $805D,$A906; SMC operand = rpm needle target raw ($54-$AC, 0 while pushing; written by $A906 every frame)
 * BB23  4A        LSR A
 * BB24  24 1B     BIT car_state
 * BB26  10 02     BPL L_BB2A
@@ -3990,7 +4015,7 @@ L_BB43:
 * BB49  A0 65     LDY #$65
 L_BB4B:
 * BB4B  8C 24 8F  STY $8F24                  ; SMC: patches insn $8F23
-* BB4E  A0 00     LDY #$00                   ; SMC live a001/a003/a008/a009/a00a/a00b/a014/a017/a019/a01a/a01b/a01e/a01f; SMC written by $BB31,$BB37
+* BB4E  A0 00     LDY #$00                   ; SMC live a001/a003/a008/a009/a00a/a00b/a014/a017/a019/a01a/a01b/a01e/a01f; SMC written by $BB31,$BB37; SMC operand = rpm needle position (moves +-1 per update toward target>>1; drawn clamped to $24)
 * BB50  B9 E6 43  LDA tab_43E6,Y
 * BB53  8D BC BB  STA $BBBC                  ; SMC: patches insn $BBBA
 * BB56  B9 12 44  LDA tab_4412,Y
@@ -4039,10 +4064,10 @@ L_BB9C:
 L_BBA7:
 * BBA7  8C 29 8F  STY $8F29                  ; SMC: patches insn $8F28
 L_BBAA:
-* BBAA  A2 1A     LDX #$1A                   ; SMC live a201/a20c/a21b/a21c/a21d/a21e/a21f/a220/a221/a222/a224/a225/a22a; SMC written by $BB7B,$BB89,$BB90,$BB9C
-* BBAC  BD E2 43  LDA tab_43E2,X
+* BBAA  A2 1A     LDX #$1A                   ; SMC live a201/a20c/a21b/a21c/a21d/a21e/a21f/a220/a221/a222/a224/a225/a22a; SMC written by $BB7B,$BB89,$BB90,$BB9C; SMC operand = mph needle position 0..$2B
+* BBAC  BD E2 43  LDA needle_ptr_hi,X
 * BBAF  8D C2 BB  STA $BBC2                  ; SMC: patches insn $BBC0
-* BBB2  BD 0E 44  LDA tab_440E,X
+* BBB2  BD 0E 44  LDA needle_ptr_lo,X
 * BBB5  8D C1 BB  STA $BBC1                  ; SMC: patches insn $BBC0
 * BBB8  A2 14     LDX #$14
 L_BBBA:
@@ -4066,7 +4091,7 @@ L_BBDB:
 * BBDB  A8        TAY
 * BBDC  BD 36 10  LDA digit_chars,X
 * BBDF  8D 6B 75  STA tab_756B
-* BBE2  B9 26 8C  LDA tab_8C26,Y
+* BBE2  B9 26 8C  LDA bcd_double_tab,Y
 * BBE5  A8        TAY
 * BBE6  4A        LSR A
 * BBE7  4A        LSR A
@@ -4082,7 +4107,7 @@ L_BBDB:
 * BBF8  8D 6D 75  STA tab_756D
 * BBFB  A5 5D     LDA tune_step
 * BBFD  F0 03     BEQ frame_end
-* BBFF  20 F8 7A  JSR sub_7AF8
+* BBFF  20 F8 7A  JSR skyline_rows
 
 ; ==== frame_end
 ; JMP frame_wait
@@ -4391,7 +4416,7 @@ L_BE13:
 * BE2B  AA        TAX
 * BE2C  BD F2 90  LDA dusk_sky_tab,X
 * BE2F  85 00     STA sky_colour
-* BE31  86 01     STX $01
+* BE31  86 01     STX dusk_index
 L_BE33:
 * BE33  A5 00     LDA sky_colour
 * BE35  24 3E     BIT mode
@@ -4411,20 +4436,20 @@ L_BE4C:
 * BE4F  8D 13 D0  STA COLPM1
 * BE52  8D 08 D0  STA SIZEP0/M0PL
 * BE55  8D 09 D0  STA SIZEP1/M1PL
-* BE58  A5 07     LDA $07
+* BE58  A5 07     LDA horizon_fine
 * BE5A  8D 04 D4  STA HSCROL
 * BE5D  A9 1F     LDA #$1F
 * BE5F  25 02     AND frame_ctr
 * BE61  D0 02     BNE L_BE65
-* BE63  C6 31     DEC $31
+* BE63  C6 31     DEC horizon_obj_x
 L_BE65:
-* BE65  A5 31     LDA $31
+* BE65  A5 31     LDA horizon_obj_x
 * BE67  8D 00 D0  STA HPOSP0/M0PF
 * BE6A  18        CLC
 * BE6B  69 70     ADC #$70
 * BE6D  8D 01 D0  STA HPOSP1/M1PF
 * BE70  A6 79     LDX start_time
-* BE72  A5 33     LDA $33
+* BE72  A5 33     LDA skyline_rows
 * BE74  C9 08     CMP #$08
 * BE76  F0 31     BEQ L_BEA9
   BE78  C0 0E     CPY #$0E

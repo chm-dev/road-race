@@ -1,0 +1,359 @@
+{
+ "source": "assets/atari/extracted/road_race_entry_0000_bfff.bin",
+ "record_bytes": 25,
+ "rows_per_route": 10,
+ "routes": {
+  "1": {
+   "route": "Los Angeles -> New York",
+   "page": "$7C00",
+   "sorted_by_et": true,
+   "tail_FA_FF": "2a2533353301",
+   "rows": [
+    {
+     "name": "ALL AMERICAN AL",
+     "date": "04/06",
+     "miles": 2799,
+     "et": "019:18",
+     "et_minutes": 1158,
+     "raw": "a1acac80a1ada5b2a9a3a1ae80a1ac80800406002799001918"
+    },
+    {
+     "name": "EASTSIDE EDDIE",
+     "date": "04/13",
+     "miles": 2799,
+     "et": "019:59",
+     "et_minutes": 1199,
+     "raw": "a5a1b3b4b3a9a4a580a5a4a4a9a58080800413002799001959"
+    },
+    {
+     "name": "QUICK START K.C.",
+     "date": "04/15",
+     "miles": 2799,
+     "et": "020:43",
+     "et_minutes": 1243,
+     "raw": "b1b5a9a3ab80b3b4a1b2b480ab8ea38e800415002799002043"
+    },
+    {
+     "name": "DARING DAN",
+     "date": "04/19",
+     "miles": 2799,
+     "et": "021:31",
+     "et_minutes": 1291,
+     "raw": "a4a1b2a9aea780a4a1ae808080808080800419002799002131"
+    },
+    {
+     "name": "JUMP START JOHN",
+     "date": "04/30",
+     "miles": 2799,
+     "et": "022:23",
+     "et_minutes": 1343,
+     "raw": "aab5adb080b3b4a1b2b480aaafa8ae80800430002799002223"
+    },
+    {
+     "name": "MOVE OVER MARY",
+     "date": "04/12",
+     "miles": 2799,
+     "et": "023:19",
+     "et_minutes": 1399,
+     "raw": "adafb6a580afb6a5b280ada1b2b98080800412002799002319"
+    },
+    {
+     "name": "CAREFUL CAROLINE",
+     "date": "04/21",
+     "miles": 2799,
+     "et": "024:20",
+     "et_minutes": 1460,
+     "raw": "a3a1b2a5a6b5ac80a3a1b2afaca9aea5800421002799002420"
+    },
+    {
+     "name": "JERSEY JESSICA",
+     "date": "04/04",
+     "miles": 2799,
+     "et": "025:26",
+     "et_minutes": 1526,
+     "raw": "aaa5b2b3a5b980aaa5b3b3a9a3a18080800404002799002526"
+    },
+    {
+     "name": "JET ENGINE JIM",
+     "date": "04/10",
+     "miles": 2799,
+     "et": "026:39",
+     "et_minutes": 1599,
+     "raw": "aaa5b480a5aea7a9aea580aaa9ad8080800410002799002639"
+    },
+    {
+     "name": "KEEP AHEAD KEVIN",
+     "date": "04/22",
+     "miles": 2799,
+     "et": "027:59",
+     "et_minutes": 1679,
+     "raw": "aba5a5b080a1a8a5a1a480aba5b6a9ae800422002799002759"
+    }
+   ]
+  },
+  "2": {
+   "route": "Seattle -> Miami",
+   "page": "$7D00",
+   "sorted_by_et": true,
+   "tail_FA_FF": "000000000000",
+   "rows": [
+    {
+     "name": "VERY FAST VICKY",
+     "date": "04/07",
+     "miles": 3412,
+     "et": "022:44",
+     "et_minutes": 1364,
+     "raw": "b6a5b2b980a6a1b3b480b6a9a3abb980800407003412002244"
+    },
+    {
+     "name": "EASTSIDE EDDIE",
+     "date": "04/13",
+     "miles": 3412,
+     "et": "023:32",
+     "et_minutes": 1412,
+     "raw": "a5a1b3b4b3a9a4a580a5a4a4a9a58080800413003412002332"
+    },
+    {
+     "name": "DARING DAN",
+     "date": "04/22",
+     "miles": 3412,
+     "et": "024:22",
+     "et_minutes": 1462,
+     "raw": "a4a1b2a9aea780a4a1ae808080808080800422003412002422"
+    },
+    {
+     "name": "QUICK START K.C.",
+     "date": "04/15",
+     "miles": 3412,
+     "et": "025:16",
+     "et_minutes": 1516,
+     "raw": "b1b5a9a3ab80b3b4a1b2b480ab8ea38e800415003412002516"
+    },
+    {
+     "name": "JERSEY JESSICA",
+     "date": "04/16",
+     "miles": 3412,
+     "et": "026:14",
+     "et_minutes": 1574,
+     "raw": "aaa5b2b3a5b980aaa5b3b3a9a3a18080800416003412002614"
+    },
+    {
+     "name": "CAREFUL CAROLINE",
+     "date": "04/11",
+     "miles": 3412,
+     "et": "027:18",
+     "et_minutes": 1638,
+     "raw": "a3a1b2a5a6b5ac80a3a1b2afaca9aea5800411003412002718"
+    },
+    {
+     "name": "MOVE OVER MARY",
+     "date": "04/21",
+     "miles": 3412,
+     "et": "028:26",
+     "et_minutes": 1706,
+     "raw": "adafb6a580afb6a5b280ada1b2b98080800421003412002826"
+    },
+    {
+     "name": "JUMP START JOHN",
+     "date": "04/01",
+     "miles": 3412,
+     "et": "029:40",
+     "et_minutes": 1780,
+     "raw": "aab5adb080b3b4a1b2b480aaafa8ae80800401003412002940"
+    },
+    {
+     "name": "KEEP AHEAD KEVIN",
+     "date": "04/14",
+     "miles": 3412,
+     "et": "031:01",
+     "et_minutes": 1861,
+     "raw": "aba5a5b080a1a8a5a1a480aba5b6a9ae800414003412003101"
+    },
+    {
+     "name": "JET ENGINE JIM",
+     "date": "04/23",
+     "miles": 3412,
+     "et": "032:30",
+     "et_minutes": 1950,
+     "raw": "aaa5b480a5aea7a9aea580aaa9ad8080800423003412003230"
+    }
+   ]
+  },
+  "3": {
+   "route": "San Francisco -> Washington",
+   "page": "$7E00",
+   "sorted_by_et": true,
+   "tail_FA_FF": "000000000000",
+   "rows": [
+    {
+     "name": "FAST GAS GARRY",
+     "date": "04/27",
+     "miles": 3072,
+     "et": "021:11",
+     "et_minutes": 1271,
+     "raw": "a6a1b3b480a7a1b380a7a1b2b2b98080800427003072002111"
+    },
+    {
+     "name": "LEADFOOT LAURETTE",
+     "date": "04/13",
+     "miles": 3072,
+     "et": "021:56",
+     "et_minutes": 1316,
+     "raw": "aca5a1a4a6afafb480aca1b5b2a5b4b4a50413003072002156"
+    },
+    {
+     "name": "QUICK START K.C.",
+     "date": "04/31",
+     "miles": 3072,
+     "et": "022:45",
+     "et_minutes": 1365,
+     "raw": "b1b5a9a3ab80b3b4a1b2b480ab8ea38e800431003072002245"
+    },
+    {
+     "name": "DARING DAN",
+     "date": "04/20",
+     "miles": 3072,
+     "et": "023:38",
+     "et_minutes": 1418,
+     "raw": "a4a1b2a9aea780a4a1ae808080808080800420003072002338"
+    },
+    {
+     "name": "JUMP START JOHN",
+     "date": "04/30",
+     "miles": 3072,
+     "et": "024:35",
+     "et_minutes": 1475,
+     "raw": "aab5adb080b3b4a1b2b480aaafa8ae80800430003072002435"
+    },
+    {
+     "name": "MOVE OVER MARY",
+     "date": "04/09",
+     "miles": 3072,
+     "et": "025:36",
+     "et_minutes": 1536,
+     "raw": "adafb6a580afb6a5b280ada1b2b98080800409003072002536"
+    },
+    {
+     "name": "CAREFUL CAROLINE",
+     "date": "04/14",
+     "miles": 3072,
+     "et": "026:43",
+     "et_minutes": 1603,
+     "raw": "a3a1b2a5a6b5ac80a3a1b2afaca9aea5800414003072002643"
+    },
+    {
+     "name": "JERSEY JESSICA",
+     "date": "04/06",
+     "miles": 3072,
+     "et": "027:58",
+     "et_minutes": 1678,
+     "raw": "aaa5b2b3a5b980aaa5b3b3a9a3a18080800406003072002758"
+    },
+    {
+     "name": "JET ENGINE JIM",
+     "date": "04/18",
+     "miles": 3072,
+     "et": "029:15",
+     "et_minutes": 1755,
+     "raw": "aaa5b480a5aea7a9aea580aaa9ad8080800418003072002915"
+    },
+    {
+     "name": "KEEP AHEAD KEVIN",
+     "date": "04/13",
+     "miles": 3072,
+     "et": "030:43",
+     "et_minutes": 1843,
+     "raw": "aba5a5b080a1a8a5a1a480aba5b6a9ae800413003072003043"
+    }
+   ]
+  },
+  "4": {
+   "route": "U.S. Tour",
+   "page": "$7F00",
+   "sorted_by_et": true,
+   "tail_FA_FF": "000000000000",
+   "rows": [
+    {
+     "name": "HIGH REVVIN RENEE",
+     "date": "04/03",
+     "miles": 11021,
+     "et": "076:00",
+     "et_minutes": 4560,
+     "raw": "a8a9a7a880b2a5b6b6a9ae80b2a5aea5a50403011021007600"
+    },
+    {
+     "name": "LEADFOOT LAURETTE",
+     "date": "04/24",
+     "miles": 11021,
+     "et": "078:43",
+     "et_minutes": 4723,
+     "raw": "aca5a1a4a6afafb480aca1b5b2a5b4b4a50424011021007843"
+    },
+    {
+     "name": "JERSEY JESSICA",
+     "date": "04/31",
+     "miles": 11021,
+     "et": "081:38",
+     "et_minutes": 4898,
+     "raw": "aaa5b2b3a5b980aaa5b3b3a9a3a18080800431011021008138"
+    },
+    {
+     "name": "MOVE OVER MARY",
+     "date": "04/19",
+     "miles": 11021,
+     "et": "084:47",
+     "et_minutes": 5087,
+     "raw": "adafb6a580afb6a5b280ada1b2b98080800419011021008447"
+    },
+    {
+     "name": "DARING DAN",
+     "date": "04/09",
+     "miles": 11021,
+     "et": "088:10",
+     "et_minutes": 5290,
+     "raw": "a4a1b2a9aea780a4a1ae808080808080800409011021008810"
+    },
+    {
+     "name": "JUMP START JOHN",
+     "date": "04/04",
+     "miles": 11021,
+     "et": "091:50",
+     "et_minutes": 5510,
+     "raw": "aab5adb080b3b4a1b2b480aaafa8ae80800404011021009150"
+    },
+    {
+     "name": "JET ENGINE JIM",
+     "date": "04/16",
+     "miles": 11021,
+     "et": "095:50",
+     "et_minutes": 5750,
+     "raw": "aaa5b480a5aea7a9aea580aaa9ad8080800416011021009550"
+    },
+    {
+     "name": "CAREFUL CAROLINE",
+     "date": "04/22",
+     "miles": 11021,
+     "et": "100:11",
+     "et_minutes": 6011,
+     "raw": "a3a1b2a5a6b5ac80a3a1b2afaca9aea5800422011021010011"
+    },
+    {
+     "name": "KEEP AHEAD KEVIN",
+     "date": "04/27",
+     "miles": 11021,
+     "et": "104:58",
+     "et_minutes": 6298,
+     "raw": "aba5a5b080a1a8a5a1a480aba5b6a9ae800427011021010458"
+    },
+    {
+     "name": "QUICK START K.C.",
+     "date": "04/24",
+     "miles": 11021,
+     "et": "110:13",
+     "et_minutes": 6613,
+     "raw": "b1b5a9a3ab80b3b4a1b2b480ab8ea38e800424011021011013"
+    }
+   ]
+  }
+ }
+}

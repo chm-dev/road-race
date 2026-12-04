@@ -1,6 +1,10 @@
 /*
  * testpat.c - Stage 2 scaffolding test picture (NES only; NOT game art, NOT a road).
  *
+ * STAGE 4: NOT BUILT any more (build.ps1 skips it; its kernel tables are gone).  Kept only because
+ * tools/spike_a_gen.py and tools/nes_road_gen.py read the placeholder label font below from this
+ * file.  Do not delete or rename it until the font has another home.
+ *
  * Proves the frame structure of the own crt0/NMI:
  *   - band lines 76-177: the Stage 0 X+Y kernel test pattern (parabolic bend,
  *     row jump-back every 25 lines), tables built here into the RAM tables;

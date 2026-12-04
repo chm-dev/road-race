@@ -3,26 +3,34 @@
   Build the Road Race NES ROM with GBDK-2020 4.5.0 and our own crt0/NMI.
 
 .DESCRIPTION
-  Compiles src/*.c, src/nes/*.c and src/nes/*.s into build/obj, links
-  roms/road_race.nes with -no-crt (src/nes/crt0.s linked FIRST: it fixes the
-  area order), keeps the .noi/.map, and checks what the linker does not:
-  unresolved symbols, ROM size/header, fixed-bank overflow past the kernel page
-  and $FFFA, zero-page/RAM overflow, the kernel tables and kernel page.
-  The .map is the source of truth; every number printed comes from it or the .noi.
+  Stage 4: prototype A road (D19) driven live from game state.
+  1. python -I tools/nes_road_gen.py gen -> src/nes/gen/* (only with -Gen or when an output is missing;
+     the generator reads the Altirra traces for the layout constants and checks src/config.h).
+  2. Compiles src/*.c, src/nes/*.c (not testpat.c: Stage 2 leftover kept as the font source of the
+     generators), src/nes/*.s and src/nes/gen/*.s into build/obj, links roms/road_race.nes with -no-crt
+     (src/nes/crt0.s linked FIRST: it fixes the area order), keeps the .noi/.map.
+  3. Patches the iNES header to VERTICAL mirroring (two nametables side by side: the road rows need
+     445 px, prototype A / FEASIBILITY.md).
+  4. Checks what the linker does not: unresolved symbols, ROM size/header, fixed-bank overflow into the
+     page-aligned tables and $FFFA, bank-0 data, zero page below the Atari work area $78, RAM, page rules
+     of the kernel.  The .map is the source of truth; every number printed comes from it or the .noi.
 
   GBDK 4.5.0's NES target needs the -mmos6502:nes spelling (-mnes is rejected).
   -Wl-j writes the .noi read by tests/nes_*.mjs; -Wl-m writes the .map.
 
 .PARAMETER Clean
   Delete build/obj and the ROM outputs first.
+.PARAMETER Gen
+  Regenerate src/nes/gen (tools/nes_road_gen.py gen) before building.
 
 .EXAMPLE
   ./build.ps1
-  ./build.ps1 -Clean
+  ./build.ps1 -Clean -Gen
 #>
 [CmdletBinding()]
 param(
-    [switch]$Clean
+    [switch]$Clean,
+    [switch]$Gen
 )
 
 $ErrorActionPreference = 'Stop'
@@ -31,6 +39,7 @@ $repoRoot = $PSScriptRoot
 $lcc      = Join-Path $repoRoot 'gbdk\bin\lcc.exe'
 $srcRoot  = Join-Path $repoRoot 'src'
 $nesSrc   = Join-Path $srcRoot 'nes'
+$genSrc   = Join-Path $nesSrc 'gen'
 $objDir   = Join-Path $repoRoot 'build\obj'
 $romDir   = Join-Path $repoRoot 'roms'
 $romPath  = Join-Path $romDir 'road_race.nes'
@@ -38,9 +47,10 @@ $noiPath  = Join-Path $romDir 'road_race.noi'
 $mapPath  = Join-Path $romDir 'road_race.map'
 
 # ---- fixed layout (docs/NES_RAM_MAP.md); build checks below enforce it ----
-$KtramBase      = 0x069A   # kt_x $069A, kt_y $0700, kt_lo $0766 (3 x 102 bytes)
-$KernelBase     = 0xFF00   # X+Y kernel page in the fixed bank
-$ExpectPrgBanks = 2        # 32 KiB PRG: bank 0 (switchable, empty) + fixed bank
+$RoadTabBase    = 0xF000   # _ROADTAB: page-aligned TX TC TN VAR T0800 T1400 T9377 (fixed bank)
+$RoadInitBase   = 0x8000   # _ROADINIT: boot-time CHR/nametables in PRG bank 0 (selected at reset)
+$AtariZp        = 0x78     # Atari work area $78-$E5 used at its own addresses (atari_road.s, road_live.s)
+$ExpectPrgBanks = 2        # 32 KiB PRG: bank 0 (switchable, road init data) + fixed bank
 $RamEnd         = 0x0800
 
 if (-not (Test-Path $lcc)) { throw "GBDK lcc not found at $lcc" }
@@ -49,17 +59,25 @@ if ($Clean) {
     Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $objDir
     Remove-Item -Force -ErrorAction SilentlyContinue $romPath, $noiPath, $mapPath
 }
+$genFiles = 'road_data.s', 'road_init.s', 'road_kernel.s', 'road_state.s', 'road_gen.h', 'road_gen.json'
+if ($Gen -or ($genFiles | Where-Object { -not (Test-Path (Join-Path $genSrc $_)) })) {
+    Write-Host 'GEN tools/nes_road_gen.py gen'
+    & python -I (Join-Path $repoRoot 'tools\nes_road_gen.py') gen
+    if ($LASTEXITCODE -ne 0) { throw 'generator failed' }
+}
 New-Item -ItemType Directory -Force -Path $objDir, $romDir | Out-Null
+Get-ChildItem -Path $objDir -Filter '*.o' -File | Remove-Item -Force   # stale objects of removed files
 Remove-Item -Force -ErrorAction SilentlyContinue $romPath, $noiPath, $mapPath
 
 $compileFlags = @('-mmos6502:nes', "-I$srcRoot", '-Wf--opt-code-size')
 
-# crt0 first (area order), then the rest of the runtime, then C.
+# crt0 first (area order), then the rest of the runtime, generated asm, then C.
 $sources = @(
     Get-Item (Join-Path $nesSrc 'crt0.s')
     Get-ChildItem -Path $nesSrc -Filter '*.s' -File | Where-Object Name -ne 'crt0.s' | Sort-Object Name
+    Get-ChildItem -Path $genSrc -Filter '*.s' -File | Sort-Object Name
     Get-ChildItem -Path $srcRoot -Filter '*.c' -File | Sort-Object Name
-    Get-ChildItem -Path $nesSrc -Filter '*.c' -File | Sort-Object Name
+    Get-ChildItem -Path $nesSrc -Filter '*.c' -File | Where-Object Name -ne 'testpat.c' | Sort-Object Name
 )
 
 $objects = @()
@@ -78,8 +96,8 @@ $linkFlags = @(
     '-no-crt'                       # own runtime: src/nes/crt0.s
     '-Wl-j'                         # .noi symbols for the Mesen tests
     '-Wl-m'                         # .map
-    ('-Wl-b_KTRAM=0x{0:X4}' -f $KtramBase)
-    ('-Wl-b_KERNEL=0x{0:X4}' -f $KernelBase)
+    ('-Wl-b_ROADTAB=0x{0:X4}' -f $RoadTabBase)
+    ('-Wl-b_ROADINIT=0x{0:X4}' -f $RoadInitBase)
 )
 Write-Host "LD  $romPath"
 $linkOut = & $lcc @linkFlags '-o' $romPath @objects 2>&1
@@ -123,7 +141,7 @@ foreach ($s in '.deferred_isr_run', '.deferred_isr_reset', '_add_LCD', '_add_VBL
     }
 }
 
-# ---------------------------------------------------------------- ROM header / size
+# ---------------------------------------------------------------- ROM header / size / mirroring
 $rom = [IO.File]::ReadAllBytes($romPath)
 if ($rom[0] -ne 0x4E -or $rom[1] -ne 0x45 -or $rom[2] -ne 0x53 -or $rom[3] -ne 0x1A) { throw 'Missing iNES magic' }
 $prgBanks = [int]$rom[4]; $chrBanks = [int]$rom[5]
@@ -131,39 +149,45 @@ $mapper = (($rom[6] -shr 4) -band 0x0F) -bor ($rom[7] -band 0xF0)
 if ($mapper -ne 30) { throw "Mapper $mapper, expected 30 (GBDK UNROM-512)" }
 if ($chrBanks -ne 0) { throw "CHR-ROM banks $chrBanks, expected 0 (CHR-RAM)" }
 if (($rom[6] -band 0x0F) -ne 0x08) {
-    throw ("Header byte 6 low nibble 0x{0:X}, expected 0x8 (makenes -a 1 = single-screen, as the kernel assumes)" -f ($rom[6] -band 0x0F))
+    throw ("Header byte 6 low nibble 0x{0:X} before the patch, expected 0x8 (makenes single-screen)" -f ($rom[6] -band 0x0F))
 }
+$rom[6] = [byte](($rom[6] -band 0xF0) -bor 0x01)      # mapper 30: bits 3,0 = %01 -> vertical mirroring
+[IO.File]::WriteAllBytes($romPath, $rom)
 if ($prgBanks -ne $ExpectPrgBanks) { throw "PRG banks $prgBanks, expected $ExpectPrgBanks (fixed bank overflow grows the ROM silently)" }
 $expectSize = 16 + $prgBanks * 16384
 if ($rom.Length -ne $expectSize) { throw "ROM size $($rom.Length), header says $expectSize" }
 
-# ---------------------------------------------------------------- fixed bank
-$kern = Area '_KERNEL'
-if (-not $kern -or $kern.Addr -ne $KernelBase) { throw '_KERNEL area missing or not at the kernel page' }
-$fixed = $areas | Where-Object { $_.Size -gt 0 -and $_.Addr -ge 0xC000 -and $_.Name -notin '_KERNEL' -and $_.Name -notlike 'VECTORS*' }
+# ---------------------------------------------------------------- fixed bank, tables, bank 0
+$tab = Area '_ROADTAB'
+if (-not $tab -or $tab.Addr -ne $RoadTabBase -or ($tab.Addr -band 0xFF)) { throw '_ROADTAB missing or not on its page' }
+$tabEnd = $tab.Addr + $tab.Size
+if ($tabEnd -gt 0xFFFA) { throw ('_ROADTAB ends at 0x{0:X4}, past the vectors at $FFFA' -f $tabEnd) }
+$fixed = $areas | Where-Object { $_.Size -gt 0 -and $_.Addr -ge 0xC000 -and $_.Name -ne '_ROADTAB' -and $_.Name -notlike 'VECTORS*' }
 $fixedEnd = [int]($fixed | ForEach-Object { $_.Addr + $_.Size } | Measure-Object -Maximum).Maximum
-if ($fixedEnd -gt $KernelBase) {
-    throw ('Fixed-bank code/data end 0x{0:X4} runs into the kernel page 0x{1:X4}' -f $fixedEnd, $KernelBase)
+if ($fixedEnd -gt $RoadTabBase) {
+    throw ('Fixed-bank code/data end 0x{0:X4} runs into _ROADTAB 0x{1:X4}' -f $fixedEnd, $RoadTabBase)
 }
-$kernEnd = $kern.Addr + $kern.Size
-if ($kernEnd -gt 0xFFFA) { throw ('_KERNEL ends at 0x{0:X4}, past the vectors at $FFFA' -f $kernEnd) }
-$xinit = Area '_XINIT'
-if ($xinit -and ($xinit.Addr + $xinit.Size) -gt $KernelBase) { throw '_XINIT overflows the fixed bank' }
+$init = Area '_ROADINIT'
+if (-not $init -or $init.Addr -ne $RoadInitBase -or ($init.Addr + $init.Size) -gt 0xC000) { throw '_ROADINIT missing or does not fit bank 0' }
+$bank0 = $areas | Where-Object { $_.Size -gt 0 -and $_.Addr -ge 0x8000 -and $_.Addr -lt 0xC000 }
+foreach ($a in $bank0) {
+    if ($a.Name -ne '_ROADINIT') { throw "Unexpected area $($a.Name) in bank 0" }
+}
 # crt0 must be linked first: .identity at $C000, the transfer-buffer copy loop in page $C100
 # (the library encodes jump targets as low bytes inside that page).
 if ((Sym '.identity') -ne 0xC000) { throw ('.identity at 0x{0:X4}, expected 0xC000 (crt0 not linked first?)' -f (Sym '.identity')) }
 if ([math]::Floor((Sym '.nmi_draw_list') / 256) -ne 0xC1) { throw '.nmi_draw_list is not in page $C100: transfer-buffer copy loop moved' }
-$k0 = Sym '_kernel_xy'; $k1 = Sym '_kxy_done'
-if ([math]::Floor($k0 / 256) -ne [math]::Floor(($k1 + 1) / 256)) {
-    throw ('Kernel 0x{0:X4}-0x{1:X4} crosses a page' -f $k0, $k1)
+# kernel timing rules: hit-poll loops in one page; table loads lda abs,y never cross (page-aligned tables)
+$k0 = Sym '_rd_kernel'; $kh = Sym '_rdk_hit'
+if ([math]::Floor($k0 / 256) -ne [math]::Floor($kh / 256)) { throw ('Kernel hit-poll loops 0x{0:X4}-0x{1:X4} cross a page' -f $k0, $kh) }
+foreach ($t in '_rd_TX', '_rd_TC', '_rd_TN', '_rd_var', '_T0800', '_T1400', '_T9377') {
+    if ((Sym $t) -band 0xFF) { throw "$t not page-aligned" }
 }
-foreach ($a in $areas | Where-Object { $_.Size -gt 0 -and $_.Addr -ge 0x8000 -and $_.Addr -lt 0xC000 }) {
-    Write-Host ('BANK area {0} at 0x{1:X4} ({2} bytes)' -f $a.Name, $a.Addr, $a.Size)
-}
+$kernBytes = (Sym '_rdk_done') + 1 - $k0
 
 # ---------------------------------------------------------------- RAM
 $zpEnd = (Sym 's__ZP') + (Sym 'l__ZP')
-if ($zpEnd -gt 0x100) { throw ('Zero page overflow: _ZP ends at 0x{0:X4}' -f $zpEnd) }
+if ($zpEnd -gt $AtariZp) { throw ('_ZP ends at 0x{0:X2}, inside the Atari work area $78-$E5 (and $F5-$FB band ends)' -f $zpEnd) }
 $oseg = Area 'OSEG'; $ovr = Area 'GBDKOVR'
 if ($oseg -and ($oseg.Addr + $oseg.Size) -gt 0x10) { throw 'OSEG overflows into GBDKOVR ($10)' }
 if ($ovr -and ($ovr.Addr + $ovr.Size) -gt 0x20) { throw 'GBDKOVR overflows into _ZP ($20)' }
@@ -172,25 +196,19 @@ if ($dataStart -lt 0x0300) { throw ('_DATA starts at 0x{0:X4}, below $0300 (OAM 
 $ramEndC = Sym 's__HEAP'
 $bssEnd = (Sym 's__BSS') + (Sym 'l__BSS')
 if ($bssEnd -gt $ramEndC) { $ramEndC = $bssEnd }
-$kt = Sym 's__KTRAM'; $ktLen = Sym 'l__KTRAM'
-if ($kt -ne $KtramBase -or $ktLen -ne 306) { throw ('_KTRAM at 0x{0:X4} len {1}, expected 0x{2:X4} len 306' -f $kt, $ktLen, $KtramBase) }
-if ($ramEndC -gt $kt) { throw ('C RAM (_DATA/_BSS/heap) ends at 0x{0:X4}, overlapping the kernel tables at 0x{1:X4}' -f $ramEndC, $kt) }
-if ($kt + $ktLen -gt $RamEnd) { throw 'Kernel tables run past $0800' }
-foreach ($t in '_kt_x', '_kt_y', '_kt_lo') {
-    $a = Sym $t
-    if (($a -band 0xFF) + 101 -gt 0xFF) { throw ('{0} at 0x{1:X4}: lda {0},x crosses a page' -f $t, $a) }
-}
+if ($ramEndC -gt $RamEnd) { throw ('RAM overflow: C RAM ends at 0x{0:X4}' -f $ramEndC) }
 
 # ---------------------------------------------------------------- report
 $fixedUsed = [int]($areas | Where-Object { $_.Size -gt 0 -and $_.Addr -ge 0xC000 } | Measure-Object -Property Size -Sum).Sum
-Write-Host ('ROM  {0} bytes, mapper 30, PRG {1} x 16 KiB, CHR-RAM, single-screen' -f $rom.Length, $prgBanks)
-Write-Host ('FIX  fixed bank $C000-$FFFF: {0} bytes used, code/data end 0x{1:X4}, {2} bytes free below the kernel page; kernel 0x{3:X4}-0x{4:X4} ({5} bytes)' -f `
-    $fixedUsed, $fixedEnd, ($KernelBase - $fixedEnd), $kern.Addr, ($kernEnd - 1), $kern.Size)
-foreach ($a in $areas | Where-Object { $_.Size -gt 0 -and $_.Addr -ge 0xC000 } | Sort-Object Addr) {
+$zpFree = ($AtariZp - $zpEnd) + (0xF5 - 0xE6) + (0x100 - 0xFC)
+Write-Host ('ROM  {0} bytes, mapper 30, PRG {1} x 16 KiB, CHR-RAM, VERTICAL mirroring (patched)' -f $rom.Length, $prgBanks)
+Write-Host ('FIX  fixed bank $C000-$FFFF: {0} bytes used; code/data end 0x{1:X4}, {2} bytes free below _ROADTAB; _ROADTAB 0x{3:X4}-0x{4:X4} ({5} bytes), {6} bytes free to $FFFA; kernel {7} bytes' -f `
+    $fixedUsed, $fixedEnd, ($RoadTabBase - $fixedEnd), $tab.Addr, ($tabEnd - 1), $tab.Size, (0xFFFA - $tabEnd), $kernBytes)
+foreach ($a in $areas | Where-Object { $_.Size -gt 0 -and $_.Addr -ge 0x8000 } | Sort-Object Addr) {
     Write-Host ('       {0,-14} 0x{1:X4}  {2,5} bytes' -f $a.Name, $a.Addr, $a.Size)
 }
-Write-Host ('ZP   0x0000-0x{0:X4} used, {1} bytes free' -f ($zpEnd - 1), (0x100 - $zpEnd))
-Write-Host ('RAM  DATA 0x{0:X4}, C RAM end 0x{1:X4}, {2} bytes free below the kernel tables; tables 0x{3:X4}-0x{4:X4}; {5} bytes free at 0x{6:X4}-0x07FF' -f `
-    $dataStart, $ramEndC, ($kt - $ramEndC), $kt, ($kt + $ktLen - 1), ($RamEnd - $kt - $ktLen), ($kt + $ktLen))
+Write-Host ('BANK0 _ROADINIT {0} bytes ({1} free in bank 0)' -f $init.Size, (0x4000 - $init.Size))
+Write-Host ('ZP   linker 0x0000-0x{0:X2}; Atari work area $78-$E5 + band ends $F5-$FB at their own addresses; {1} ZP bytes free' -f ($zpEnd - 1), $zpFree)
+Write-Host ('RAM  DATA 0x{0:X4}, C/asm RAM end 0x{1:X4}: {2} bytes free of $0300-$07FF' -f $dataStart, $ramEndC, ($RamEnd - $ramEndC))
 Write-Host "MAP  $mapPath"
 Write-Host "OK   $romPath"
