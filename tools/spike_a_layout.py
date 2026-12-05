@@ -329,6 +329,18 @@ def sky_a2n(a2n):
     return s
 
 
+# D29 (user, 2026-12-05, G3 option 1): in FOG only (terrain $30 = $0E) the road area (ground COLBK, road COLPF2, zone
+# band colours) uses the same grey ladder as the sky, so the fog ground/road $02 is grey ($2D), not black (black stays
+# for night).  Outside fog the road keeps palette_map (day terrains 9/$0B/$0C and the snow-night road use $02 too).
+# The ROM: rd_road_n in src/nes/road_live.s.  Fog is passed in from the terrain, never inferred from colours.
+FOG_TERRAIN = 0x0E
+
+
+def road_a2n(a2n, fog: bool):
+    """a2n for the road area: the sky ladder in fog (D29), else a2n unchanged."""
+    return sky_a2n(a2n) if fog else a2n
+
+
 ROAD_AREAS = [7, 0, 1, 2, 3, 4, 5]    # attribute areas (Y // 16) of the road rows, top to bottom
 AREA_LINES = {7: range(83, 97), 0: range(97, 113), 1: range(113, 129), 2: range(129, 145), 3: range(145, 161),
               4: range(161, 177), 5: range(177, 185)}
@@ -385,14 +397,19 @@ def majority_colours(rec, a2n, zones) -> list[int]:
 #    Atari, a whole zone on the NES: the filter keeps the slide and drops the alternation;
 #  * contrast (G3 choice, on by default): a band colour that maps to the NES ground/road colour while the
 #    Atari colours differ (night: band $02/$03 -> $0F on a $0F ground: invisible edges) takes CONTRAST[c].
+#  * fog (D29): ground/road are $2D through the ladder, so a band on $2D while the Atari colours differ takes $00
+#    (#666666); CONTRAST_FOG.  With the traced fog data (ground = road = $02) it never fires: only $02/$03 map to $2D.
 REF_LINES = (102, 137, 172)
 PERSIST = 5
 CONTRAST = {0x0F: 0x2D}
+CONTRAST_FOG = {0x0F: 0x2D, 0x2D: 0x00}
 
 
 class ZoneColours:
-    def __init__(self, a2n, zones, rule: str = "ref", persist: int = PERSIST, contrast: bool = True):
-        self.a2n, self.zones, self.rule, self.persist, self.contrast = a2n, zones, rule, persist, contrast
+    def __init__(self, a2n, zones, rule: str = "ref", persist: int = PERSIST, contrast: bool = True, fog: bool = False):
+        """fog (D29): a2n becomes road_a2n(a2n, True) and the contrast map CONTRAST_FOG."""
+        self.a2n, self.zones, self.rule, self.persist, self.contrast = road_a2n(a2n, fog), zones, rule, persist, contrast
+        self.cmap = CONTRAST_FOG if fog else CONTRAST
         self.reset()
 
     def reset(self):
@@ -406,7 +423,7 @@ class ZoneColours:
             for reg in ("colbk", "colpf2"):
                 o = nl[184][reg]
                 if v == int(self.a2n[o >> 1]) and (c >> 1) != (o >> 1):
-                    v = CONTRAST.get(v, v)
+                    v = self.cmap.get(v, v)
         return v
 
     def __call__(self, rec) -> list[int]:

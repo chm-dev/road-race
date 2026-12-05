@@ -1,5 +1,14 @@
 # NES screen layout for the main ROM: nametables, CHR and palettes
 
+## D29 (2026-12-05, user G3 option 1): fog road area grey
+
+In fog only (terrain `$30 = $0E`) the road area colours (ground COLBK `$42`, road COLPF2, zone band colours) go
+through the D27 sky grey ladder `_rd_a2n_sky` (Atari `$00 $02 $04 $06 $08` -> NES `$0F $2D $10 $20 $20`, index =
+colour >> 1, `$0A-$0E` as palette_map) instead of palette_map: fog ground/road `$02` -> `$2D` (grey), not `$0F`;
+black stays for night. Contrast in fog: `$0F -> $2D` as before plus `$2D -> $00` (never fires on the traced fog
+colours). `rd_road_n` / `rd_contrast` in `src/nes/road_live.s`; model `spike_a_layout.road_a2n`, `CONTRAST_FOG`,
+`ZoneColours(fog=)`, `nes_road_gen.py check`. Outside fog nothing changes.
+
 ## As built, D20 update (2026-12-04): city approach / skyline (section 6)
 
 `tools/nes_skyline_gen.py gen` (build.ps1 -Gen) -> `src/nes/gen/sky_data.s` (banks 1-3), `sky_tab.s`; logic in

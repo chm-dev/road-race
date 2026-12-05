@@ -9,7 +9,8 @@ region (178-239) render through $1000, where the road tile indices are blank.
 Inputs (read only): the as-built nametables/CHR/attributes in src/nes/gen/road_init.s, the zones, the L1 overlay
 cells (with the road tile each one replaces) and the ground-copy range in src/nes/gen/road_gen.json, the row rules
 of tools/spike_a_layout.py, the dashboard of D26 assets/nes/dashboard/M1_user/ (CHR count, attributes), the
-per-city skyline budget tests/data/city_skylines_per_city.json.
+as-built D20 skyline/mesa rows and sets in src/nes/gen/sky_gen.json (tools/nes_skyline_gen.py: kernel YTAB `yt`/`yc`,
+regions mesa/sky Y, blank row `y_blank` (T11), sky tile, pool, per-set circles and tile counts).
 
 As built (2026-12-04, D25): the plan's positions are derived from the road tiles the overlays replace and must equal
 the generated overlay cells; every overlay cell is solid ground on the band rows both in the road art it replaces
@@ -20,8 +21,10 @@ dashboard row 0 on line 179 (D25: one line below the plan's first draft, line 17
     python -I tools/nes_layout_check.py strict     # pair count of the layouts WITHOUT double-duty cells
     python -I tools/nes_layout_check.py trim [--rows 16]   # per-city bottom trim to fit N skyline rows (~20 s)
     python -I tools/nes_layout_check.py --json tests/data/nes_layout.json
+    python -I tools/nes_layout_check.py --sky-json <copy>   # test only: check against another sky_gen.json
 
-L1 in one line: road rows as built, horizon/mesa T12-T13, skyline rows 17-21 in T28 (labels dropped),
+L1 in one line: road rows as built, blank row Y 88 (T11), horizon/mesa T12-T13, skyline rows 17-20 in T28
+(Y 224-227, D20 as built; labels dropped),
 dashboard + message + sprite-0 hit tile as "double-duty" cells over road cells that are solid ground in the
 band (their $0000 tile = a solid-ground copy, their $1000 tile = dashboard/message/hit art).
 """
@@ -40,13 +43,14 @@ import spike_a_layout as L  # noqa: E402
 ROOT = L.ROOT
 GEN = ROOT / "src" / "nes" / "gen"
 DASH = ROOT / "assets" / "nes" / "dashboard" / "M1_user"       # D26 (M1 square pixels, the user's layout)
-SKY_JSON = ROOT / "tests" / "data" / "city_skylines_per_city.json"
+SKY_JSON = GEN / "sky_gen.json"                  # D20 as built (tools/nes_skyline_gen.py)
 LINE = 341 / 3                                   # CPU cycles per scanline (NTSC)
 HBLANK = (341 - 257) / 3                         # dots 257-340: 28 cycles
 
 # --------------------------------------------------------------------------- L1 (recommended layout)
-HZ_ROWS = list(range(96, 112))                   # T12-T13: mesa (<= 16 rows) / skyline rows 1-16
-S3_ROWS = list(range(224, 229))                  # T28: skyline rows 17-21 (5 of 8; 229-231 spare)
+HZ_ROWS: list[int] = []                          # T12-T13: mesa / skyline rows 1-16   (set by load_sky)
+S3_ROWS: list[int] = []                          # T28: skyline rows 17-20 (Y 224-227)  (set by load_sky)
+BLANK_ROWS: list[int] = []                       # T11: blank row Y 88 (horizon during a set upload)
 S3_PARTNER_T = 29                                # T29: p0-only partner, spare
 DB_T = [14, 15, 16, 17]                          # dashboard rows d0-d3, half R (NT1), double duty
 DB_HALF = 1
@@ -57,6 +61,17 @@ TOP_Y = (8 * MSG_T - MSG_LINE0) % 240            # NMI scroll Y: line 30 shows r
 BOTTOM_BLANK = 1                                 # line 178 blanked by the dashboard palette write
 DASH_ROW0_LINE = 179                             # D25: dashboard row 0 on line 179 (dashboard moved down 1 line)
 DB_PAL_MAP = {0: 1, 1: 2, 2: 3}                  # dashboard palettes P0-P2 -> BG1-BG3 (ground-compatible)
+
+
+def load_sky(path: Path) -> dict:
+    """D20 as built: the kernel's YTAB rows (sky_gen.json `yt`) minus the blank row = mesa + skyline rows."""
+    global HZ_ROWS, S3_ROWS, BLANK_ROWS
+    sky = json.loads(Path(path).read_text(encoding="utf-8"))
+    used = sorted(set(sky["yt"]) - {sky["y_blank"]})
+    HZ_ROWS = [y for y in used if 96 <= y < 112]
+    S3_ROWS = [y for y in used if 224 <= y < 232]
+    BLANK_ROWS = [sky["y_blank"]]
+    return sky
 
 
 def db_bytes(txt: str, name: str) -> list[int]:
@@ -142,6 +157,8 @@ def band_rows() -> dict[int, tuple[str, int]]:
         own(y, ("sky", -1))
     for y in S3_ROWS:
         own(y, ("sky", -1))
+    for y in BLANK_ROWS:
+        own(y, ("blank", -1))                    # sky tile (colour 0 only): no palette constraint
     return rows
 
 
@@ -150,6 +167,7 @@ def solid_ground(b: Built) -> tuple[int, int]:
 
 
 def run(args) -> int:
+    sky = load_sky(args.sky_json or SKY_JSON)
     b = Built()
     rows = band_rows()
     fails: list[str] = []
@@ -244,13 +262,13 @@ def run(args) -> int:
         idx, bidx = b.tile(t, c), b.built(t, c)
         for r in range(8):
             y = 8 * t + r
-            if y in rows and rows[y][0] != "sky":
+            if y in rows and rows[y][0] not in ("sky", "blank"):
                 if b.chr_row(idx, r) != sg or b.chr_row(bidx, r) != sg:
                     fails.append(f"double duty {what} at T{t} col {c}: band row {y}: road tile {idx} / as built "
                                  f"{bidx} not ground")
                     break
             elif y in rows:
-                fails.append(f"double duty {what} at T{t}: row {y} is a sky (pool) row")
+                fails.append(f"double duty {what} at T{t}: row {y} is a {rows[y][0]} (pool) row")
                 break
 
     # ---- C2 attributes: per quadrant the allowed BG palettes of every occupant must intersect
@@ -323,18 +341,46 @@ def run(args) -> int:
     if DB_T != list(range(DB_T[0], DB_T[0] + 4)) or DB_T[0] % 2:
         fails.append("dashboard: 4 consecutive tile rows starting on an even (attribute-aligned) row required")
 
-    # ---- C6 skyline / mesa rows
-    sky = json.loads(SKY_JSON.read_text(encoding="utf-8"))
-    worst_rows = sky["optionA_worst_over_map_destinations"]["pixel_rows"]
-    worst_tiles = sky["optionA_worst_over_map_destinations"]["unique_tiles"]
-    mesa_rows = max(m["optionA"]["pixel_rows"] for m in sky["mesa_strips"].values())
-    mesa_tiles = max(m["optionA"]["unique_tiles"] for m in sky["mesa_strips"].values())
+    # ---- C6 skyline / mesa rows (D20 as built, src/nes/gen/sky_gen.json)
+    sets = {k: [s for s in sky["sets"] if s["kind"] == k] for k in ("sky", "mesa")}
+    reg = sky["regions"]
+    k0, k1 = sky["k_sky"]
+    worst_rows = k1 - k0 + 1                       # skyline region: one row per circle k_sky[0]..k_sky[1]
+    for s in sets["sky"]:
+        if not k0 <= s["kmin"] <= s["kmax"] <= k1:
+            fails.append(f"skyline {s.get('name')}: circles {s['kmin']}-{s['kmax']} outside k_sky {k0}-{k1}")
+    worst_tiles = max(s["tiles"] for s in sets["sky"])
+    mesa_rows = max(s["kmax"] - s["kmin"] + 1 for s in sets["mesa"])
+    mesa_tiles = max(s["tiles"] for s in sets["mesa"])
     sky_rows = len(HZ_ROWS) + len(S3_ROWS)
     if sky_rows < worst_rows:
         fails.append(f"skyline: {sky_rows} p0 rows < worst city {worst_rows}")
     if len(HZ_ROWS) < mesa_rows:
         fails.append(f"mesa: {len(HZ_ROWS)} rows < {mesa_rows}")
+    for name, r in reg.items():
+        if len(r["Y"]) != r["slots"] or not set(r["Y"]) <= set(HZ_ROWS + S3_ROWS):
+            fails.append(f"as built: {name} region Y {r['Y']} ({r['slots']} slots) not in the sky rows")
+    if sorted(reg["sky"]["Y"]) != HZ_ROWS + S3_ROWS or reg["sky"]["slots"] != worst_rows:
+        fails.append(f"as built: skyline region Y != YTAB sky rows {HZ_ROWS + S3_ROWS} / {worst_rows} circles")
+    if not set(reg["mesa"]["Y"]) <= set(HZ_ROWS) or reg["mesa"]["slots"] < mesa_rows:
+        fails.append(f"as built: mesa region {reg['mesa']['Y']} not in T12-T13 or < {mesa_rows} rows")
+    if HZ_ROWS != list(range(96, 112)) or S3_ROWS != list(range(224, 228)):
+        fails.append(f"as built: sky rows {HZ_ROWS} + {S3_ROWS} != D20 96-111 + 224-227")
+    if any(c != (y & 0x38) << 2 for y, c in zip(sky["yt"], sky["yc"])) or len(sky["yt"]) != len(sky["yc"]):
+        fails.append("as built: YTAB coarse-Y bits yc != (yt & $38) << 2")
+    p0, p1 = sky["pool"]
+    if max(worst_tiles, mesa_tiles) > p1 - p0 + 1 or p0 < b.road_tiles:
+        fails.append(f"as built: set tiles {max(worst_tiles, mesa_tiles)} do not fit the pool {p0}-{p1}")
+    # T11 blank row: sky tile in every cell of both halves, colour 0 only (shown while a set uploads)
+    st = sky["sky_tile"]
+    for y in BLANK_ROWS:
+        t = y // 8
+        if any(rows.get(8 * t + r, ("blank",))[0] != "blank" for r in range(8)):
+            fails.append(f"as built: blank row {y} (T{t}) shares its tile row with band rows")
+        if any(b.built(t, c) != st for c in range(64)) or any(b.chr_row(st, y % 8)):
+            fails.append(f"as built: blank row {y} (T{t}) is not sky tile {st} (colour 0) in all 64 cells")
     rep["skyline"] = {"rows_available": sky_rows, "worst_city_rows": worst_rows, "mesa_rows": mesa_rows,
+                      "worst_city_tiles": worst_tiles, "mesa_tiles": mesa_tiles, "blank_rows": BLANK_ROWS,
                       "rows": HZ_ROWS + S3_ROWS}
 
     # ---- C7 CHR budget
@@ -343,7 +389,7 @@ def run(args) -> int:
     dash_tiles = len(dchr) // 16
     dash_blank_static = 1 if (dnt.count(0) and not any(dchr[:16])) else 0
     db_slots = dash_tiles - dash_blank_static      # the static blank uses road index 0 (ground / blank)
-    pool = max(worst_tiles, mesa_tiles)
+    pool = p1 - p0 + 1                             # as built: the pool slots reserved per leg (sets fit, C6)
     t0 = {"road": len(road_idx), "pool (mesa/skyline, per leg)": pool, "dashboard ground copies": db_slots,
           "message ground copies": 24, "hit ground copy": 1}
     t1 = {"road indices blank": len(road_idx), "dashboard": db_slots, "message": 24, "hit": 1}
@@ -387,8 +433,10 @@ def row_label(b: Built, t: int, half: int, ov) -> str:
             kinds.setdefault(k, []).append(ln)
     parts = []
     for k, lns in kinds.items():
-        if k == "sky":
-            parts.append("sky rows (mesa/skyline)" if t != 28 else "skyline rows 17-21")
+        if k == "blank":
+            parts.append("blank row (set upload)")
+        elif k == "sky":
+            parts.append("sky rows (mesa/skyline)" if t != 28 else f"skyline rows 17-{16 + len(S3_ROWS)}")
         else:
             parts.append(f"{k} {min(lns)}-{max(lns)}")
     o = sorted({v for (tt, c), v in ov.items() if tt == t and c // 32 == half})
@@ -462,6 +510,7 @@ def main() -> int:
     ap.add_argument("cmd", nargs="?", default="check", choices=("check", "strict", "trim"))
     ap.add_argument("--rows", type=int, default=16)
     ap.add_argument("--json")
+    ap.add_argument("--sky-json", help="test only: read the D20 rows from this copy of src/nes/gen/sky_gen.json")
     a = ap.parse_args()
     if a.cmd == "strict":
         return strict()

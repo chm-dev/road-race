@@ -95,10 +95,18 @@ const NAMES = ['nmi', 'win_a', 'kpoll', 'band', 'win_b', 'logic_even', 'logic_od
     'geo', 'jk', 'steer', 'colours', 'zone', 'pre_geo', 'logic_end_sl', 'hit_sl', 'hit_dot',
     'x_dot', 'vt_dot', 'c2000_dot', 'x_count', 'vt_count', 'c2000_count', 'dma', 'nmi_sl', 'overrun_logic', 'idle',
     'off59_dot', 'on60_dot', 'off177_dot', 'on178_dot', 'w2001_count', 'ds_every', 'ds_dash', 'nmi_stripes',
-    'nmi_end_sl', 'nmi_dash', 'rpm_gap', 'mph_gap', 'ds_built', 'logic_end_a', 'logic_end_b', 'nmi_sky'];
+    'nmi_end_sl', 'nmi_dash', 'rpm_gap', 'mph_gap', 'ds_built', 'logic_end_a', 'logic_end_b', 'nmi_sky', 'speed',
+    'logic_even_78', 'logic_odd_78'];
 const COUNTERS = ['pal179_bad', 'pal63_bad', 'msgcol_bad', 'msgcol_distinct', 'rpm_bad', 'mph_bad', 'steps',
-    'draw_bad', 'w2001_other', 'blink_bad', 'blink_off', 'builds'];
+    'draw_bad', 'w2001_other', 'blink_bad', 'blink_off', 'builds', 'overrun_n', 'frames_78'];
 const CNT0 = NAMES.length * 4;
+// Stage 5 step 1: per logic frame snapshot at _ds_every_end (after speed.s and overrev_check, before the geometry
+// writes $26: what the Atari samples at $A929), written by the probe to free RAM $07EC-$07FF + $06F0-$06FF
+const SNAP = ['nb', '02', '5F', '1E', '1F', '12', '19', '25', '2A', 'AC', '1B', '1C', 'CA', '3F', '26', '69', '15', '20',
+    '23', '5C', '5D', '3E', 'BB22', '8F10', 'porta', 'pad'];
+const SNAP_DEST = [...Array(20).keys()].map(i => 0x07EC + i).concat([...Array(16).keys()].map(i => 0x06F0 + i));
+const snapSym = n => n === 'nb' ? S('rd_nbegin') : n === 'AC' ? S('ds_ac') : n === 'CA' ? 0xCA : n === '8F10' ? S('ds_hposp3')
+    : n === 'porta' ? S('rd_porta') : n === 'pad' ? S('rd_pad') : S(`g_${n}`);
 
 function probeLua() {
     const dp = GEN.dash_palettes;
@@ -113,7 +121,10 @@ local A = {nmix=${S('nmi_exit')}, wi=${S('rd_wait')}, wx=${S('rd_wait_exit')}, k
   fb=${S('rd_frame_begin')}, fe=${S('rd_frame_end')}, sb=${S('rd_steer_begin')}, se=${S('rd_steer_end')},
   pe=${S('rd_pal_end')}, gb=${S('rd_geo_begin')}, ge=${S('rd_geo_end')}, je=${S('rd_jk_end')},
   zb=${S('rd_zone_begin')}, ze=${S('rd_zone_end')}, eb=${S('ds_every')}, ee=${S('ds_every_end')},
-  db=${S('ds_dash_begin')}, de=${S('ds_dash_end')}}
+  db=${S('ds_dash_begin')}, de=${S('ds_dash_end')}, sp=${S('rd_speed')}, spe=${S('rd_speed_end')}}
+local SNS = {${SNAP.map(snapSym).join(',')}}
+local SND = {${SNAP_DEST.slice(0, SNAP.length).join(',')}}
+local G5F = ${S('g_5F')}
 local V = {qh=${S('ds_qh')}, sh=${S('_crt0_paletteShadow')}, road=${S('rd_road_z')}, a2n=${S('rd_a2n')}, g02=${S('g_02')},
   mnext=${S('ds_msg_next')}, bb4f=${S('g_BB4F')}, bbab=${S('g_BBAB')}, isp=${S('ds_in_speed')}, ibb=${S('ds_in_bb22')},
   g1b=${S('g_1B')}, nb=${S('ds_nbuilds')}, turn=${S('ds_turn')}, srpm=${S('ds_shown_rpm')}, smph=${S('ds_shown_mph')},
@@ -153,6 +164,11 @@ on(A.nmix, function() local c, sl, dot = now(); if t.nmi then upd('nmi', c - t.n
   upd('nmi_stripes', n); upd('nmi_end_sl', sl)
   if n > 0 and t.nmi then upd('nmi_dash', c - t.nmi) end
   if (t.sky or 0) > 0 and t.nmi then upd('nmi_sky', c - t.nmi) end
+  if t.nmi and (c - t.nmi) > 2153 and (c - t.nmi) > (t.lmax or 0) then   -- diagnostics: the longest NMI past the old peak
+    t.lmax = c - t.nmi
+    local d = {t.lmax & 255, t.lmax >> 8, nmis & 255, nmis >> 8, n, t.sky or 0, rd(V.skyj), sl}
+    for i = 1, 8 do emu.write(${MAILBOX + 0xD8} + i - 1, d[i] & 255, emu.memType.nesMemory) end
+  end
   -- NMI cycles stolen from an overrunning logic frame: vector..exit + 22 (pla/tay/pla/tax/pla/rti) + 7 entry
   if t.in_logic and t.nmi then t.stolen = (t.stolen or 0) + (c - t.nmi) + 29 end
   if t.wi and t.nmi then t.wnmi = (t.wnmi or 0) + (c - t.nmi) + 29 end end)
@@ -182,7 +198,7 @@ on(A.done, function() local c = now()
   if t.w1ok then upd('w2001_count', w1) end
   t.done = c; frames = frames + 1 end)
 on(A.rf, function() if (rd(V.ctl) & 2) ~= 0 then t.lr = nil; t.lm = nil end end)
-on(A.fb, function() t.fb = now(); t.even = false; t.gb = nil; t.stolen = 0 end)
+on(A.fb, function() t.fb = now(); t.even = false; t.gb = nil; t.stolen = 0; t.s78 = false end)
 on(A.sb, function() t.sb = now() end)
 on(A.se, function() local c = now(); if t.sb then upd('steer', c - t.sb) end; t.se = c end)
 on(A.zb, function() t.zb = now() end)
@@ -193,7 +209,10 @@ on(A.pe, function() local c = now(); if t.se then upd('colours', c - t.se) end; 
 on(A.eb, function() t.eb = now(); t.est = t.stolen or 0 end)
 on(A.ee, function() local c = now(); if t.eb and (t.stolen or 0) == t.est then upd('ds_every', c - t.eb) end
   local p3 = rd(V.p3)
-  if p3 == 0 then inc('blink_off'); if (rd(V.g02) & 2) ~= 0 then inc('blink_bad') end end end)
+  if p3 == 0 then inc('blink_off'); if (rd(V.g02) & 2) ~= 0 then inc('blink_bad') end end
+  for i = 1, #SNS do emu.write(SND[i], rd(SNS[i]), emu.memType.nesMemory) end end)
+on(A.sp, function() t.sp = now(); t.spst = t.stolen or 0; t.s78 = (rd(G5F) >= 0x78) end)
+on(A.spe, function() local c = now(); if t.sp and (t.stolen or 0) == t.spst then upd('speed', c - t.sp) end; t.sp = nil end)
 on(A.db, function() t.db = now(); t.dst = t.stolen or 0; t.r0 = rd(V.bb4f); t.m0 = rd(V.bbab); t.nb0 = rd16(V.nb) end)
 on(A.de, function() local c = now()
   if t.db and (t.stolen or 0) == t.dst then upd('ds_dash', c - t.db) end
@@ -222,9 +241,10 @@ on(A.je, function() local c = now(); if t.ge then upd('jk', c - t.ge - ((t.stole
 on(A.fe, function() local c, sl = now()
   if t.fb then
     local d = c - t.fb - (t.stolen or 0)
-    if (t.stolen or 0) > 0 then upd('overrun_logic', d) end
+    if (t.stolen or 0) > 0 then upd('overrun_logic', d); inc('overrun_n') end
     if t.even then upd('logic_even', d); sum_even = sum_even + d; even_n = even_n + 1
     else upd('logic_odd', d); sum_odd = sum_odd + d; odd_n = odd_n + 1 end
+    if t.s78 then inc('frames_78'); if t.even then upd('logic_even_78', d) else upd('logic_odd_78', d) end end
     upd('logic_end_sl', sl); if sl < 178 then upd('logic_end_a', sl) else upd('logic_end_b', sl) end
   end
   if t.done then t.fe = c else t.fe = nil end; t.fb = nil end)
@@ -283,6 +303,7 @@ async function readProbe() {
     NAMES.forEach((n, i) => { res[n] = { min: u16(raw, i * 4), max: u16(raw, i * 4 + 2) }; });
     res.counters = {};
     COUNTERS.forEach((n, i) => { res.counters[n] = u16(raw, CNT0 + 2 * i); });
+    res.nmi_long = { cycles: u16(raw, 0xD8), nmi: u16(raw, 0xDA), stripes: raw[0xDC], sky_jobs_in: raw[0xDD], sky_jobs_out: raw[0xDE], end_sl: raw[0xDF] };
     return res;
 }
 
@@ -290,7 +311,7 @@ const STATE_NAMES = ['g_5E', 'g_60', 'g_6D', 'g_26', 'g_28', 'g_5F', 'g_2F', 'g_
     'g_0B', 'g_27', 'g_29', 'g_2B', 'g_30', 'g_31', 'g_32', 'g_34', 'g_3F', 'g_42', 'g_5A', 'g_5B', 'g_5C', 'g_5D',
     'g_61', 'g_69', 'g_6A', 'g_76', 'g_77', 'g_79', 'g_FC', 'g_hzlo', 'g_hzhi',
     'g_17', 'g_19', 'g_1B', 'g_1D', 'g_1F', 'g_20', 'g_23', 'g_37', 'g_38', 'g_39', 'g_3A', 'g_3E', 'g_6C',
-    'g_BB22', 'g_BB4F', 'g_BBAB', 'g_33', 'g_3D'];
+    'g_BB22', 'g_BB4F', 'g_BBAB', 'g_33', 'g_3D', 'g_1E', 'g_12', 'g_25', 'g_2A', 'g_1C', 'g_15'];
 const DS_VARS = ['rpm', 'mph', 'blink', 'lowfuel', 'rpm0', 'rpm1', 'timer0', 'timer1', 'timer2', 'timer3',
     'mph0', 'mph1', 'mph2', 'odo0', 'odo1', 'odo2', 'odo3'];
 
@@ -365,6 +386,145 @@ async function capture(tag, pad, states, dashStates) {
         g2F: st.g.g_2F, msg: { want: msg[0], cur: msg[1], next: msg[2] }, sky: st.pal[0], msgcol: st.pal[9], hit: GEN.l1.hit });
     await writeBytes(S('rd_test_ctl'), [1]);
     return st;
+}
+
+// ---- Stage 5 step 1: driving with real inputs (speed.s).  A = throttle (D17); gear 0-2 stop accelerating at their
+//      cap ($0F/$1F/$3F, over-revving): shift up = pad Up alone (fire released, exactly up) for one frame once the
+//      42-frame lock is over.  Returns the pad for the next chunk and a chunk length (1 near a shift).
+const GEAR_CAP = [0x0F, 0x1F, 0x3F];
+// Throttle-only pads (A without a direction) also steer toward the road like the Atari autopilot (atari_re_drive.py
+// --dead 3): car x $3F (speed.s _rd_car_x, live since step 1) vs road x ref $26; LEFT lowers $3F, RIGHT raises it.
+function drivePad(pad, g) {
+    if (!(pad & PAD.A) || (pad & PAD.SEL)) return { pad, n: null };
+    if (g.g_1F < 3 && g.g_12 === 0 && g.g_5F >= GEAR_CAP[g.g_1F]) return { pad: PAD.UP, n: 1 };
+    let p = pad;
+    if (!(pad & (PAD.LEFT | PAD.RIGHT | PAD.UP | PAD.B)) && g.g_3F !== undefined) {
+        const d = ((g.g_3F - g.g_26 + 128) & 0xFF) - 128;
+        if (d > 3) p |= PAD.LEFT; else if (d < -3) p |= PAD.RIGHT;
+    }
+    return { pad: p, n: g.g_1F < 3 && g.g_5F >= GEAR_CAP[g.g_1F] - 2 ? 1 : p !== pad ? 2 : null };
+}
+
+async function readSnap() {
+    const a = await readBytes(0x07EC, 20), b = await readBytes(0x06F0, 16);
+    const v = [...a, ...b], o = {};
+    SNAP.forEach((n, i) => { o[n] = v[i]; });
+    return o;
+}
+
+// Stage 5 step 1 speed rules on the NES vs tools/atari_speed_model.py: one logic frame per step, the probe's snapshot
+// at _ds_every_end of each frame -> traces in the re_speed format (atari_re_drive.py --sample-pc A929), checked with
+// `atari_speed_model.py check` (one-step: NES state of frame k-1 + inputs of frame k -> 13 bytes of frame k).
+const PORTA_NAME = { 0xF: 'centre', 0xE: 'up', 0xD: 'down', 0xB: 'left', 0x7: 'right', 0xA: 'upleft', 0x6: 'upright',
+    0x9: 'downleft', 0x5: 'downright' };
+const WATCH = SNAP.filter(n => !['nb', 'porta', 'pad'].includes(n)).concat(['0F', '10', '11', '17']);
+async function speedRules() {
+    const segs = [[]];
+    const ev = { shift: [], lock_after_shift: null, gear_after_shift: null, brake0: false, blown: false, dead: false,
+        push: false, push_taps: 0, repaired: null, floor: [], floor_hold: 0, offroad_dec_to0: false, max_speed: 0 };
+    let last = null, curPad = -1, f = 0;
+    const dp = l => (l ? drivePad(PAD.A, { g_1F: l['1F'], g_12: l['12'], g_5F: l['5F'], g_3F: l['3F'], g_26: l['26'] }).pad : PAD.A);
+    const sa = l => (l ? drivePad(PAD.A, { g_1F: 3, g_12: 1, g_5F: 0, g_3F: l['3F'], g_26: l['26'] }).pad : PAD.A);   // A + autopilot steering, no shift
+    let prev3F = null;
+    const brk = () => { if (segs[segs.length - 1].length) segs.push([]); last = null; };
+    async function run(n, padFn, until) {
+        for (let k = 0; k < n; k++) {
+            const pad = typeof padFn === 'function' ? padFn(last) : padFn;
+            if (pad !== curPad) { await writeBytes(S('rd_test_pad'), [pad]); curPad = pad; }
+            await step(1); f++;
+            const s = await readSnap();
+            if (last && s.nb !== ((last.nb + 1) & 0xFF)) brk();                       // a logic frame not sampled
+            const nib = s.porta & 0x0F;
+            if (!(nib in PORTA_NAME)) { brk(); last = s; prev3F = s['3F']; continue; }
+            // $3F as the speed code saw it = before this frame's _rd_car_x ($B177 runs after $A306): the previous snapshot's
+            segs[segs.length - 1].push({ f, in: PORTA_NAME[nib] + ((s.pad & PAD.A) ? '+F' : ''),
+                v: WATCH.map(w => (w === '3F' && prev3F !== null ? prev3F : s[w] ?? 0)) });
+            ev.max_speed = Math.max(ev.max_speed, s['5F']);
+            if (last && s['1F'] === last['1F'] + 1 && s['12'] === 0x2A) ev.shift.push([last['1F'], s['1F']]);
+            last = s; prev3F = s['3F'];
+            if (until && until(s)) return s;
+        }
+        return last;
+    }
+    await writeBytes(S('g_23'), [0x29]);                    // full tank (fuel burn follows the real rpm now)
+    brk();
+    // brake to 0 (B = stick down, fire released), stay stopped
+    await run(400, PAD.B, s => s['5F'] === 0);
+    let s = await run(8, PAD.B);
+    ev.brake0 = s['5F'] === 0;
+    // gear 0 to its cap $0F, 20 frames over-revving at the cap; shift (Up alone), Up held in the lock, Up+A in the lock
+    await run(200, sa, s => s['5F'] >= 0x0F);
+    await run(20, sa);
+    s = await run(1, PAD.UP);
+    ev.lock_after_shift = s['12']; ev.gear_after_shift = s['1F'];
+    await run(8, PAD.UP);
+    await run(6, PAD.UP | PAD.A);
+    // gear 1 to $1F once the lock is over; Up+A without the lock: rpm forced #$13, over-rev counting
+    await run(300, sa, s => s['12'] === 0 && s['5F'] >= 0x1F);
+    await run(12, PAD.UP | PAD.A);
+    // gears 2 and 3 (drivePad shifts), absolute cap #$78; up-left with fire (no shift); coast; B with A (ignored)
+    await run(900, dp, s => s['5F'] >= 0x78);
+    await run(12, sa);
+    await run(5, PAD.UP | PAD.LEFT | PAD.A);
+    await run(15, 0);
+    await run(10, PAD.B | PAD.A);
+    // over-rev -> ENGINE BLOWN: brake to 0 (gear 0), Up+A (rpm #$13) for 128+ frames; dead coast, brake to 0 -> push
+    await run(400, PAD.B, s => s['5F'] === 0);
+    await run(170, PAD.UP | PAD.A, s => (s['19'] & 0x80) !== 0);
+    ev.blown = (last['19'] & 0x80) !== 0;
+    await run(40, sa);
+    ev.dead = (last['1B'] & 0x40) !== 0;
+    await run(200, PAD.B, s => (s['1B'] & 0x80) !== 0);
+    ev.push = (last['1B'] & 0x80) !== 0;
+    const sp0 = last['5F'];
+    for (let k = 0; k < 6; k++) { await run(3, PAD.A); await run(3, 0); }
+    ev.push_taps = last['5F'] - sp0;
+    await run(40, 0);
+    // PLACEHOLDER pump (SELECT+START): engine repaired, push state off (not an Atari frame: outside the traces)
+    brk();
+    await writeBytes(S('rd_test_pad'), [PAD.SEL]); await step(2);
+    await writeBytes(S('rd_test_pad'), [PAD.SEL | PAD.START]); await step(2);
+    await writeBytes(S('rd_test_pad'), [0]); await step(2); curPad = 0;
+    const gr = await readState();
+    ev.repaired = { g_19: gr.g_19, g_1B: gr.g_1B, g_23: gr.g_23 };
+    // off road by real input (car x $3F: speed.s _rd_car_x): from gear 2 above #$14, steer LEFT with fire held until
+    // $25 = $FF, keep LEFT + A (left clamp $38, $27 = 0) -> -2 per gate borrow to the floor #$12/#$13 and held there;
+    // fire released -> down to 0; then the autopilot steers back onto the road
+    await run(600, dp, s => s['1F'] === 2 && s['5F'] >= 0x28);
+    s = await run(400, PAD.LEFT | PAD.A, s => s['25'] === 0xFF);
+    ev.off_by_steer = { g_25: s['25'], g_3F: s['3F'], g_26: s['26'], g_5F: s['5F'] };
+    s = await run(240, PAD.LEFT | PAD.A);
+    const tail = segs[segs.length - 1].slice(-60);
+    ev.floor = [...new Set(tail.map(r => r.v[WATCH.indexOf('5F')]))];
+    ev.floor_off = tail.every(r => r.v[WATCH.indexOf('25')] === 0xFF);
+    ev.floor_hold = tail.length;
+    await run(200, 0, s => s['5F'] === 0);
+    ev.offroad_dec_to0 = last['5F'] === 0;
+    s = await run(600, dp, s => s['25'] === 0 && s['5F'] >= 0x10);
+    ev.back_on_road = s['25'] === 0 && s['5F'] >= 0x10 && !(s['19'] & 0x80);
+    await run(30, dp);
+    await writeBytes(S('rd_test_pad'), [0]); curPad = 0;
+    // traces -> model check
+    const files = [];
+    segs.filter(x => x.length > 1).forEach((x, i) => {
+        const p = path.join(ROOT, 'build', 'speed_scratch', `nes_speed_seg${i}.json`);
+        fs.mkdirSync(path.dirname(p), { recursive: true });
+        fs.writeFileSync(p, JSON.stringify({ source: 'tests/nes_smoke.mjs speedRules', sample: '_ds_every_end',
+            watch: WATCH.map(w => '$' + w.padStart(4, '0')), frames: x }) + '\n');
+        files.push(p);
+    });
+    let out = '', ok = true;
+    try { out = execFileSync('python', ['-I', path.join(ROOT, 'tools', 'atari_speed_model.py'), 'check', ...files], { encoding: 'utf8', maxBuffer: 1 << 26 }); }
+    catch (e) { out = String(e.stdout ?? e.message); ok = false; }
+    const rep = JSON.parse(fs.readFileSync(path.join(ROOT, 'build', 'speed_scratch', 'check_report.json'), 'utf8'));
+    const res = { frames: 0, mismatch: {}, coverage: {}, excluded: {}, steps: f, ok };
+    for (const r of Object.values(rep)) {
+        res.frames += r.checked;
+        for (const [k, v] of Object.entries(r.mismatch)) res.mismatch[k] = (res.mismatch[k] || 0) + v;
+        for (const [k, v] of Object.entries(r.coverage)) res.coverage[k] = (res.coverage[k] || 0) + v;
+        for (const [k, v] of Object.entries(r.excluded)) res.excluded[k] = (res.excluded[k] || 0) + v;
+    }
+    return { ev, res };
 }
 
 async function main() {
@@ -449,30 +609,44 @@ async function main() {
         for (let k = 0; k < 7; k++) script.push([2, PAD.SEL | PAD.RIGHT, 0], [2, PAD.SEL, 0]);
         script.push([600, PAD.A, 150], [200, PAD.A | PAD.RIGHT, 100]);
         // dashboard: fuel -4 x 7 (33 -> 5: low fuel, red marker), radar on, drive; message line +1 x 3 (one capture after each)
+        // (Stage 5 step 1: fuel burns at the real rpm: the tank is set to 35 first by poke, 35 -> 7)
+        script.push([0, 'fuel35', 0]);
         for (let k = 0; k < 7; k++) script.push([2, PAD.SEL | PAD.DOWN, 0], [2, PAD.SEL, 0]);
         script.push([2, PAD.SEL | PAD.B, 0], [2, PAD.SEL, 0], [240, PAD.A, 60]);
         for (let k = 0; k < 3; k++) script.push([2, PAD.SEL | PAD.UP, 0], [2, PAD.SEL, 0], [40, PAD.A, 40]);
         script.push([2, PAD.SEL | PAD.B, 0], [2, PAD.SEL, 0], [60, 0, 60]);
         let frame = 0;
+        let g = await readState();
         for (const [n, pad, every] of script) {
-            await writeBytes(S('rd_test_pad'), [pad]);
-            let left = n;
+            if (pad === 'fuel35') { await writeBytes(S('g_23'), [35]); continue; }
+            let left = n, cur = -1;
             while (left > 0) {
-                const c = Math.min(left, every || 10, 10);
+                const d = drivePad(pad, g);                                   // A: shift up at the gear caps
+                if (d.pad !== cur) { await writeBytes(S('rd_test_pad'), [d.pad]); cur = d.pad; }
+                // chunks end on multiples of 10 (the Stage 4 capture points: multiples of `every` that are also
+                // multiples of 10, or the segment end), 1 frame near a shift
+                const c = Math.min(left, every || 10, 10 - ((n - left) % 10), d.n ?? 10);
                 await step(c);
                 left -= c; frame += c;
-                const g = await readState();
+                g = await readState();
                 seen.speed.add(g.g_5F); seen.curve.add(g.g_5E); seen.view.add(g.g_6D); seen.hz.add(g.g_hzlo * 8 + g.g_07);
                 seen.phase.add(g.g_2B >> 4); seen.hour.add(g.g_79); seen.fuel.add(g.g_23); seen.radar.add(g.g_17 >> 7);
                 seen.odo.add(g.g_3A * 256 + g.g_39);
                 seen.msg.add((await readBytes(S('ds_msg_want'), 1))[0]);
-                if (every && (n - left) % every === 0) {                              // two captures: one of each frame parity
-                    await capture(frame, pad, states, dashStates);
+                if (every && (n - left) % every === 0 && ((n - left) % 10 === 0 || left === 0)) {   // two captures: one of each frame parity
+                    await capture(frame, cur, states, dashStates);
                     await step(1); frame += 1;
-                    await capture(frame, pad, states, dashStates);
+                    await capture(frame, cur, states, dashStates);
+                    g = await readState();
                 }
             }
         }
+        // ---- Stage 5 step 1: speed rules on the NES vs the Atari model (one logic frame per step, real inputs)
+        const nmiAt = async tag => console.log(`INFO  phase ${tag} at NMI ${u16(await readBytes(MAILBOX + 0xEA, 2))}`);
+        await nmiAt('main drive end');
+        const spd = await speedRules();
+        await nmiAt('speed rules end');
+        frame += spd.res.steps + 6;
         // ---- D20 city approach, natural (under the probe: NMI timing with the set upload): 131.0 miles to go, leg-start
         //      horizon (as SELECT+A sets it, without the display-off restart), throttle only (no steering)
         await writeBytes(S('rd_test_ctl'), [3]);
@@ -480,8 +654,10 @@ async function main() {
         await writeBytes(S('g_3A'), [0x13]); await writeBytes(S('g_39'), [0x10]);
         await writeBytes(S('g_34'), [0]); await writeBytes(S('g_hzhi'), [0x22]); await writeBytes(S('g_hzlo'), [0x67]);
         await writeBytes(S('g_33'), [8]); await writeBytes(S('g_5D'), [0]);
+        await writeBytes(S('g_23'), [0x29]);                                 // full tank for the approach (Stage 5)
         await writeBytes(S('rd_test_pad'), [PAD.A]);
         await writeBytes(S('rd_test_ctl'), [1]);
+        let apad = PAD.A;
         const ev = { near: null, switch: null, upload_done: null, rise: {}, top: null, arrival: null };
         const apr = { colours_bad: 0, colours_checked: 0, blank_bad: 0, hz_log: [] };
         let last33 = 8, lastCap = frame, fa = 0;
@@ -490,7 +666,9 @@ async function main() {
             const g = await readState();
             const near = (g.g_34 & 0x80) !== 0;
             const fine = near && (g.g_hzhi >= 0x24 ? (ev.upload_done === null || g.g_33 !== last33) : (g.g_hzhi === 0x20 && g.g_hzlo < 0x40));
-            const n = fine ? 1 : 5;
+            const d = drivePad(PAD.A, g);                                    // throttle, shift up at the caps
+            if (d.pad !== apad) { await writeBytes(S('rd_test_pad'), [d.pad]); apad = d.pad; }
+            const n = fine || d.n ? 1 : 5;
             await step(n); fa += n; frame += n;
             const h = await readState();
             const jobs = (await readBytes(S('sky_jobs'), 1))[0];
@@ -518,9 +696,11 @@ async function main() {
                 if (fa - ev.top >= 20) { await capture(frame, PAD.A, states, dashStates); break; }
             }
         }
+        await nmiAt('approach end');
         await writeBytes(S('rd_test_pad'), [0]);
         await step(4); frame += 4;
         probe = await readProbe();
+        console.log(`INFO  longest NMI above 2,153 cycles: ${JSON.stringify(probe.nmi_long)}`);
         probe.overruns = ((await readBytes(S('rd_overruns'), 1))[0] - ov0) & 0xff;
         probe.skipped_builds = (await readBytes(S('ds_skipped'), 1))[0];
         probe.frames_stepped = frame;
@@ -560,7 +740,36 @@ async function main() {
         check('logic always done before the sprite-0 line (window B or early window A)', p.logic_end_b.max <= 261 &&
             (p.logic_end_a.max === 0 || p.logic_end_a.max < hit.line), `end scanlines B ${fmt(p.logic_end_b)}, A ${p.logic_end_a.min > p.logic_end_a.max ? 'none' : fmt(p.logic_end_a)}, overrun frames ${p.overruns}`);
         check('both frame parities ran', p.even_frames > 100 && p.odd_frames > 100, `${p.even_frames}/${p.odd_frames}`);
-        check('speed moved 0 -> max -> down (A/B)', seen.speed.has(0) && Math.max(...seen.speed) === 0x46 && seen.speed.size > 20, `${seen.speed.size} values, max ${Math.max(...seen.speed)}`);
+        check('speed moved 0 -> absolute cap #$78 -> down (A + Up shifts / B)', seen.speed.has(0) && Math.max(...seen.speed) === 0x78 && seen.speed.size > 20, `${seen.speed.size} values, max ${Math.max(...seen.speed)}`);
+        // ---- Stage 5 step 1 speed rules (speedRules above)
+        {
+            const { ev, res } = spd, mm = Object.values(res.mismatch).reduce((a, b) => a + b, 0), cv = res.coverage;
+            check(`speed rules: NES = Atari model (atari_speed_model.py check, 13 bytes) on ${res.frames} logic frames`,
+                res.frames > 900 && mm === 0 && Object.keys(res.mismatch).length === 13,
+                `mismatches ${JSON.stringify(res.mismatch)}, excluded ${JSON.stringify(res.excluded)}`);
+            const need = ['shift_to1', 'shift_to2', 'shift_to3', 'lock', 'lock_up', 'lock_up_fire', 'up_fire_rev', 'up_diag_noshift',
+                'accel0', 'cap0', 'abs_cap', 'coast', 'brake', 'brake_at0', 'down_fire_ignored', 'overrev_inc', 'engine_blown',
+                'overrev_gear3_immune', 'overrev_reset', 'dead_moving', 'dead_dec', 'coast_dead', 'dead_stopped', 'push', 'push_tap',
+                'push_decay', 'offroad', 'off_fire_above', 'off_dec2_fire', 'off_fire_floor', 'off_gate_skip', 'off_dec2'];
+            const miss = need.filter(t => !cv[t]);
+            check(`speed rules: every visible rule exercised on the NES (${need.length} model branches)`, miss.length === 0,
+                miss.length ? `missing ${miss.join(', ')}` : need.map(t => `${t} ${cv[t]}`).join(', '));
+            check('speed rules: gear shift with lock (Up alone: gear +1, lock #$2A), gears 0->1->2->3',
+                ev.gear_after_shift === 1 && ev.lock_after_shift === 0x2A && ev.shift.some(s => s[1] === 2) && ev.shift.some(s => s[1] === 3),
+                `first shift gear ${ev.gear_after_shift} lock $${(ev.lock_after_shift ?? 0).toString(16)}; shifts ${JSON.stringify(ev.shift)}`);
+            check('speed rules: B brakes to 0; absolute cap reached', ev.brake0 && ev.max_speed === 0x78, `max $${ev.max_speed.toString(16)}`);
+            check('speed rules: over-rev -> ENGINE BLOWN ($19 = $80) -> dead coast -> push state; push taps', ev.blown && ev.dead && ev.push && ev.push_taps >= 4,
+                `blown ${ev.blown} dead ${ev.dead} push ${ev.push} taps +${ev.push_taps}`);
+            check('speed rules: PLACEHOLDER pump (SELECT+START) clears $19 and $1B', ev.repaired && ev.repaired.g_19 === 0 && ev.repaired.g_1B === 0,
+                JSON.stringify(ev.repaired));
+            check('speed rules: steering off the road (real input, car x $3F live) sets $25 = $FF; with A held the speed slows to and holds the #$12/#$13 floor; released: down to 0; autopilot back on the road',
+                ev.off_by_steer && ev.off_by_steer.g_25 === 0xFF && ev.floor_off && ev.floor.length === 1 && [0x12, 0x13].includes(ev.floor[0]) &&
+                ev.floor_hold >= 60 && ev.offroad_dec_to0 && ev.back_on_road,
+                `off road at ${JSON.stringify(ev.off_by_steer)}; floor ${ev.floor.map(x => '$' + x.toString(16))} over the last ${ev.floor_hold} frames (all off road ${ev.floor_off}), to 0 ${ev.offroad_dec_to0}, back ${ev.back_on_road}`);
+            probe.speed_rules = { ev, res };
+        }
+        console.log(`INFO  logic frames at speed #$78: ${k.frames_78} (even ${fmt(p.logic_even_78)}, odd ${fmt(p.logic_odd_78)} cycles); ` +
+            `_rd_speed ${fmt(p.speed)} cycles; overrun frames ${k.overrun_n} of ${p.even_frames + p.odd_frames} (${(100 * k.overrun_n / Math.max(1, p.even_frames + p.odd_frames)).toFixed(1)}%)`);
         check('road curve state stepped', seen.curve.size >= 4, `${seen.curve.size} values of $5E`);
         check('view x and horizon moved (steering/curves)', seen.view.size >= 8 && seen.hz.size >= 8, `$6D ${seen.view.size}, horizon ${seen.hz.size}`);
         check('marking phase cycled through all 16 variants', seen.phase.size === 16, `${seen.phase.size}`);
@@ -596,8 +805,8 @@ async function main() {
 
         // ---- D20 every destination: SELECT+A (next city, leg restart: mesa set with the display off), START (jump to the
         //      end of the drift), upload through the NMI; VRAM = ROM record; colours day / night / fog by poke ($33 = 2)
-        const perCity = [];
-        let mesaBad = 0, colBad = 0, upMax = 0, upBad = 0;
+        const perCity = [], fogCaps = [];
+        let mesaBad = 0, colBad = 0, upMax = 0, upBad = 0, legStart = null;
         for (let k = 0; k < 25; k++) {
             await writeBytes(S('rd_test_pad'), [PAD.SEL]); await step(2);
             await writeBytes(S('rd_test_pad'), [PAD.SEL | PAD.A]); await step(2);
@@ -605,11 +814,21 @@ async function main() {
             let g = await readState();
             const ms = await vramSet(SKYGEN.sets[g.g_30 - 9]);
             if (ms.bad) mesaBad++;
+            if (k === 0) legStart = { g_5F: g.g_5F, g_1F: g.g_1F, g_12: g.g_12, g_1C: g.g_1C, g_15: g.g_15, g_69: g.g_69 };
             await writeBytes(S('rd_test_pad'), [PAD.START]); await step(1);
-            await writeBytes(S('rd_test_pad'), [PAD.A]);
+            // the leg start stopped the car (sub_8000): 70 mph in gear 3 by poke, coasting (no drag: speed held),
+            // as the Stage 4 placeholder drove it; full tank
+            await writeBytes(S('g_5F'), [0x46]); await writeBytes(S('g_1F'), [3]); await writeBytes(S('g_23'), [0x29]);
+            await writeBytes(S('rd_test_pad'), [0]);
             let f = 0, cur = -1, jobs = 1, upAt = null, riseAt = null, swAt = null;
             const want = SKYGEN.set_sky0 + g.g_3D;
+            let cpad = 0;
             while (f < 300) {
+                // coasting at 70 mph: autopilot steering only (curves push the car since $3F is live, step 1)
+                const xy = await readBytes(S('g_3F'), 1), rx = await readBytes(S('g_26'), 1);
+                const dd = ((xy[0] - rx[0] + 128) & 0xFF) - 128;
+                const np = dd > 3 ? PAD.LEFT : dd < -3 ? PAD.RIGHT : 0;
+                if (np !== cpad) { await writeBytes(S('rd_test_pad'), [np]); cpad = np; }
                 await step(1); f++;
                 cur = (await readBytes(S('sky_cur'), 1))[0]; jobs = (await readBytes(S('sky_jobs'), 1))[0];
                 if (swAt === null && (await readBytes(S('g_hzhi'), 1))[0] >= 0x24) swAt = f;
@@ -622,6 +841,21 @@ async function main() {
             const vs = await vramSet(s);
             if (vs.bad || cur !== want || upAt === null) upBad++;
             upMax = Math.max(upMax, (upAt ?? 999) - (swAt ?? 0));
+            // D29: the first fog leg (terrain $0E), driving at 70 mph: frozen states (both parities) at day hour $0F and
+            //      night hour 8 for the road model check (ground / road / zone colours through the fog grey ladder)
+            if (g.g_30 === 0x0E && !fogCaps.length) {
+                const hz = (await readBytes(S('g_79'), 1))[0];
+                for (const hour of [0x0F, 0x08]) {
+                    await writeBytes(S('g_79'), [hour]); await step(6);
+                    for (let p = 0; p < 2; p++) {
+                        const st = await capture(9000 + hour * 2 + p, cpad, states, dashStates);
+                        fogCaps.push({ hour, g42: st.g.g_42, ground: st.pal[4], road: st.pal[6], road2: st.pal[12],
+                            zones: [st.pal[5], st.pal[8], st.pal[11]] });
+                        await step(1);
+                    }
+                }
+                await writeBytes(S('g_79'), [hz]); await step(2);
+            }
             // colours by poke: rise state, day hour / night hour 8 / fog terrain $0E
             await writeBytes(S('rd_test_pad'), [0]);
             const h0 = (await readState());
@@ -644,10 +878,18 @@ async function main() {
             upBad === 0 && perCity.length === 25, `${upBad} bad`);
         check('D20 all 25 destinations: skyline colours day / night / fog = static tables (by poke, $33 = 2)', colBad === 0,
             colBad ? JSON.stringify(perCity.find(c => c.cols.some(x => !x.want || x.got.join() !== x.want.join()))).slice(0, 400) : '');
+        check(`D29 fog leg driving, hour $0F and 8 (${fogCaps.length} captures): ground / road grey $2D (fog ladder), not black`,
+            fogCaps.length === 4 && fogCaps.every(c => c.g42 === 0x02 && c.ground === 0x2D && c.road === 0x2D && c.road2 === 0x2D),
+            JSON.stringify(fogCaps));
+        console.log(`INFO  D29 fog zone colours (zones far/mid/near): ${fogCaps.map(c => `h${c.hour} ${c.zones.map(x => '$' + x.toString(16).padStart(2, '0')).join('/')}`).join(', ')}`);
+        probe.fog_d29 = fogCaps;
         const terrs = new Set(perCity.map(c => c.terrain));
         check(`D20 SELECT+A reaches every leg terrain ($09-$0E: mesa sets checked above): ${[...terrs].map(t => '$' + t.toString(16)).join(' ')}`, terrs.size === 6);
         const hid = perCity.filter(c => c.hidden).map(c => `${c.name} ${c.hidden}`);
-        console.log(`INFO  D20 START: frames after the switch to the first rise step / to the upload done (70 mph placeholder): rise ${Math.min(...perCity.map(c => c.rise_frames ?? 999))}-${Math.max(...perCity.map(c => c.rise_frames ?? 0))}, ` +
+        check('Stage 5 leg start (SELECT+A, sub_8000 / $BA3D): speed 0, gear 0, shift lock #$10 counting down, $1C $15 $69 = 0',
+            legStart && legStart.g_5F === 0 && legStart.g_1F === 0 && legStart.g_12 > 0 && legStart.g_12 < 0x10 && legStart.g_1C === 0 && legStart.g_15 === 0 && legStart.g_69 === 0,
+            JSON.stringify(legStart));
+        console.log(`INFO  D20 START: frames after the switch to the first rise step / to the upload done (70 mph by poke, coasting): rise ${Math.min(...perCity.map(c => c.rise_frames ?? 999))}-${Math.max(...perCity.map(c => c.rise_frames ?? 0))}, ` +
             `upload ${Math.min(...perCity.map(c => c.upload_frames ?? 999))}-${upMax}; art hidden (rise before upload done): ${hid.length ? hid.join(', ') : 'none'}`);
         probe.per_city = perCity.map(c => ({ city: c.city, terrain: c.terrain, upload_frames: c.upload_frames, rise_frames: c.rise_frames, hidden: c.hidden }));
         // ---- D20 mesa horizon per leg terrain, day (hour $0F) / night (hour 8; $0D = snow night, $0E = fog): screenshots

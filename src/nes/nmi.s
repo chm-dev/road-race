@@ -18,11 +18,14 @@
         .module nmi
         .include    "global.s"
 
-        .globl  .nmi_draw_list, _ds_drain, _sky_copy, _sky_jobs
+        .globl  .nmi_draw_list, _ds_drain, _sky_copy, _sky_jobs, _rd_mask_top
         .globl  __vram_transfer_buffer_valid, __vram_transfer_buffer_num_cycles_x8
 
-SKY_UNITS = 9                           ; stripes + 8-byte skyline chunks per NMI while a set uploads (measured:
-                                        ; 11 ran the NMI past the pre-render line, tests/nes_smoke.mjs)
+SKY_UNITS = 8                           ; stripes + 8-byte skyline chunks per NMI while a set uploads.  Host
+                                        ; enumeration (every set x 8-byte position x 0-6 stripes, nmi_worst.py,
+                                        ; Stage 5 step 1): 9 -> worst NMI 2,307 cycles, 183 of 34,622 cases past
+                                        ; line 260 (also on the Stage 4 ROM); 8 -> worst 2,205, none past line 260.
+                                        ; (11 ran the NMI past the pre-render line in Mesen, Stage 4)
 SKY_MIN   = 3                           ; skyline chunks guaranteed per NMI (24 bytes)
 
 .macro WRITE_PALETTE_SHADOW
@@ -101,8 +104,8 @@ _nmi_handler::
         lda *_shadow_PPUCTRL
         ora #PPUCTRL_NMI
         sta PPUCTRL
-        lda *_shadow_PPUMASK
-        sta PPUMASK
+        lda *_rd_mask_top               ; D30: PPUMASK + night emphasis (road_live.s rd_night_mask);
+        sta PPUMASK                     ; the dashboard write at line 178 uses the plain _shadow_PPUMASK
         jmp nmi_tick
 
 nmi_display_off:

@@ -30,5 +30,5 @@
 #define RD_BAND_LINES 115u
 #define RD_KH 9u
 #define RD_STATE_ZP 9u
-#define RD_STATE_BSS 44u
+#define RD_STATE_BSS 50u
 #endif

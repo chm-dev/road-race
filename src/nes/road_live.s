@@ -18,17 +18,17 @@
 ; attribute zone + 5-frame hold + contrast rule, tools/spike_a_layout.py).  City approach / skyline (D20):
 ; city.s ($A9D7-$AACE, VBI colours $BE70-$BECB, horizon jh / YTAB rows, lines 83-88), sky_up.s (set upload).
 ;
-; NOT carried over yet (Stage 5): road objects/traffic ($AD21-$AED0, $B07F), speed_update/gears/engine
-; (the speed below is a PLACEHOLDER), hour_update/tod ($79 is a placeholder set with SELECT+left/right),
+; Stage 5 step 1: speed / throttle / gears / engine in speed.s (_rd_speed, bank 0).
+; NOT carried over yet (Stage 5): road objects/traffic ($AD21-$AED0, $B07F), collisions, hour_update/tod ($79 is a placeholder set with SELECT+left/right),
 ; off-road ($A306), police, tunes (arrival WELCOME), gas sign, dusk sky ramp, horizon objects.
 ;
         .module road_live
 
         .globl  _rd_frame, _rd_reset, _rd_wait, _rd_wait_exit
-        .globl  _rd_jk, _rd_jh, _rd_vp, _rd_ytmp, _rd_dummy, _rd_road_z
+        .globl  _rd_jk, _rd_jh, _rd_vp, _rd_ytmp, _rd_dummy, _rd_road_z, _rd_mask_top, _shadow_PPUMASK
         .globl  _ds_every, _ds_tail, _ds_render, _ds_msgcol, _ds_msg_want
         .globl  _rd_pad, _rd_test_ctl, _rd_test_pad, _rd_overruns, _rd_nbegin, _rd_nend, _rd_leg_req
-        .globl  _rd_city, _rd_sky, _rd_city_col, _rd_skip_state, _rd_sky_init
+        .globl  _rd_city, _rd_sky, _rd_city_col, _rd_skip_state, _rd_sky_init, _rd_speed, _rd_speed_leg, _rd_porta, _rd_car_x
         .globl  _rd_zwant, _rd_zcur, _rd_bandbase
         .globl  _rd_frame_begin, _rd_frame_end, _rd_pal_end, _rd_geo_begin, _rd_geo_end, _rd_jk_end
         .globl  _rd_steer_begin, _rd_steer_end, _rd_zone_begin, _rd_zone_end
@@ -51,9 +51,6 @@ PAD_DOWN  = 0x04
 PAD_LEFT  = 0x02
 PAD_RIGHT = 0x01
 
-; ---- PLACEHOLDER driver constants (Stage 5 replaces them with the RE'd speed_update / gears)
-PH_SPEED_MAX = 0x46                     ; highest speed seen in the day/night traces (70)
-
 ; ---- zone colour rule (tools/spike_a_layout.py: PERSIST, CONTRAST)
 Z_PERSIST = 5
 Z_NONE    = 0xFF
@@ -63,6 +60,7 @@ _rd_vp::        .ds 2                   ; VAR row of the current marking phase (
 _rd_ytmp::      .ds 1                   ; kernel temp
 _rd_dummy::     .ds 1                   ; kernel `bit` target (3-cycle pad)
 _rd_road_z::    .ds 1                   ; road colour (NES): the kernel restores BG2 slot 3 ($3F0B) to it on line 59
+_rd_mask_top::  .ds 1                   ; D30: PPUMASK for the NMI and line 60 (night: + emphasis $E0); line 178 = plain
 
         .area _BSS
 _rd_jk::        .ds 51                  ; a0 per road pair (kernel)
@@ -72,7 +70,7 @@ _rd_pad_prev::  .ds 1
 _rd_test_ctl::  .ds 1                   ; tests: bit 0 -> the pad reads _rd_test_pad, bit 1 -> freeze
 _rd_test_pad::  .ds 1
 _rd_leg_req::   .ds 1                   ; PLACEHOLDER: SELECT+A asked for the next city (src/main.c)
-_rd_porta::     .ds 1                  ; emulated Atari PORTA (stick 0 = low nibble, active low)
+_rd_porta::     .ds 1                   ; emulated Atari PORTA (stick 0 = low nibble, active low; rd_placeholder)
 _rd_t0::        .ds 1                   ; sys_time low byte when this frame's logic started
 _rd_overruns::  .ds 1                   ; logic still running at the NMI (count)
 _rd_nbegin::    .ds 2                   ; logic frames started / finished (tests: consistent state if equal)
@@ -95,7 +93,8 @@ _rd_zvalid::    .ds 1
 ; reset: start state (gen/road_state.s), zone colours unset, marking pointer
 _rd_reset::
         jsr     _rd_state_init
-        lda     #>_T1400                ; band_tab_ptr hi: Atari $14 -> the NES copy of page $1400
+        jsr     _rd_speed_leg           ; leg-start speed / gear / shift lock, idle rpm (speed.s)
+        lda     #>_T1400               ; band_tab_ptr hi: Atari $14 -> the NES copy of page $1400
         sta     *g_0A
         lda     #0
         sta     _rd_zvalid
@@ -136,7 +135,7 @@ _rd_frame_begin::
         lda     *g_2F                   ; A566 odd_frame ^= $80
         eor     #0x80
         sta     *g_2F
-        jsr     rd_placeholder          ; PLACEHOLDER: speed, hour, PORTA from the pad
+        jsr     rd_placeholder          ; PORTA from the pad; PLACEHOLDER SELECT helpers
         lda     _rd_porta               ; A280 LDA PORTA / JSR asl4 / STA stick_bits
         asl     a
         asl     a
@@ -151,15 +150,18 @@ _rd_frame_begin::
         ldx     g_5A
         sta     g_5A
         stx     g_5B
+        jsr     _rd_speed              ; A306 off road, A578 car_dead_check, A72A-A8C8 rpm/speed/gears (speed.s, bank 0)
         jsr     _rd_city                ; A9C1/A9D7-AACE city approach + distance (city.s, bank 0)
 _rd_steer_begin::
         jsr     steer_input
 _rd_steer_end::
         jsr     rd_curve
+        jsr     _rd_car_x               ; B177-B1D8 car x $3F, steering mask $27 (speed.s, bank 0)
         bit     *g_2F                   ; B1D9 BIT odd_frame / BPL / DEC band_tab_ptr
         bpl     1$
         dec     *g_09
 1$:     jsr     rd_colours              ; band ends, colours, palette shadow (before the slow part)
+        jsr     rd_night_mask           ; D30: night emphasis for the NMI / line-60 PPUMASK writes
 _rd_pal_end::
         jsr     _ds_every              ; dashboard inputs, every frame (dash.s)
         bit     *g_2F
@@ -203,10 +205,12 @@ rd_pad_read:
         bne     2$
         rts
 
-; ---- PLACEHOLDER driver (D17 mapping; Stage 5 replaces the speed part with the RE'd logic):
-;   A = throttle: speed +1 every 4 frames up to PH_SPEED_MAX;  B = brake: -1 every 2 frames;
-;   neither: coast -1 every 16 frames;  left/right = stick 0 left/right (PORTA bits 2/3, active low);
-;   SELECT + left/right: hour index $79 +1/-1 (0-15; night 3-8), no steering while SELECT is held.
+; ---- pad -> Atari stick 0 (D17): PORTA (_rd_porta, active low) up = bit 0 from pad Up, down = bit 1 from pad B,
+;   left = bit 2, right = bit 3; TRIG0 = pad A (read from _rd_pad bit 7 by speed.s / dash.s).  Up and B together
+;   (impossible on an Atari stick): B wins (up bit left high).  The speed logic is speed.s (Stage 5 step 1).
+;   PLACEHOLDER test helpers while SELECT is held (stick centred; A still = trigger): SELECT + left/right: hour
+;   index $79 +1/-1 (0-15; night 3-8); up: message; down: fuel -4; B: radar; A: next city; START: "pump"
+;   (PLACEHOLDER until the pump, Stage 5 step 6: $19 = 0, $1B = 0, empty tank refilled to #$29).
 rd_placeholder:
         lda     #0xFF
         sta     _rd_porta               ; stick released
@@ -255,52 +259,36 @@ rd_placeholder:
         beq     45$                     ;   restarts the leg with the display off: mesa set upload)
         lda     #1
         sta     _rd_leg_req
-45$:    jmp     6$
+45$:    txa                             ;   SELECT+START: PLACEHOLDER pump (engine repaired, push state off,
+        and     #PAD_START              ;   empty tank refilled; Stage 5 step 6 ports the pump)
+        beq     9$
+        lda     #0
+        sta     g_19
+        sta     g_1B
+        lda     g_23
+        bne     9$
+        lda     #0x29
+        sta     g_23
+9$:     rts
 5$:     lda     _rd_pad_prev            ;   START: jump to the end of the drift (skyline switch next frame)
         eor     #0xFF
         and     _rd_pad
         and     #PAD_START
         beq     52$
         jsr     _rd_skip_state
-52$:    lda     _rd_pad                 ; left -> PORTA bit 2 low, right -> bit 3 low
-        and     #PAD_LEFT
-        beq     51$
-        lda     #0xFB
-        and     _rd_porta
-        sta     _rd_porta
-51$:    lda     _rd_pad
-        and     #PAD_RIGHT
-        beq     6$
-        lda     #0xF7
-        and     _rd_porta
-        sta     _rd_porta
-6$:     lda     _rd_pad                 ; speed
-        bpl     8$
-        lda     g_02
-        and     #3
-        bne     9$
-        lda     *g_5F
-        cmp     #PH_SPEED_MAX
-        bcs     9$
-        inc     *g_5F
+52$:    lda     _rd_pad                 ; Atari stick bits, active low (pad Down is not mapped, D17)
+        and     #(PAD_UP | PAD_LEFT | PAD_RIGHT)
+        tax
+        lda     rd_stick,x
+        bit     _rd_pad                 ; V = pad B
+        bvc     53$
+        ora     #0x01                   ; B wins over Up: up released
+        and     #0xFD                   ; B = stick down
+53$:    sta     _rd_porta
         rts
-8$:     and     #PAD_B
-        beq     81$
-        lda     g_02
-        and     #1
-        bne     9$
-        beq     82$
-81$:    lda     g_02
-        and     #15
-        bne     9$
-82$:    lda     *g_5F
-        beq     83$
-        dec     *g_5F
-9$:     rts
-83$:    lda     g_19                    ; PLACEHOLDER "repair": over-rev counter cleared at 0 mph (Stage 5: pump)
-        and     #0x7F
-        sta     g_19
-        rts
+; PORTA for pad & $0B (bit 0 right, bit 1 left, bit 3 up; 4-7 unused): $F0 | stick, 0 = pressed
+rd_stick:
+        .db     0xFF, 0xF7, 0xFB, 0xF3, 0xFF, 0xF7, 0xFB, 0xF3, 0xFE, 0xF6, 0xFA, 0xF2
 
 ; =====================================================================================================
 ; steer_input $AADC .. $AC74 (falls into police_hold at $AC77 = return here).  PORTA -> _rd_porta.
@@ -666,6 +654,23 @@ L_AF7F: sta     g_00
         rts
 
 ; =====================================================================================================
+; D30 (user, 2026-12-05): at night the picture above the dashboard is darkened with all three PPUMASK colour
+; emphasis bits (NTSC 2C02). Night = the Atari's own test in scene_colours: not fog ($30 != $0E, fog skips the
+; hour) and ground_colour_tab[$79] = 0 (hours 3-8, incl. snow nights). The NMI and the line-60 write use
+; _rd_mask_top; the line-178 write (dashboard) keeps the plain _shadow_PPUMASK.
+rd_night_mask:
+        lda     *_shadow_PPUMASK
+        ldx     g_30
+        cpx     #0x0E
+        beq     1$
+        ldx     g_79
+        ldy     _T90E1+0x1D,x           ; ground_colour_tab[$79]
+        bne     1$
+        ora     #0xE0                   ; emphasis R+G+B
+1$:     sta     *_rd_mask_top
+        rts
+
+; =====================================================================================================
 ; colours: band_tables $7B25-$7B46 (band ends $F5-$FB from ($09), band colour base), the VBI horizon
 ; colours and the DLI road colour (tools/road_model.py vbi_state / decode), palette shadow, zone colours.
 rd_colours:
@@ -722,9 +727,7 @@ rd_colours:
         ; ---- ground COLBK = $42; road COLPF2 = tab_90E1[$42 ? terrain : hour], snow at night 2
         lda     g_42
         sta     _rd_ground_a
-        lsr     a
-        tax
-        lda     _rd_a2n,x
+        jsr     rd_ground_n             ; day terrain ladder (D31), fog: grey ladder (D29)
         sta     _rd_ground_n
         sta     __crt0_paletteShadow+4
         sta     __crt0_paletteShadow+7
@@ -741,9 +744,7 @@ rd_colours:
         bne     8$
 7$:     lda     _T90E1,x
 8$:     sta     _rd_road_a
-        lsr     a
-        tax
-        lda     _rd_a2n,x
+        jsr     rd_road_n
         sta     _rd_road_n
         sta     __crt0_paletteShadow+6
         sta     __crt0_paletteShadow+12
@@ -766,10 +767,8 @@ _rd_zone_begin::
         clc
         adc     _rd_bandbase            ; Atari band colour c
         sta     _rd_ztmp
-        lsr     a
-        tax
-        lda     _rd_a2n,x               ; v
-        ; contrast: v == NES ground (road) while the Atari colours differ -> $0F becomes $2D
+        jsr     rd_road_n               ; v (keeps Y)
+        ; contrast: v == NES ground (road) while the Atari colours differ -> $0F becomes $2D; fog: $2D -> $00 (D29)
         cmp     _rd_ground_n
         bne     13$
         jsr     rd_contrast_g
@@ -814,32 +813,65 @@ _rd_zone_begin::
 _rd_zone_end::
         rts
 
-; contrast helpers: in A = v (NES), _rd_ztmp = Atari colour; out A = v or $2D
+; contrast helpers: in A = v (NES), _rd_ztmp = Atari colour; out A = v, or $0F -> $2D, or in fog (g_30 = $0E,
+; D29: ground/road $2D) $2D -> $00 (spike_a_layout.CONTRAST / CONTRAST_FOG). Keep Y.
 rd_contrast_g:
         pha
         lda     _rd_ztmp
         eor     _rd_ground_a
+        jmp     rd_contrast
+rd_contrast_r:
+        pha
+        lda     _rd_ztmp
+        eor     _rd_road_a
+rd_contrast:
         and     #0xFE                   ; same Atari colour (>> 1) -> keep
         beq     2$
         pla
         cmp     #0x0F
         bne     1$
         lda     #0x2D
-1$:     rts
+        rts
+1$:     cmp     #0x2D
+        bne     3$
+        ldx     g_30
+        cpx     #0x0E
+        bne     3$
+        lda     #0x00
+3$:     rts
 2$:     pla
         rts
-rd_contrast_r:
-        pha
-        lda     _rd_ztmp
-        eor     _rd_road_a
-        and     #0xFE
+
+; ground colour (COLBK = $42): D31 (user, 2026-12-05: day roadsides never black, hues vary as on the Atari,
+; lightened so the darkest is not black): day ground_colour_tab values $14 olive (terrain $0A) -> $18, $E2 green
+; ($0B) -> $19, $C0 dark green ($0C) -> $0A, $E0 near-black brown (9, $0F) -> $07; everything else via rd_road_n.
+; in A = Atari colour; out A = NES. Uses X, keeps Y.
+rd_ground_n:
+        ldx     #3
+1$:     cmp     rd_gnd_a,x
         beq     2$
-        pla
-        cmp     #0x0F
+        dex
+        bpl     1$
+        jmp     rd_road_n
+2$:     lda     rd_gnd_n,x
+        rts
+rd_gnd_a:       .db 0x14, 0xE2, 0xC0, 0xE0
+rd_gnd_n:       .db 0x18, 0x19, 0x0A, 0x07
+
+; road-area colour (ground COLBK, road COLPF2, zone band colours): in A = Atari colour; out A = NES. Fog only
+; (g_30 = $0E, D29, user 2026-12-05): greys $00-$0E through the sky ladder _rd_a2n_sky, else _rd_a2n
+; (spike_a_layout.road_a2n). Uses X, keeps Y.
+rd_road_n:
+        lsr     a
+        tax
+        lda     g_30
+        cmp     #0x0E
         bne     1$
-        lda     #0x2D
-1$:     rts
-2$:     pla
+        cpx     #8
+        bcs     1$
+        lda     _rd_a2n_sky,x
+        rts
+1$:     lda     _rd_a2n,x
         rts
 
 ; sky + horizon colour: in A = Atari colour; out A = NES. Greys ($00-$0E: index < 8) through the ladder

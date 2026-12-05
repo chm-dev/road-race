@@ -839,3 +839,74 @@ only in window columns d 174-191, 0 px elsewhere):
 - **Skyline:** the rise start is d = 70-101 for every `$7C` seen on a straight road in the 7 traces (79-103); without
   steering d does not move during the rise (LMS +$30 = one row). The gap needs a steering pan of >= 73 Atari px (window start w0 + 73 ; or `$7C` <= 3 / >= 172 at the first rise step, never traced); then it lasts as long as the pan stays there.
   Worst frame: Denver 372 px over 19 lines (Houston 304, Portland 282; Albuquerque 153).
+
+## Stage 5 step 1: speed / gears / engine (as built)
+
+2026-12-05. `src/nes/speed.s` (`$A306`, `$A578-$A5AB`, `$A72A-$A8C8`, `$83A0`, `$8435`, `$7B50` carried over, bank 0)
+called from `_rd_frame` after the rng step, before `_rd_city`; the placeholder speed / rpm / gear code is gone.
+Measured in Mesen with `node tests/nes_smoke.mjs` (same probe as Stage 4). **The scenario differs from the baseline**:
+the drive now shifts with real inputs and runs at `#$78` (240 mph) for 2,214 logic frames, a 1,770-frame speed-rules
+segment was added, the per-city loop coasts at 70 mph by poke. Baseline = the Stage 4 ROM run the same day.
+
+| | before (Stage 4, baseline run) | after (step 1) |
+|---|---|---|
+| ROM | 131,088 B | 131,088 B |
+| fixed bank free below `_ROADTAB` | 507 B | 583 B (placeholder speed code removed, stick table added) |
+| bank 0 free | 1,704 B | 1,162 B (`speed.s` 540 B incl. 40 B of tables) |
+| RAM free | 511 B | 505 B (`g_1E g_12 g_25 g_2A g_1C g_15`) |
+| zero page free / `$0000` CHR | 32 / 1 slot | 32 / 1 slot |
+| even logic peak (mean) | 7,851-8,596 (8,270) | 7,809-8,653 (8,311); at `#$78` only: 8,127-8,620 |
+| odd logic peak (mean) | 3,295-6,386 (4,149) | 3,379-6,454 (4,304); at `#$78` only: 4,008-6,454 |
+| `_rd_speed` | - | 152-298 cycles (Mesen); host worst 325 (`tests/host_speed.ps1`, police / pump / push branches) |
+| logic end in window A | scanline <= 8 | scanline <= 9 (hit line 59) |
+| NMI | 880-2,153 | 880-2,152 (one earlier run: 2,288, see below) |
+| frames running past the NMI | every even frame (2,226 of 4,453) | every even frame (3,031 of 6,063) |
+
+`rd_overruns` is one byte and wraps: the "152 / 179 overruns" of Stage 4 were 2,226 mod 256 + 1. By design every
+even frame runs past the NMI into window A (Stage 4); what matters is the end scanline (<= 9, the kernel needs the hit
+at 59). The probe now counts these frames itself (`overrun_n`).
+
+**Speeds above `$46`** (new: absolute cap `#$78`): steering clamps the speed to `$58` (`$AAF0`), the markings to
+`$74` (`$B412-$B429`), the distance step handles `>= $60` (`$AA20`), the needle / digits `$78` = 240 mph. Road model + kernel
+emulation checks pass on 43 frozen states at `$78` (23 even); kernel 13,540 const.
+
+**D20 upload worst case (latent, not from this step).** One smoke run (before the capture points were realigned)
+had an NMI of 2,288 cycles ending on the pre-render line: 2 stripes + a 7-unit upload across two job ends (jobs 3 -> 1).
+Host enumeration of `_nmi_handler` (every set, every 8-byte position, 0-6 stripes; host about 8-30 cycles below Mesen, calibrated on the idle NMI): worst
+**2,307** cycles on the Stage 4 ROM and 2,306 on this one, 183 of 34,622 cases past the end of line 260 (~2,270).
+`SKY_UNITS` 8: worst 2,205, none past line 260; 7: worst 2,104, none above 2,153.
+
+**Follow-up (same day): car x + `SKY_UNITS` 8.** `_rd_car_x` (`$B177-$B1D8`: car x `$3F` from `$29`, clamp `$38-$B8`,
+steering mask `$27`) runs every frame after `rd_curve`, before `$B1D9`, as on the Atari (end of the `$AF85` geometry pass,
+both parities; skipped while a tune plays). The car now leaves the road by steering. The leg start also zeroes `$29`
+(sub_8000 `$801C`). Host: `tools/host_car_x.py` 4,930 live frame pairs (2,469 odd, 2,461 even), 0 mismatches on `$3F`/`$27`; exhaustive vs the original
+bytes, 32,768 cases, 0. `nmi.s` `SKY_UNITS` 9 -> 8 (user-approved): host worst NMI 2,208 cycles on this ROM, 0 cases past line 260.
+The smoke drive now uses an autopilot (steer toward `$26`, dead zone 3), and its LEFT/RIGHT segments really leave the road,
+so only 597 logic frames run at `#$78`.
+
+| | step 1 (above) | + car x + `SKY_UNITS` 8 |
+|---|---|---|
+| fixed bank free / bank 0 free / RAM free | 583 / 1,162 / 505 | 580 / 1,049 / 505 |
+| even logic peak (mean) | 7,809-8,653 (8,311) | 7,918-8,813 (8,462); at `#$78`: 8,239-8,739 |
+| odd logic peak (mean) | 3,379-6,454 (4,304) | 3,484-6,646 (4,495); at `#$78`: 4,128-4,954 |
+| NMI (Mesen) | 880-2,152 (one run 2,288) | 880-2,183; with a set upload 1,472-2,183; ends by scanline 248-260 |
+| upload after the switch | 19-26 frames per city, 20 on the approach | 22-30 per city, 23 on the approach |
+| logic end in window A | <= 9 | <= 10 |
+
+## D29: fog road area grey (as built, 2026-12-05)
+
+In fog only (terrain `$30 = $0E`), `rd_colours` maps ground COLBK, road COLPF2 and the zone band colours through the D27
+sky ladder (`rd_road_n` in `road_live.s`, model `spike_a_layout.road_a2n` / `CONTRAST_FOG`). Fog ground/road `$02` ->
+NES `$2D`; zones (ref lines 102/137/172, Atari `$03|$04` / `$06|$05` / `$08|$07`) -> `$2D` / `$20` / `$20` (old map
+`$0F` / `$00` / `$00`). Smoke now captures 4 frozen fog states (hour `$0F` and 8, both parities) for the road model check.
+
+| | before | after D29 |
+|---|---|---|
+| fixed bank free below `_ROADTAB` | 580 B | 562 B (`rd_road_n` + fog contrast) |
+| bank 0 / RAM / ZP free | 1,049 / 505 / 32 | unchanged |
+| even logic peak (mean) | 7,918-8,813 (8,462) | 8,040-8,928 (8,583) |
+| odd logic peak (mean) | 3,484-6,646 (4,495) | 3,581-6,754 (4,599) |
+| NMI (Mesen) | 880-2,183 | 880-2,179 |
+| logic end in window A | <= 10 | <= 11 (hit 59) |
+
+Cost: 5 calls per frame (ground, road, 3 zones), about +21 cycles each (jsr/rts + the terrain test).

@@ -5,6 +5,21 @@ Each entry: who reported it and when, what happens, the cause once known, and wh
 
 # BUGS
 
+- [x] **D20 set upload: NMI could end past the pre-render line** (agent, 2026-12-05; latent since Stage 4). One smoke
+  run hit a 2,288-cycle NMI (2 stripes + a 7-unit upload crossing two job ends) and failed "`$2001` other" / "NMI end
+  scanline". Host enumeration: worst 2,307 cycles, 183 of 34,622 cases past line 260. Fix (D28, user): `SKY_UNITS` 9 -> 8
+  in `src/nes/nmi.s`: worst 2,208, 0 past line 260; uploads 22-30 frames. Smoke ALL PASS. Playtest: watch the horizon
+  and top of screen at each city approach / SELECT+A leg start for a one-frame glitch.
+
+- [x] **Stage 5 step 1: speed / throttle / coast / brake / gears / off road / over-rev** (agent, 2026-12-05,
+  `roms/road_race.nes`; playtest passed, user 2026-12-05). Atari `$A306`, `$A578-$A5AB`, `$A72A-$A8C8`, `auto_gear $83A0`,
+  `offroad_gate $8435`, push `$7B50` and car x `$B177-$B1D8` carried over in `src/nes/speed.s` (bank 0, 653 B);
+  replaces the A/B speed and rpm/gear placeholders (`road_live.s`, `dash.s`). RE `docs/STAGE5_SPEED_RE.md`; model
+  `tools/atari_speed_model.py` 0 mismatches on 5 live NTSC captures (`tests/data/re_speed_*`); host `tests/host_speed.ps1`
+  0 mismatches (traces, free run, 50k fuzz, car x 4,930 live pairs + 32,768 exhaustive); smoke NES = model on 1,930 frames.
+  Pad: A = fire, B = stick down, Up = stick up (B wins over Up). Test repair (PLACEHOLDER until the pump): SELECT+START.
+  Not yet: player car sprite (OAM step), collisions, skid, timer-0:00 gate, sounds, ENGINE BLOWN message.
+
 - [x] **Night/dusk: black skyline and mesa art disappears into the sky** (user, 2026-12-05). The Atari night sky is
   dark grey (`$03` #161517, sky table `$9211` by hour; dusk hour 3 `$04`), but nearest-colour mapped Atari `$00` and `$02`
   both to NES `$0F`, so black art (mesa fill PF2 `$00`, city night PF1 `$00`) merged with the sky. My earlier
@@ -72,3 +87,19 @@ Each entry: who reported it and when, what happens, the cause once known, and wh
   Confirmed by the user 2026-12-04; 1-px dashes and the residual accepted. Costs unchanged (CHR 49 -> 48). Shots `shots/spike_a_stripes/`; FEASIBILITY "centre-line stripes".
 
 # FEATURES
+
+- [x] **Fog: road and roadside grey, not black** (user, 2026-12-05; D29). Playtest passed.
+- [x] **Night: emphasis darkening above the dashboard** (user, 2026-12-05; D30). Playtest passed; automated tests not updated yet (see test debt).
+- [x] **Day roadside never black; hues vary as on the Atari** (user, 2026-12-05: "can't be black... colors should vary
+  as on atari", lighter allowed; D31). Ground ladder in `rd_ground_n` (`road_live.s`): `$14` -> `$18` olive, `$E2` ->
+  `$19` green, `$C0` -> `$0A` dark green, `$E0` -> `$07` dark brown. Built, no tests run (user asked).
+  **Test debt:** `nes_road_gen.py check()` / smoke still expect the nearest-colour ground (and no night emphasis):
+  update `spike_a_layout.road_a2n` + the smoke probe before the next full test run.
+- [x] **Night: horizontal line near the top** (user, 2026-12-05; caused by D30): the line-59 rendering-off write
+  cleared the emphasis, so lines 59-60 showed the undimmed backdrop. Fix: the kernel preloads `_rd_mask_top & $E0`
+  for that write (outside the timed path; `nes_road_gen.py`). Built, not tested.
+
+- [ ] **Geometry once per frame pair** (agent, 2026-12-05, `docs/STAGE5_TRAFFIC_RE.md`): the odd pass's slopes equal the
+  next even frame's on 2,469/2,469 live pairs, so the even frame could reuse them (~-2.1-2.35k even cycles, exact) and
+  the D20 rise rule would read the Atari's `$7C` (now off by one horizon step in 7 of 951 odd frames). Touches the road
+  code and D20: needs the user's approval.

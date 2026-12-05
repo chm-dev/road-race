@@ -1,0 +1,36 @@
+{
+  "_about": "Proposed label additions/changes from Stage 5 step 1 (docs/STAGE5_SPEED_RE.md). Same shape as docs/atari_labels.json; the orchestrator merges. 'replaces' = the current name/comment in atari_labels.json.",
+  "code": {
+    "A306": ["offroad_test", "$25 = $FF when sub_8463 |$3F-$26| >= value #$29 (else 0); off road also clears stick_bits $CA bit5 (= stick down for coast_or_brake). Uses $3F/$26 of the previous frame. Live: 0 mismatches (STAGE5_SPEED_RE)"],
+    "A72A": ["engine_rpm", "$AC = #$52 at speed 0, else $1400 + tab_10A6[gear] (SMC $A73F) + (speed & tab_9373[gear]); $AC is scratch: valid until $A943 (fuel_burn) only"],
+    "A77A": ["lug_rpm", "skid $69 = 0 only: gear 1-3 and speed < tab_1098[gear] -> $AC = tab_10B5[gear] (lug sound $2A/$3C/$52)"],
+    "A7D5": ["shift_check", "shift lock $12 != 0 -> $12 -1, throttle (no shift test). Else PORTA&$0F == #$0E (exactly up): fire held -> $AC = #$13 (over-rev); fire released -> $12 = #$2A, gear < 3 -> gear +1. Live"],
+    "A827": ["accelerate", "gear 1-3 below tab_109B[gear] -> lug_step; else every 4 frames ($02&3=0) while speed < tab_109C[gear]: $1E += (speed + tab_108C[gear]) & $FF, carry -> speed +1"],
+    "A856": ["lug_step", "speed +1 when $02&$0F = 0"],
+    "A86D": ["brake_or_offroad", "fire up + stick down, off road (forced stick down) or police: off road -> offroad_slow; speed 0 -> nothing; else brake"],
+    "A877": ["offroad_slow", "offroad_gate; no borrow -> nothing; borrow -> speed -2 if speed >= #$14 or fire released (dead car off road with fire below $14: no loss)"],
+    "A8A1": ["brake", "auto_gear (speed BEFORE the decrement: gear lags one frame), speed -1, brake sound"],
+    "A8C2": ["speed_clamp", "speed bit7 set -> 0"],
+    "7B50": ["push_car", "replaces sub_7B50. Pushing ($1B bit7): speed -1 when $02&$1F=0; trigger press edge ($1C) -> speed +1 below #$10; trigger released -> $1C=0, gear 0. Then $A7C9 offroad_gate (auto_gear: gear 1 at speed $10). Live"],
+    "8463": ["car_road_dist", "replaces sub_8463. A = $3F - $26, one's complement when negative (|d| or |d|-1)"],
+    "83A0": ["auto_gear", "gear $1F = tab_9283[speed>>4]. Called by brake $A8A1 (before the DEC), offroad_gate (every call: off road and every pushing frame), $A39C (after a collision lowered the speed) and the attract creep $A7AC. NOT on coast, dead-car decel or push decay. Live (replaces 'called whenever speed fell this frame')"]
+  },
+  "data": {
+    "108C": ["accel_add", "[gear] $E0 $C0 $80 $60: added to speed into $1E every 4 frames"],
+    "1098": ["lug_rpm_below", "[gear 1-3] $10 $20 $40: below it the rpm is lug_rpm ([0] $F3 unused)"],
+    "109B": ["lug_band", "[gear 1-3] $0F $1F $3F: below it +1 per 16 frames ([0] $40 unused: gear 0 never lugs)"],
+    "109C": ["gear_cap", "[gear] $0F $1F $3F $7F: no acceleration at or above ($7F unreachable: absolute cap #$78 first)"],
+    "10A6": ["rpm_tab_lo", "[gear] $4C $4A $38 $23: low byte of the rpm table pointer (SMC $A73F, page $14)"],
+    "10B5": ["lug_rpm", "[gear 1-3] $2A $3C $52 ([0] $46 unused)"],
+    "9373": ["rpm_speed_mask", "[gear] $0F $0F $1F $3F"],
+    "1423": ["rpm_tab", "$1423-$1462: rpm bytes (low = high rpm), descending $50..$16 then $00 $1A ... (only reached with skid or gear 3 beyond $78)"]
+  },
+  "zp": {
+    "12": ["shift_lock", "replaces '42-frame lock after a gear change (Stage 0)'. Address $12: frames left of the shift lock; #$2A (42) after an upshift attempt (also in gear 3), #$10 at the leg start ($BA41); -1 per frame on the normal driving path only. Also a loop counter on the map ($84D0/$85A7). Not the value #$12 (off-road floor)"],
+    "1E": ["accel_frac", "fraction: += (speed + tab_108C[gear]) & $FF every 4 frames below the gear cap, carry -> speed +1. Not cleared at START or a leg start"],
+    "25": ["offroad", "replaces offroad_tbd. $FF = off road (car_road_dist >= value #$29, $A306). Read by throttle $A80B, $A86D and the pump entry $B3CA"],
+    "2A": ["offroad_frac", "address $2A (not the value #$2A): offroad_gate subtracts speed+$10 (0 at speed 0); a borrow = one off-road step"],
+    "AC": ["rpm", "scratch byte: rpm from $A741 to $A943 (low = high rpm; < #$1B = over-rev); fuel_burn, $B0A0/$B0E5, $BABA and others reuse it later in the frame"],
+    "78": ["frame_parity", "$02 & 1 ($A570); only the brake/skid sound AUDF1 reads it. Not the value #$78 (absolute speed cap at $A820)"]
+  }
+}

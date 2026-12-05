@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from atari_profile import DEFAULT_XEX, ROOT, run_frames, start_server  # noqa: E402
+from atari_profile import DEFAULT_XEX, FRAME_CYCLES, ROOT, run_frames, start_server  # noqa: E402
 from atari_snapshot import run_timeline  # noqa: E402
 from altirra_bridge import AltirraBridge  # noqa: E402
 
@@ -49,23 +49,48 @@ def pokey_regs(a: AltirraBridge) -> dict:
 
 
 def expand_script(script: str) -> list[tuple]:
-    """-> per-frame list of (dir, fire, pokes)."""
+    """-> per-frame list of (dir, fire, auto) or ("poke", addr, val). auto = a fire:/wait: token (centre stick;
+    with --steer the autopilot steers on these frames only; joy:centre:N / joyfire:centre:N stay literal)."""
     out = []
     for tok in [t.strip() for t in script.split(",") if t.strip()]:
         p = tok.split(":")
         if p[0] == "poke":
             out.append(("poke", int(p[1], 16), int(p[2], 16)))
             continue
+        auto = False
         if p[0] == "wait":
-            d, fire, n = "centre", False, int(p[1])
+            d, fire, n, auto = "centre", False, int(p[1]), True
         elif p[0] == "fire":
-            d, fire, n = "centre", True, int(p[1])
+            d, fire, n, auto = "centre", True, int(p[1]), True
         elif p[0] in ("joy", "joyfire"):
             d, fire, n = p[1], p[0] == "joyfire", int(p[2])
         else:
             raise SystemExit(f"bad script token {tok}")
-        out += [(d, fire)] * n
+        out += [(d, fire, auto)] * n
     return out
+
+
+class BpStepper:
+    """--sample-pc: run to a breakpoint once per logic frame (Tracer pattern of tools/atari_road_trace.py)."""
+
+    def __init__(self, a: AltirraBridge, pc: int):
+        self.a, self.pc = a, pc
+        self.bp = a.bp_set(pc)
+        self.at_pc = False
+
+    def step(self) -> None:
+        """Run to the next stop at the PC; memory is read there (before the instruction at the PC runs)."""
+        if self.at_pc:                           # step off the PC, re-arm
+            self.a.bp_clear(self.bp)
+            self.a.cycles(1); self.a.clock()
+            self.bp = self.a.bp_set(self.pc)
+        for _ in range(8):                       # up to 32 frames (e.g. a tune or the map) without the PC
+            self.a.cycles(4 * FRAME_CYCLES)
+            if not self.a.clock().get("step_completed"):
+                break
+        else:
+            raise RuntimeError(f"${self.pc:04X} not reached in 32 frames")
+        self.at_pc = True
 
 
 def main() -> int:
@@ -84,6 +109,12 @@ def main() -> int:
     ap.add_argument("--events", default="69")
     ap.add_argument("--pokey", action="store_true")
     ap.add_argument("--shots", default="", help="loop frames to screenshot, e.g. 100,500 (build/re_scratch)")
+    ap.add_argument("--sample-pc", type=lambda s: int(s, 16), default=None,
+                    help="hex PC: sample once per logic frame at this breakpoint instead of after a 1-frame gate "
+                         "(e.g. A929 for the speed code); the input given is the one the frame's logic read")
+    ap.add_argument("--beam", action="store_true", help="with --sample-pc: also record ANTIC beam_y at the stop")
+    ap.add_argument("--steer", action="store_true",
+                    help="script policy: autopilot steering (toward $26, --dead) on fire:/wait: frames")
     ap.add_argument("--out", type=Path)
     args = ap.parse_args()
     watch = [int(x, 16) for x in args.watch.split(",") if x]
@@ -100,6 +131,9 @@ def main() -> int:
         a.config("video", "ntsc")
         a.boot(str(DEFAULT_XEX))
         run_timeline(a, args.setup, scratch)
+        stepper = BpStepper(a, args.sample_pc) if args.sample_pc is not None else None
+        if stepper:
+            stepper.step()                       # first stop: inputs below apply from the next logic frame
         shift, frame, si = 0, 0, 0
         while frame < args.frames:
             zp = a.peek(0, 0x100)
@@ -114,7 +148,10 @@ def main() -> int:
                     step = script[si]; si += 1
                 if step is None:
                     break
-                d, fire = step
+                d, fire, auto = step
+                if auto and args.steer:
+                    dx = zp[0x3F] - zp[0x26]
+                    d = "centre" if abs(dx) <= args.dead else ("left" if dx > 0 else "right")
             else:
                 speed, gear = zp[0x5F], zp[0x1F]
                 if args.brake_at and frame >= args.brake_at:
@@ -131,11 +168,16 @@ def main() -> int:
                     d = "centre" if abs(dx) <= args.dead else ("left" if dx > 0 else "right")
                     fire = speed < args.vmax or zp[0x1B] != 0
             a.joy(0, d, fire=fire)
-            run_frames(a, 1)
+            if stepper:
+                stepper.step()
+            else:
+                run_frames(a, 1)
             frame += 1
             z2 = a.peek(0, 0x100)
             vals = [z2[x] if x < 0x100 else a.peek(x, 1)[0] for x in watch]
             r = {"f": frame, "in": f"{d}{'+F' if fire else ''}", "v": vals}
+            if stepper and args.beam:
+                r["beam"] = a.antic()["beam_y"]
             if args.pokey:
                 r["pokey"] = pokey_regs(a)
             rec.append(r)
@@ -153,9 +195,17 @@ def main() -> int:
         if proc.poll() is None:
             proc.kill()
     if args.out:
-        args.out.write_text(json.dumps({"setup": args.setup, "policy": args.policy, "script": args.script,
-                                        "watch": [f"${x:04X}" for x in watch], "frames": rec},
-                                       separators=(",", ":")) + "\n", encoding="utf-8")
+        doc = {"setup": args.setup, "policy": args.policy, "script": args.script,
+               "watch": [f"${x:04X}" for x in watch], "frames": rec}
+        if args.sample_pc is not None:
+            doc["sample_pc"] = f"${args.sample_pc:04X}"
+            doc["steer"] = args.steer
+        text = json.dumps(doc, separators=(",", ":")) + "\n"
+        if args.out.suffix == ".gz":
+            import gzip
+            args.out.write_bytes(gzip.compress(text.encode("utf-8")))
+        else:
+            args.out.write_text(text, encoding="utf-8")
     return 0
 
 

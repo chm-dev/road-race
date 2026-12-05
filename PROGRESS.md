@@ -195,3 +195,38 @@ History and rationale log. `HANDOFF.md` is the current state. Do not rewrite or 
   Stage 5 step 3. Docs: HANDOFF rewritten, PORTING_PLAN (D20 note, D27, Stage 4 status), BUGS&FEATS updated.
 - Final state: `roms/road_race.nes` 131,088 B; fixed 507 free, bank 0 1,704, RAM 511, ZP 32; smoke ALL PASS,
   layout PASS, host_skyline PASS (last run after the D27 revision).
+
+### 2026-12-05 - Stage 5 step 1 speed/gears/off road built; step 2 RE; SKY_UNITS 8 (branch `main`)
+
+- Orchestrated session (parallel workers, disjoint files). Step 1 RE `docs/STAGE5_SPEED_RE.md` + model
+  `tools/atari_speed_model.py`: 5 new live NTSC captures `tests/data/re_speed_*` (new `atari_re_drive.py` options
+  `--sample-pc --beam --steer`, `.gz`), 0 mismatches on 13 bytes / 4,660 frames; spec 5e corrected (auto gear only on
+  brake / offroad_gate / collision / attract; skid freeze; up+fire rev `$AC=#$13`; exact-up shift; floor by speed parity).
+- Port `src/nes/speed.s` (bank 0, 653 B): `$A306`, `$A578-$A5AB`, `$A72A-$A8C8`, `$83A0`, `$8435`, `$7B50`, car x
+  `$B177-$B1D8`; placeholders removed (`road_live.s`, `dash.s`); PORTA up/down from pad Up/B (B wins); leg start zeroes
+  `$29` too; repair helper SELECT+START. Host `tests/host_speed.ps1` (`tools/host_speed.py`, `host_car_x.py`): 0
+  mismatches (traces, free run, 50k fuzz, 4,930 live car-x pairs, 32,768 exhaustive vs original bytes).
+- Step 2 RE `docs/STAGE5_TRAFFIC_RE.md` + `tools/atari_traffic_model.py` (with a 6502 interpreter on the load image):
+  projection 0 mismatches on 2,469 live odd frames; OAM option (c) slope reuse INEXACT (72/2,461 odd frames, -11..+9
+  NES px); odd slopes = next even slopes 2,469/2,469; up to 7 objects (projection 1.95k worst); RANDOM site table.
+- `tools/nes_layout_check.py` reads the as-built `src/nes/gen/sky_gen.json` (negative tests fail as expected).
+- D28 (user): `SKY_UNITS` 9 -> 8 after a host enumeration found 183/34,622 NMI cases past line 260 (latent since
+  Stage 4); now worst 2,208, 0 past; uploads 22-30 frames.
+- Labels from both RE docs merged into `docs/atari_labels.json` (64 entries; listings not regenerated).
+- Build: ROM 131,088 B; fixed 580 B free; bank 0 1,049; RAM 505; ZP 32. Even logic 7.9-8.8k, odd 3.5-6.6k, NMI
+  880-2,183. Orchestrator re-ran: build, smoke ALL PASS, layout PASS, host_skyline PASS, host_speed PASS. Not play-tested.
+
+### 2026-12-05 - G3 colours D29-D31 (fog grey, night emphasis, day ground ladder); playtest passed (branch `main`)
+
+- After the step 1 build: user playtests passed for step 1 (speed/gears/off road), D28 `SKY_UNITS` 8, and the colour work.
+- D29 (fog): fog road area through the D27 grey ladder (`rd_road_n`, contrast `$2D -> $00` in fog only); evidence: Atari
+  fog ground/road `$02` #161517, hour-independent (`scene_colours $AF4B` skips `$79` in fog). Built by a worker; orchestrator
+  re-ran build + smoke (68 states, 4 fog) + layout + host_skyline + host_speed: ALL PASS. Shots `shots/fog_d29/`.
+- D30 (night): PPUMASK emphasis R+G+B above the dashboard at night (Atari night test: not fog, ground_colour_tab[$79]=0):
+  `_rd_mask_top` (ZP $47) for the NMI, the line-59 off write (preloaded `& $E0`, outside the timed path; fixed a bright
+  stripe at lines 59-60) and the line-60 on write; line 178 stays plain.
+- D31 (day ground, user rule "never black by day, hues vary as on the Atari"): `rd_ground_n` `$14`->`$18`, `$E2`->`$19`,
+  `$C0`->`$0A`, `$E0`->`$07`; evidence live Atari shots `shots/city/live/day_c*.png`.
+- D30/D31 built WITHOUT tests at the user's request: test debt (road model + smoke expectations) logged in HANDOFF/BUGS&FEATS.
+- `tools/nes_nmi_worst.py` added (from the D28 scratch script; any unit count): 9 units 183 cases past line 260, 8 units 0.
+- Build: ROM 131,088 B; fixed 510 B free; bank 0 1,049; RAM 505; ZP 31.

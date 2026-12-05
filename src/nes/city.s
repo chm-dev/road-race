@@ -23,7 +23,7 @@
         .module city
 
         .globl  _rd_city, _rd_sky, _rd_city_col, _rd_leg_state, _rd_skip_state, _road_leg_start, _rd_sky_init
-        .globl  _display_off, _display_on, _sky_load_mesa
+        .globl  _display_off, _display_on, _sky_load_mesa, _rd_speed_leg
         .globl  _rd_hx, _rd_ly, _rd_lc, _rd_skyp, _rd_jh, _rd_jk
         .globl  _sky_start, _sky_jobs, _sky_cur, _ds_distance
         .globl  _sky_YT, _sky_YC, _sky_dm3, _sky_mesa_c, _sky_col, _sky_leg_terr
@@ -363,7 +363,7 @@ _rd_leg_state::
         sta     g_3A
         lda     #0x10
         sta     g_39
-        rts
+        jmp     _rd_speed_leg           ; sub_8000 / $BA3D: speed, gear 0, shift lock #$10 (speed.s, Stage 5 step 1)
 
 ; SELECT+A from the main loop (src/main.c): the Stage 5 map will start legs this way, display off
 _road_leg_start::

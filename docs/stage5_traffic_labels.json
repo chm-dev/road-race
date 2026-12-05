@@ -1,0 +1,46 @@
+{
+  "_about": "PROPOSED labels for docs/atari_labels.json (same format: code/data/zp, name or [name, comment]); not merged. Evidence: docs/STAGE5_TRAFFIC_RE.md, model tools/atari_traffic_model.py. 'rename' = an existing label this would replace.",
+  "code": {
+    "ACDD": ["obj_count", "every driving frame: $FC = $A8 = 0, $C2 = number of non-zero object types $62-$68 (before the band shift); falls into hour_update. Live 4,930 frames"],
+    "AD19": ["band_scroll", "PHP (curve_step carry), $61 -= $A8 (2*($5F-$76) on odd frames, 0 on even); BIT $FC + carry select band shift up/down + spawn (odd frames only). Live"],
+    "AD2A": ["band_shift_up", "traffic faster ($FC < 0) and $61 carry: $62-$67 -> $63-$68, $4C-$51 -> $4D-$52; new object at band 0 (behind the player). Live"],
+    "AD78": ["band_shift_down", "player faster ($FC >= 0) and $61 borrow: $63-$68 -> $62-$67, $4D-$52 -> $4C-$51; new object at band 6 (far). Live on the steering leg only"],
+    "AD83": ["obj_spawn", "R = POKEY RANDOM (pushed). $32 = 0: traffic speed $ADED; 1/2: $76 = 0, density cap X = 1/0; 3: steering table $9548; >= 4: R >= $FC switches the hazard table (P 1/64). Model object_step"],
+    "ADBE": ["hazard_pick", "hazard legs $32 >= 3: $24 counts down (reload $13 steering / 4 construction), type = (SMC $ADD3)[$24] -> L_AEA3 (far-spawn store), $76 = 0"],
+    "ADED": ["traffic_speed_calc", "$76 = $4A - limit_sub[class], class = city_limit_class[$3D] (+ hour_limit_adj[$79] unless bit7; negative -> 0) + 1 near a city; X = class = density cap at $AE38. Live $45/$40/$3B"],
+    "AE37": ["spawn_gate", "PLA R; X < $C2 -> none; rng_hi bit7 -> none (tod >= $E0: also rng_hi bit6 needed); type = (R & $E1) | $16"],
+    "AE5A": ["spawn_near", "new object behind (band 0): type bit0 = side ($26 >= $3F), $4C = sub_83EF; police stop at speed 0: police car $1E/$1F, $4C = $9B. Live"],
+    "AE81": ["spawn_none", "the new band stays empty: $62/$4C (behind) or $68/$52 (far) = 0 / $9B"],
+    "AE95": ["spawn_far", "new object far (band 6): R bit7 and rng_hi & 3 = 0 -> type bit4 clear; police stop -> none; radar: police car $1E/$1F once $C2 = 0 (needs $17 bit6). Static + interpreter"],
+    "AEBD": ["spawn_far_store", "$68 = type; $52 = sub_83EF if type bit4 or day ($00 >= 4), else $9B"],
+    "AED2": ["band_ptr_set", "odd frames: band_tab_ptr $09 = (($61 >> 1) & $78) + $5C: one of 16 band tables at $145C; DEC $09 at $B1DD after the geometry pass"],
+    "B07F": ["obj_project", "odd frames, inside road_geometry at X == $C0 (segment of object $C4): $43,Y = clamp(((prefix $A1:$A0 + lane offset + fraction*($08/$0D/$03 - slope $7D,X) + $0A) >> 2) + $6D + $3C [-3 bands 0-1 unless $4C = $97]) + $3F; $53,Y = tab_911F[Y] - $BB; lights type at night/dusk; next band entry. Live 2,469/2,469 odd frames"],
+    "B0FE": ["obj_x_shift", "($A9:A) >> 2 + view $6D; X >= $19 -> car_x_from_lateral ($7C path; unreachable from a projection with the real band tables)"],
+    "B14D": ["obj_hide", "empty band (or fog, bands 5-6): $43,Y = 0, $53,Y = $97 ($8E for band 6) - $BB"],
+    "B280": ["roadside_step", "even frames: $A4 = 2*speed, $2C -= $A4; per borrow $6B - 1; at ($6B & 7) = 7 (every 7 borrows) a new roadside object: gas station ($20 bit7) or roadside_pick. Live 2,469 frames"]
+  },
+  "data": {
+    "9127": ["obj_attr_tab", "sub_83EF result by RANDOM & 3: $9B $97 $9B $99"],
+    "911F": ["obj_shape_base", "per band 0-6 (+1): $47 $76 $A5 $B1 $D6 $DE $E2 $E2; $53,Y = this - $BB"],
+    "145C": ["band_tables", "16 x 8 bytes: band start line counters; entry >> 2 (-1 after the first) = geometry segment of the band's object; picked by $09"],
+    "93B7": ["hazard_tab_lo_by_leg", "lo byte of the hazard object table by $32 (used for $32 = 3: $9548)"],
+    "93BB": ["hazard_tab_lo_by_rnd", "lo byte by (RANDOM & 7, 6->2, 7->3): Y 2..5 -> $9579 $957C $9581 $9586"],
+    "93BE": ["hazard_tab_hi_by_leg", "hi byte for $93B7"],
+    "93C2": ["hazard_tab_hi_by_rnd", "hi byte for $93BB ($95)"],
+    "9116": ["roadside_colour_tab", "$22 by roadside type 0-8: $00 $0A $48 (R&$F0|8) $C0 $10 $C6 $08 $06; night 4"],
+    "10F6": ["roadside_sizem_tab", "SIZEM by roadside type: $55 $00 $00 $55 x6 -> tab_9F58/59"]
+  },
+  "zp": {
+    "61": ["band_scroll", "sub-band position of the 7 traffic bands: -= 2*($5F-$76) per odd frame; a borrow/carry = band shift + spawn; ($61 >> 1) & $78 picks the band table"],
+    "62": ["obj_type", "rename of obj1_type_tbd. 7 bytes $62-$68, band 0 (near) .. 6 (far): 0 empty; traffic (R & $E1) | $16 (bit0 side, bit4 lane car, bits 5-7 random); $1E/$1F police car; lights (& $11) | $46"],
+    "4C": ["obj_attr", "7 bytes $4C-$52 per band: $9B/$97/$99 from sub_83EF ($9B when empty); $97 = no -3 x offset in bands 0-1"],
+    "53": ["obj_shape_ofs", "7 bytes $53-$59 per band: tab_911F[Y] - band start $BB (empty: $97/$8E - $BB); written only by the projection"],
+    "C2": ["obj_count", "number of occupied bands before this frame's shift ($ACDD); density cap and radar gate"],
+    "FC": ["speed_rel", "odd frames $5F - $76 (bit7: traffic faster, objects come from behind); 0 on even frames ($ACDF); later reused as a pointer lo"],
+    "24": ["hazard_idx", "index into the hazard object table, counts down per hazard spawn"],
+    "2C": ["roadside_dist", "roadside distance: -= 2*speed per even frame; borrow -> $6B step"],
+    "6B": ["roadside_ctr", "roadside step counter: low 3 bits 6..0, new roadside object when they wrap to 7"],
+    "C0": ["obj_seg", "geometry segment of the next object to project (odd pass)"],
+    "C4": ["obj_idx", "band index of the next object to project; 6 after the pass ($B1D7)"]
+  }
+}

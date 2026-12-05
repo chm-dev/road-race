@@ -11,10 +11,10 @@
 ;     (D20; the gas sign is Stage 5).
 ;   dashboard frames (_ds_tail, parity DS_PARITY): $BA5A-$BBF8 dash_digits: timer digits, odometer rolling strip
 ;     offsets, rpm needle step ($BB21), mph needle step the short way ($BB5C), mph digits ($BBC9).
-; PLACEHOLDERS until Stage 5: the rpm byte $AC and the gear $1F (derived from the speed below), the trigger (= pad A),
-;   the message line choice (SELECT+up cycles the 16 lines; start: the attract line "START" ENGINE), SELECT+down
-;   fuel -4, SELECT+B radar on/off, engine "repair" ($19 bit7 cleared) at 0 mph.  ENGINE BLOWN and the rest of
-;   the engine/fuel consequences are Stage 5.
+; Inputs: the rpm byte $AC (_ds_ac) and the gear $1F come from speed.s (Stage 5 step 1), the trigger = pad A (D17).
+; PLACEHOLDERS until Stage 5: the message line choice (SELECT+up cycles the 16 lines; start: the attract line
+;   "START" ENGINE), SELECT+down fuel -4, SELECT+B radar on/off, SELECT+START pump (road_live.s).  The ENGINE BLOWN
+;   message and the beep are later Stage 5 steps.
 ;
 ; Rendering (D26: M1 square pixels in the user's layout, docs/DASHBOARD_SQUARE.md "As built"): the dashboard values
 ; are drawn by the generated units (gen/dash_gen.s, from tools/dash_relayout.py --runtime) as stripes in the queue
@@ -72,7 +72,7 @@ ds_mrow:        .ds 2                   ; message: current line in _ds_msg_nt
 ds_mptr:        .ds 2                   ; message: tile pointer in _ds_msg_chr
 
         .area _BSS
-_ds_ac::        .ds 1                   ; PLACEHOLDER: the Atari rpm byte $AC (low = high rpm), from the speed
+_ds_ac::        .ds 1                   ; the Atari rpm byte $AC (low = high rpm), written by speed.s ($A72A)
 _ds_hposp3::    .ds 1                   ; SMC $8F10: $40 rpm box shown, 0 hidden (blink)
 _ds_hposm0::    .ds 1                   ; SMC $8F15: $C2 radar light shown, 0 off
 _ds_msg_want::  .ds 1                   ; message line 0-15 (tools/dash_msg.py order; 14 = "START" ENGINE)
@@ -91,35 +91,7 @@ _ds_v_lowfuel:: .ds 1                   ; $A95F low-fuel glyph flag, kept as car
 ; =====================================================================================================
 ; every frame (from _rd_frame, after the colours)
 _ds_every::
-        ; ---- PLACEHOLDER gear $1F = auto_gear table [speed >> 4]; rpm r = 2 + (speed - band low) << shift,
-        ;      $AC = $54 - r (Stage 5: the throttle/engine code computes both)
-        lda     *g_5F
-        lsr     a
-        lsr     a
-        lsr     a
-        lsr     a
-        tax
-        lda     _T9283,x
-        sta     g_1F
-        tax
-        lda     *g_5F
-        sec
-        sbc     ph_lo,x
-        ldy     ph_sh,x
-        beq     2$
-1$:     asl     a
-        dey
-        bne     1$
-2$:     clc
-        adc     #2
-        cmp     #0x53
-        bcc     3$
-        lda     #0x52
-3$:     sta     *ds_t0
-        lda     #0x54
-        sec
-        sbc     *ds_t0
-        sta     _ds_ac
+        ; (rpm _ds_ac = $AC and gear g_1F: speed.s _rd_speed, earlier in the frame)
         ; ---- A8CA overrev_check: Y = P3 HPOS ($40 box shown, 0 = blink phase off)
         ldy     #0x40
         bit     g_19
@@ -128,7 +100,7 @@ _ds_every::
         lda     _ds_ac
         cmp     #0x1B
         bcs     18$
-        lda     _rd_pad                 ; TRIG0 = 0 (pressed) <-> pad A (PLACEHOLDER trigger)
+        lda     _rd_pad                 ; TRIG0 = 0 (pressed) <-> pad A (D17)
         and     #PAD_A
         beq     18$
         lda     g_1F
@@ -320,9 +292,6 @@ _ds_distance::
 69$:    rts
 
 _ds_parity::    .db     DS_PARITY       ; (tests)
-; ---- placeholder rpm bands per gear (auto_gear bands 0-15, 16-31, 32-63, 64-127)
-ph_lo:  .db     0, 16, 32, 64
-ph_sh:  .db     2, 2, 1, 0
 
 ; ---- BCD without decimal mode
 ; bcd_dec: A (BCD, > 0) - 1

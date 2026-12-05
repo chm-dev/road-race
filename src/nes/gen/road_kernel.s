@@ -6,13 +6,14 @@
 ;
         .module road_kernel
         .globl  _sky_YT, _sky_YC, _rd_hx, _rd_ly, _rd_lc
-        .globl  _rd_kernel, _rdk_hit, _rdk_band, _rdk_tail, _rdk_done, _rd_road_z, _shadow_PPUMASK, _rd_jk_build, _rd_jk, _rd_jh
+        .globl  _rd_kernel, _rdk_hit, _rdk_band, _rdk_tail, _rdk_done, _rd_road_z, _shadow_PPUMASK, _rd_mask_top, _rd_jk_build, _rd_jk, _rd_jh
         .globl  _rd_vp, _rd_ytmp, _rd_dummy, _rd_TX, _rd_TC, _rd_TN
         .area   _CODE
 _rd_kernel::
         ldx     #0x3F           ; preloaded: line-59 palette restore ($3F0B)
         ldy     #0x0B
-        lda     #0
+        lda     *_rd_mask_top   ; D30: lines 59-60 off, but keep the night emphasis (no bright stripe)
+        and     #0xE0
 1$:     bit     0x2002          ; previous frame's hit flag clears
         bvs     1$
 2$:     bit     0x2002          ; sprite-0 hit on line 59
@@ -34,7 +35,7 @@ _rdk_hit::
         lda     #0x02
         sta     0x2006          ; 47: v <- t
         jsr     rd_sled_end-30  ; 72
-        lda     *_shadow_PPUMASK
+        lda     *_rd_mask_top           ; D30: PPUMASK + night emphasis (road_live.s rd_night_mask)
         sta     0x2001          ; 126: rendering on (hblank 60)
         jsr     rd_sled_end-54  ; 120
         jsr     rd_sled_end-22  ; 56

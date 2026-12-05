@@ -27,14 +27,14 @@ Numbers are from the Stage 4 L1 build.
 | `$0200-$02FF` | 256 | main loop / NMI | shadow OAM, copied by OAM DMA in **every** NMI: entry 0 = sprite-0 hit sprite, 1-2 = fuel marker (left 8 px / right 4 px, palette 0 yellow or 1 red), 3 = radar light (`dash.s`, every frame; D26) |
 | `$0300` | 1 | `_DATA` | library |
 | `$0301-$031A` | 26 | crt0 `_BSS` | `__crt0_paletteShadow` (25: backdrop + 8 x 3, uploaded by every NMI; +9 = `$3F0B` = message colour, +13..15 sprite palette 0), `.mode` |
-| `$031B-$0329` | 15 | `dash.s` `_BSS` | placeholder rpm byte `_ds_ac`, P3/M0 HPOS (`_ds_hposp3` blink, `_ds_hposm0` radar), message want/current/next stripe, counters for tests (`_ds_nframes`, `_ds_nbuilds`, `_ds_built`, `_ds_skipped`), needle-step inputs, `_ds_v_lowfuel` (`$A95F` flag, kept, not drawn since D26) |
+| `$031B-$0329` | 15 | `dash.s` `_BSS` | rpm byte `_ds_ac` (Atari `$AC`, from `speed.s` since Stage 5 step 1), P3/M0 HPOS (`_ds_hposp3` blink, `_ds_hposm0` radar), message want/current/next stripe, counters for tests (`_ds_nframes`, `_ds_nbuilds`, `_ds_built`, `_ds_skipped`), needle-step inputs, `_ds_v_lowfuel` (`$A95F` flag, kept, not drawn since D26) |
 | `$032A-$037B` | 82 | `road_live.s` `_BSS` | `_rd_jk[51]`, `_rd_jh`, pad + test hooks (`_rd_test_ctl`: bit 0 pad override, bit 1 freeze), overrun counter, frame counters, band colour base, ground/road colours, zone colour state |
 | `$037C-$03B5` | 58 | `gen/dash_gen.s` `_BSS` | dashboard values `_ds_v_*` (needle positions, blink, digit x 8, odometer strip offsets), `_ds_drawn[39]` (drawn key per unit, `$FF` = redraw), `_ds_turn` (needle turn), needles last drawn (D26 M1 units) |
 | `$03B6-$03DF` | 42 | `gen/road_state.s` `_BSS` | Atari state (remapped): `$00 $02 $07 $0B $27 $29 $2B $30 $31 $32 $34 $3F $42 $5A $5B $5C $5D $61 $69 $6A $76 $77 $79 $FC`, horizon LMS `$0A0F/$0A10`, dashboard inputs `$17 $19 $1B $1D $1F $20 $23 $37 $38 $39 $3A $3E $6C` and the SMC bytes `$BB22` (rpm target), `$BB4F` / `$BBAB` (needle positions) |
 | `$03E0-$0400` | 33 | D20 + linker `_BSS` | skyline/city state (see "D20 additions"), C / library. The rows above are D26-build addresses; the D20 build's `_BSS` is `$0301-$0400` (256 B, `.map`), so exact offsets may have shifted |
-| `$0401-$05FF` | 511 | free | game state (Stage 5) (D20 build, `.map` `s__BSS $0301` + `l__BSS $100`) |
+| `$0401-$05FF` | 511 | free | game state (Stage 5) (D20 build, `.map` `s__BSS $0301` + `l__BSS $100`); Stage 5 step 1 uses 6 (`$0401-$0406` after the shift, see below): 505 free |
 | `$0600-$06EF` | 240 | `dash.s` (absolute) | dashboard / message stripe queue `_ds_q`: 24 x (VRAM hi, lo, 8 bytes); the build fails if C/asm RAM reaches `$0600` |
-| `$06F0-$06FF` | 16 | free | |
+| `$06F0-$06FF` | 16 | free | tests: `$06F0-$06F5` = end of the smoke probe's speed snapshot |
 | `$0700-$07FF` | 256 | tests only | `tests/nes_smoke.mjs` Lua probe mailbox (free for the game: move the mailbox if needed) |
 
 ## D20 additions (city approach / skyline, 2026-12-04; addresses of that build)
@@ -50,6 +50,22 @@ Numbers are from the Stage 4 L1 build.
   thread with the display off), which maps bank 0 back before it returns. Banks 4-6 empty. Fixed bank 7: the kernel
   now follows crt0 (its hit-poll loops at a fixed address), `_SKYTAB` page `$FA00` (YT / YC); 521 B free below
   `_ROADTAB`, 1,274 B after `_SKYTAB`.
+
+## Stage 5 step 1 additions (speed / gears / engine, 2026-12-05; addresses of that build)
+
+- State appended to `gen/road_state.s` (`tools/nes_road_gen.py` STATE, after `g_3D`): `g_1E` (`$1E` accel_frac,
+  `$03FA`), `g_12` (`$12` shift lock, `$03FB`; start `#$10`), `g_25` (`$25` off-road flag), `g_2A` (`$2A` offroad_frac),
+  `g_1C` (`$1C` push trigger latch), `g_15` (`$15` police_stop, 0 until the police stage). `_BSS` `$0301-$0406`:
+  C/asm RAM ends `$0407`, **505 bytes free**. No new zero page.
+- `_ds_ac` (`dash.s`) is now the real Atari rpm byte `$AC`, written by `speed.s` (`$A72A`); `_rd_porta` (`road_live.s`)
+  gets up (bit 0, pad Up) and down (bit 1, pad B). Atari ZP `$CA` (stick_bits) and `$A8` (offroad_gate scratch) are
+  used at their own addresses, as on the Atari. The Atari's `$AC`, `$03` (beep), `$11` (input_hold) are not kept.
+- Tests only: the smoke probe writes one speed snapshot per logic frame to `$07EC-$07FF` + `$06F0-$06F5`.
+- Code: `src/nes/speed.s` in bank 0 `_ROADINIT` (`_rd_speed_leg`, `_rd_speed`, `_rd_car_x`, auto_gear /
+  offroad_gate / push, 40 B of tables): 653 B; bank 0 1,049 B free. Fixed bank 580 B free below `_ROADTAB`.
+- `_rd_car_x` (`$B177-$B1D8`, every frame after `rd_curve`, before `$B1D9`) now writes `g_3F` (car x, `$38-$B8`) and
+  `g_27` (steering mask read by `steer_input`), plus Atari ZP scratch `$A8`, `$AB` and `$C4` (= 6) at their own
+  addresses. The leg start also zeroes `g_29` (car_lateral, sub_8000 `$801C`).
 
 ## Fixed bank and bank 0
 

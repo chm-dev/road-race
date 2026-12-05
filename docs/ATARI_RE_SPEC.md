@@ -298,6 +298,18 @@ Hazard (`$32`) and terrain are independent (Minneapolis-Denver is plains + const
 
 ## 5e. Speed model: throttle, coast, brake, off road, crashes (Stage 1 step 4, 2026-12-03)
 
+> **Superseded in detail by `docs/STAGE5_SPEED_RE.md` (Stage 5 step 1, 2026-12-05; model `tools/atari_speed_model.py`,
+> 0 mismatches on 13 bytes over `tests/data/re_speed_*.json.gz`).** Corrections to the table below: auto gear does **not**
+> run "whenever the speed fell": it runs on brake (with the speed *before* the -1), on every `offroad_gate` call, after a
+> collision (`$A39C`) and on the attract creep, never on coast / dead-car slowdown / push decay. While skidding (`$69 != 0`)
+> throttle, brake, shift and lock countdown are skipped. Stick up with fire held (lock 0) forces rpm `$AC = #$13`
+> (over-rev in gears 0-2, ENGINE BLOWN after 128 frames). Shift = exactly up (no diagonals), lock set even in gear 3,
+> holding up re-shifts every 43 frames. Off-road floor `#$12`/`#$13` depends on the **speed's** parity, not the frame's.
+> Gear 0 never lugs; gear 3's cap `$7F` is unreachable (absolute cap `#$78` first). No `$2F` parity gate in the speed code.
+> Leg start `sub_8000` also zeroes car lateral `$29` (`$801C`; found by the builder, static). Car x `$3F` / mask `$27`
+> (`$B177-$B1D8`) run every frame on both parities after the geometry pass: 0 mismatches on 4,930 live frame pairs +
+> 32,768 exhaustive cases against the original bytes (`tools/host_car_x.py`).
+
 Live: `brake` trace (coast + brake) and the `cond_*` traces; code `throttle $A801`, `coast_or_brake $A860`.
 
 | Rule | Code | Live |
@@ -318,6 +330,12 @@ back on the road the throttle stayed down in **gear 1 (no automatic upshift)**, 
 any slowdown.
 
 ## 5f. Police (Stage 1 step 4, 2026-12-03)
+
+> **Traffic objects, spawn, geometry pass and projection: `docs/STAGE5_TRAFFIC_RE.md`** (Stage 5 step 2 groundwork,
+> 2026-12-05; model `tools/atari_traffic_model.py`). Projection outputs 0 mismatches on 2,469 live odd frames; POKEY
+> RANDOM call sites `$AD83`, `sub_83EF`, `$B2D5`, `$B2F7` with their odds; up to 7 objects reachable (projection worst
+> 1.95k). Correction to the hazard table above: Road Condemned and Rain (`$32` = 1/2) use the normal type rule with
+> `$76 = 0` and a density cap of 1/0; only Steering (`$32 = 3`) and Construction (`$32 = 4`) use hazard tables.
 
 Live: `police` trace (full throttle in gear 3 on LA -> Albuquerque at 10:30, every 10 frames, `build/state_trace_scratch`).
 

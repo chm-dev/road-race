@@ -1,20 +1,20 @@
 {
- "frames_band": 4991,
- "even_frames": 2226,
- "odd_frames": 2227,
- "nmis": 4991,
- "logic_even_mean": 8270,
- "logic_odd_mean": 4149,
+ "frames_band": 6571,
+ "even_frames": 3028,
+ "odd_frames": 3029,
+ "nmis": 6571,
+ "logic_even_mean": 8584,
+ "logic_odd_mean": 4599,
  "nmi": {
   "min": 880,
-  "max": 2153
+  "max": 2179
  },
  "win_a": {
-  "min": 7023,
-  "max": 38043
+  "min": 7045,
+  "max": 38044
  },
  "kpoll": {
-  "min": 5772,
+  "min": 5415,
   "max": 8243
  },
  "band": {
@@ -26,24 +26,24 @@
   "max": 7079
  },
  "logic_even": {
-  "min": 7851,
-  "max": 8596
+  "min": 8040,
+  "max": 8928
  },
  "logic_odd": {
-  "min": 3295,
-  "max": 6386
+  "min": 3581,
+  "max": 6754
  },
  "free_b": {
-  "min": 662,
-  "max": 3752
+  "min": 290,
+  "max": 3461
  },
  "frame": {
   "min": 29777,
   "max": 29784
  },
  "geo": {
-  "min": 4900,
-  "max": 5228
+  "min": 4923,
+  "max": 5246
  },
  "jk": {
   "min": 573,
@@ -51,19 +51,19 @@
  },
  "steer": {
   "min": 189,
-  "max": 519
+  "max": 522
  },
  "colours": {
-  "min": 1056,
-  "max": 1233
+  "min": 1266,
+  "max": 1447
  },
  "zone": {
-  "min": 454,
-  "max": 579
+  "min": 519,
+  "max": 650
  },
  "pre_geo": {
-  "min": 1501,
-  "max": 2249
+  "min": 1875,
+  "max": 2716
  },
  "logic_end_sl": {
   "min": 0,
@@ -110,12 +110,12 @@
   "max": 241
  },
  "overrun_logic": {
-  "min": 7851,
-  "max": 8596
+  "min": 8040,
+  "max": 8928
  },
  "idle": {
-  "min": 5772,
-  "max": 14672
+  "min": 5415,
+  "max": 14684
  },
  "off59_dot": {
   "min": 263,
@@ -138,12 +138,12 @@
   "max": 4
  },
  "ds_every": {
-  "min": 334,
-  "max": 469
+  "min": 257,
+  "max": 421
  },
  "ds_dash": {
-  "min": 954,
-  "max": 3606
+  "min": 952,
+  "max": 3678
  },
  "nmi_stripes": {
   "min": 0,
@@ -155,7 +155,7 @@
  },
  "nmi_dash": {
   "min": 981,
-  "max": 2116
+  "max": 2094
  },
  "rpm_gap": {
   "min": 4,
@@ -167,19 +167,31 @@
  },
  "ds_built": {
   "min": 0,
-  "max": 12
+  "max": 13
  },
  "logic_end_a": {
   "min": 0,
-  "max": 8
+  "max": 11
  },
  "logic_end_b": {
-  "min": 208,
+  "min": 210,
   "max": 260
  },
  "nmi_sky": {
-  "min": 1893,
-  "max": 2153
+  "min": 1472,
+  "max": 2179
+ },
+ "speed": {
+  "min": 153,
+  "max": 300
+ },
+ "logic_even_78": {
+  "min": 8361,
+  "max": 8864
+ },
+ "logic_odd_78": {
+  "min": 4235,
+  "max": 5061
  },
  "counters": {
   "pal179_bad": 0,
@@ -188,63 +200,199 @@
   "msgcol_distinct": 52,
   "rpm_bad": 0,
   "mph_bad": 0,
-  "steps": 2227,
+  "steps": 3029,
   "draw_bad": 0,
   "w2001_other": 0,
   "blink_bad": 0,
-  "blink_off": 32,
-  "builds": 2227
+  "blink_off": 291,
+  "builds": 3029,
+  "overrun_n": 3028,
+  "frames_78": 597
  },
- "overruns": 179,
+ "nmi_long": {
+  "cycles": 2179,
+  "nmi": 6399,
+  "stripes": 0,
+  "sky_jobs_in": 3,
+  "sky_jobs_out": 1,
+  "end_sl": 4
+ },
+ "overruns": 213,
  "skipped_builds": 0,
- "frames_stepped": 4453,
- "captures": 67,
+ "frames_stepped": 6057,
+ "captures": 64,
+ "speed_rules": {
+  "ev": {
+   "shift": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "lock_after_shift": 42,
+   "gear_after_shift": 1,
+   "brake0": true,
+   "blown": true,
+   "dead": true,
+   "push": true,
+   "push_taps": 5,
+   "repaired": {
+    "g_19": 0,
+    "g_1B": 0,
+    "g_23": 36
+   },
+   "floor": [
+    19
+   ],
+   "floor_hold": 60,
+   "offroad_dec_to0": true,
+   "max_speed": 120,
+   "off_by_steer": {
+    "g_25": 255,
+    "g_3F": 98,
+    "g_26": 140,
+    "g_5F": 55
+   },
+   "floor_off": true,
+   "back_on_road": true
+  },
+  "res": {
+   "frames": 1930,
+   "mismatch": {
+    "12": 0,
+    "19": 0,
+    "25": 0,
+    "5F": 0,
+    "1E": 0,
+    "1F": 0,
+    "2A": 0,
+    "AC": 0,
+    "1B": 0,
+    "1C": 0,
+    "CA": 0,
+    "BB22": 0,
+    "8F10": 0
+   },
+   "coverage": {
+    "abs_cap": 27,
+    "accel0": 63,
+    "accel0_wait": 276,
+    "accel1": 46,
+    "accel1_wait": 147,
+    "accel2": 85,
+    "accel2_wait": 256,
+    "accel3": 79,
+    "accel3_wait": 236,
+    "brake": 188,
+    "brake_at0": 8,
+    "cap0": 30,
+    "cap1": 3,
+    "coast": 29,
+    "coast_dead": 40,
+    "dead_coast": 52,
+    "dead_dec": 3,
+    "dead_moving": 52,
+    "dead_stopped": 77,
+    "down_fire_ignored": 10,
+    "engine_blown": 1,
+    "gear_down": 7,
+    "lock": 286,
+    "lock_up": 8,
+    "lock_up_fire": 6,
+    "lugrpm1": 21,
+    "lugrpm2": 13,
+    "lugrpm3": 8,
+    "overrev_gear3_immune": 47,
+    "overrev_inc": 284,
+    "overrev_reset": 6,
+    "push": 77,
+    "push_decay": 2,
+    "push_tap": 6,
+    "shift_to1": 4,
+    "shift_to2": 2,
+    "shift_to3": 1,
+    "up_diag_noshift": 5,
+    "up_fire_rev": 140,
+    "clamp0": 1,
+    "off_dec2": 10,
+    "off_dec2_fire": 19,
+    "off_fire_above": 89,
+    "off_fire_below": 72,
+    "off_fire_floor": 152,
+    "off_gate_skip": 159,
+    "offroad": 412
+   },
+   "excluded": {},
+   "steps": 1932,
+   "ok": true
+  }
+ },
  "city": {
   "events": {
-   "near": 20,
-   "switch": 1161,
-   "upload_done": 1181,
+   "near": 41,
+   "switch": 934,
+   "upload_done": 957,
    "rise": {
-    "2": 1246,
-    "4": 1231,
-    "6": 1216
+    "2": 977,
+    "4": 967,
+    "6": 962
    },
-   "top": 1406,
+   "top": 1072,
    "arrival": null
   },
-  "colours_checked": 43,
+  "colours_checked": 27,
   "hz_log": [
    [
-    50,
+    53,
     34,
-    117,
-    5,
-    8,
-    128,
-    0
-   ],
-   [
-    100,
-    34,
-    89,
-    2,
-    8,
-    128,
-    0
-   ],
-   [
-    150,
-    34,
-    63,
+    99,
     7,
     8,
     128,
     0
    ],
    [
-    200,
+    103,
     34,
-    35,
+    85,
+    6,
+    8,
+    128,
+    0
+   ],
+   [
+    152,
+    34,
+    67,
+    4,
+    8,
+    128,
+    0
+   ],
+   [
+    202,
+    34,
+    45,
     5,
     8,
     128,
@@ -253,8 +401,8 @@
    [
     250,
     34,
-    7,
-    2,
+    19,
+    3,
     8,
     128,
     0
@@ -262,8 +410,8 @@
    [
     300,
     33,
-    235,
-    0,
+    245,
+    7,
     8,
     128,
     0
@@ -271,8 +419,8 @@
    [
     350,
     33,
-    209,
-    5,
+    211,
+    3,
     8,
     128,
     0
@@ -280,80 +428,80 @@
    [
     400,
     33,
-    181,
-    3,
-    8,
-    128,
-    0
-   ],
-   [
-    450,
-    33,
-    153,
-    0,
-    8,
-    128,
-    0
-   ],
-   [
-    500,
-    33,
-    127,
-    5,
-    8,
-    128,
-    0
-   ],
-   [
-    550,
-    33,
-    99,
+    173,
     2,
     8,
     128,
     0
    ],
    [
-    600,
+    453,
     33,
-    71,
-    0,
-    8,
-    128,
-    0
-   ],
-   [
-    650,
-    33,
-    45,
-    5,
-    8,
-    128,
-    0
-   ],
-   [
-    700,
-    33,
-    17,
+    133,
     3,
     8,
     128,
     0
    ],
    [
-    750,
+    501,
+    33,
+    97,
+    6,
+    8,
+    128,
+    0
+   ],
+   [
+    554,
+    33,
+    57,
+    6,
+    8,
+    128,
+    0
+   ],
+   [
+    602,
+    33,
+    19,
+    1,
+    8,
+    128,
+    0
+   ],
+   [
+    650,
     32,
-    245,
+    239,
+    4,
+    8,
+    128,
+    0
+   ],
+   [
+    700,
+    32,
+    199,
     0,
     8,
     128,
     0
    ],
    [
-    800,
+    753,
     32,
-    219,
-    6,
+    159,
+    1,
+    8,
+    128,
+    0
+   ],
+   [
+    801,
+    32,
+    123,
+    4,
     8,
     128,
     0
@@ -361,8 +509,8 @@
    [
     850,
     32,
-    191,
-    3,
+    85,
+    2,
     8,
     128,
     0
@@ -370,97 +518,34 @@
    [
     900,
     32,
-    163,
-    0,
-    8,
-    128,
-    0
-   ],
-   [
-    950,
-    32,
-    137,
+    47,
     5,
     8,
     128,
     0
    ],
    [
-    1000,
-    32,
-    109,
-    3,
-    8,
-    128,
-    0
-   ],
-   [
-    1050,
-    32,
-    81,
-    0,
-    8,
-    128,
-    0
-   ],
-   [
-    1100,
-    32,
-    55,
-    6,
-    8,
-    128,
-    0
-   ],
-   [
-    1150,
-    32,
-    27,
-    3,
-    8,
-    128,
-    0
-   ],
-   [
-    1201,
+    950,
     37,
-    32,
-    3,
+    42,
+    4,
     8,
     192,
-    0
+    5
    ],
    [
-    1251,
+    1002,
     37,
-    62,
-    7,
-    2,
-    240,
-    0
-   ],
-   [
-    1301,
-    37,
-    254,
+    205,
     7,
     2,
     248,
     0
    ],
    [
-    1351,
+    1052,
     38,
-    190,
-    7,
-    2,
-    254,
-    0
-   ],
-   [
-    1401,
-    39,
-    78,
+    237,
     7,
     2,
     255,
@@ -468,180 +553,230 @@
    ]
   ]
  },
+ "fog_d29": [
+  {
+   "hour": 15,
+   "g42": 2,
+   "ground": 45,
+   "road": 45,
+   "road2": 45,
+   "zones": [
+    45,
+    32,
+    32
+   ]
+  },
+  {
+   "hour": 15,
+   "g42": 2,
+   "ground": 45,
+   "road": 45,
+   "road2": 45,
+   "zones": [
+    45,
+    32,
+    32
+   ]
+  },
+  {
+   "hour": 8,
+   "g42": 2,
+   "ground": 45,
+   "road": 45,
+   "road2": 45,
+   "zones": [
+    45,
+    32,
+    32
+   ]
+  },
+  {
+   "hour": 8,
+   "g42": 2,
+   "ground": 45,
+   "road": 45,
+   "road2": 45,
+   "zones": [
+    45,
+    32,
+    32
+   ]
+  }
+ ],
  "per_city": [
   {
    "city": 15,
    "terrain": 10,
-   "upload_frames": 25,
-   "rise_frames": 48,
+   "upload_frames": 27,
+   "rise_frames": 50,
    "hidden": 0
   },
   {
    "city": 16,
    "terrain": 11,
-   "upload_frames": 22,
-   "rise_frames": 50,
+   "upload_frames": 26,
+   "rise_frames": 58,
    "hidden": 0
   },
   {
    "city": 17,
    "terrain": 12,
-   "upload_frames": 21,
-   "rise_frames": 41,
+   "upload_frames": 24,
+   "rise_frames": 53,
    "hidden": 0
   },
   {
    "city": 18,
    "terrain": 10,
-   "upload_frames": 24,
-   "rise_frames": 46,
+   "upload_frames": 28,
+   "rise_frames": 50,
    "hidden": 0
   },
   {
    "city": 19,
    "terrain": 10,
-   "upload_frames": 20,
-   "rise_frames": 38,
+   "upload_frames": 22,
+   "rise_frames": 51,
    "hidden": 0
   },
   {
    "city": 20,
    "terrain": 11,
-   "upload_frames": 23,
-   "rise_frames": 40,
+   "upload_frames": 26,
+   "rise_frames": 49,
    "hidden": 0
   },
   {
    "city": 21,
    "terrain": 11,
-   "upload_frames": 22,
-   "rise_frames": 47,
+   "upload_frames": 26,
+   "rise_frames": 44,
    "hidden": 0
   },
   {
    "city": 22,
    "terrain": 12,
-   "upload_frames": 27,
-   "rise_frames": 53,
+   "upload_frames": 30,
+   "rise_frames": 55,
    "hidden": 0
   },
   {
    "city": 23,
    "terrain": 12,
-   "upload_frames": 19,
-   "rise_frames": 41,
+   "upload_frames": 23,
+   "rise_frames": 53,
    "hidden": 0
   },
   {
    "city": 24,
    "terrain": 12,
-   "upload_frames": 22,
-   "rise_frames": 44,
+   "upload_frames": 25,
+   "rise_frames": 50,
    "hidden": 0
   },
   {
    "city": 0,
    "terrain": 12,
-   "upload_frames": 21,
-   "rise_frames": 51,
+   "upload_frames": 25,
+   "rise_frames": 47,
    "hidden": 0
   },
   {
    "city": 1,
    "terrain": 13,
-   "upload_frames": 19,
-   "rise_frames": 42,
+   "upload_frames": 22,
+   "rise_frames": 46,
    "hidden": 0
   },
   {
    "city": 2,
    "terrain": 11,
-   "upload_frames": 23,
-   "rise_frames": 47,
+   "upload_frames": 26,
+   "rise_frames": 44,
    "hidden": 0
   },
   {
    "city": 3,
    "terrain": 12,
-   "upload_frames": 20,
+   "upload_frames": 24,
    "rise_frames": 52,
    "hidden": 0
   },
   {
    "city": 4,
    "terrain": 12,
-   "upload_frames": 23,
-   "rise_frames": 41,
+   "upload_frames": 26,
+   "rise_frames": 51,
    "hidden": 0
   },
   {
    "city": 5,
    "terrain": 12,
-   "upload_frames": 25,
-   "rise_frames": 47,
+   "upload_frames": 27,
+   "rise_frames": 51,
    "hidden": 0
   },
   {
    "city": 6,
    "terrain": 9,
-   "upload_frames": 22,
+   "upload_frames": 24,
    "rise_frames": 49,
    "hidden": 0
   },
   {
    "city": 7,
    "terrain": 9,
-   "upload_frames": 23,
-   "rise_frames": 40,
+   "upload_frames": 26,
+   "rise_frames": 46,
    "hidden": 0
   },
   {
    "city": 8,
    "terrain": 9,
-   "upload_frames": 23,
-   "rise_frames": 44,
+   "upload_frames": 25,
+   "rise_frames": 43,
    "hidden": 0
   },
   {
    "city": 9,
    "terrain": 11,
-   "upload_frames": 21,
-   "rise_frames": 48,
+   "upload_frames": 23,
+   "rise_frames": 54,
    "hidden": 0
   },
   {
    "city": 10,
    "terrain": 14,
-   "upload_frames": 21,
-   "rise_frames": 39,
+   "upload_frames": 25,
+   "rise_frames": 49,
    "hidden": 0
   },
   {
    "city": 11,
    "terrain": 12,
-   "upload_frames": 24,
-   "rise_frames": 44,
+   "upload_frames": 27,
+   "rise_frames": 51,
    "hidden": 0
   },
   {
    "city": 12,
    "terrain": 9,
-   "upload_frames": 23,
-   "rise_frames": 50,
+   "upload_frames": 24,
+   "rise_frames": 51,
    "hidden": 0
   },
   {
    "city": 13,
    "terrain": 10,
-   "upload_frames": 19,
-   "rise_frames": 40,
+   "upload_frames": 23,
+   "rise_frames": 46,
    "hidden": 0
   },
   {
    "city": 14,
    "terrain": 9,
-   "upload_frames": 20,
-   "rise_frames": 42,
+   "upload_frames": 22,
+   "rise_frames": 45,
    "hidden": 0
   }
  ]

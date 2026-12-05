@@ -97,7 +97,7 @@ STATE = [
     ("g_19", 0x19, False),  # overrev counter (bit7 engine blown)
     ("g_1B", 0x1B, False),  # car_state (bit7 pushing, bit6 dead)
     ("g_1D", 0x1D, False),  # fuel_sub
-    ("g_1F", 0x1F, False),  # gear (PLACEHOLDER: from speed until Stage 5)
+    ("g_1F", 0x1F, False),  # gear (src/nes/speed.s)
     ("g_20", 0x20, False),  # pump flags (bit6 at the pump)
     ("g_23", 0x23, False),  # fuel 0..$2A
     ("g_37", 0x37, False),  # timer_lo (BCD minutes)
@@ -112,6 +112,13 @@ STATE = [
     # city approach / skyline (D20; src/nes/city.s); appended for the same reason
     ("g_33", 0x33, False),  # skyline_rows (8 = none; 6/4/2 = extension pairs, $AA91)
     ("g_3D", 0x3D, False),  # city_to (skyline set, colours)
+    # Stage 5 step 1 speed / gears / engine (src/nes/speed.s, docs/STAGE5_SPEED_RE.md); appended for the same reason
+    ("g_1E", 0x1E, False),  # accel_frac
+    ("g_12", 0x12, False),  # shift_lock (frames left; #$10 at a leg start)
+    ("g_25", 0x25, False),  # off-road flag ($FF off road)
+    ("g_2A", 0x2A, False),  # offroad_frac (offroad_gate pacing)
+    ("g_1C", 0x1C, False),  # trig_latch (push: trigger press edge)
+    ("g_15", 0x15, False),  # police_stop (bit7: brake path; police stage, 0 until then)
 ]
 
 # Atari tables copied from the memory image (address, length, NES label)
@@ -328,7 +335,8 @@ def kernel_l1(asm: str, hit_x: int, x_top: int, pal: list[int]) -> tuple[str, di
     h = ["_rd_kernel::",
          "        ldx     #0x3F           ; preloaded: line-59 palette restore ($3F0B)",
          "        ldy     #0x0B",
-         "        lda     #0",
+         "        lda     *_rd_mask_top   ; D30: lines 59-60 off, but keep the night emphasis (no bright stripe)",
+         "        and     #0xE0",
          "1$:     bit     0x2002          ; previous frame's hit flag clears",
          "        bvs     1$",
          f"2$:     bit     0x2002          ; sprite-0 hit on line {HIT_LINE}",
@@ -350,7 +358,7 @@ def kernel_l1(asm: str, hit_x: int, x_top: int, pal: list[int]) -> tuple[str, di
          f"        lda     #0x{(((x_top >> 3) & 31) | ((y61 >> 3) & 7) << 5):02X}",
          "        sta     0x2006          ; 47: v <- t"]
     h += delay_rd(t_on - 7 - 47)
-    h += ["        lda     *_shadow_PPUMASK",
+    h += ["        lda     *_rd_mask_top           ; D30: PPUMASK + night emphasis (road_live.s rd_night_mask)",
           f"        sta     0x2001          ; {t_on}: rendering on (hblank 60)"]
     h += delay_rd(head_len - t_on)
     h += ["_rdk_band::"]
@@ -402,7 +410,7 @@ def kernel_l1(asm: str, hit_x: int, x_top: int, pal: list[int]) -> tuple[str, di
     t += delay_rd(t_on - 7 - cyc)
     t += ["        lda     *_shadow_PPUMASK", f"        sta     0x2001          ; {t_on}: rendering on (hblank 178)"]
     asm = asm[:i0] + "\n".join(t) + "\n" + asm[i1:]
-    asm = asm.replace(".globl  _rd_kernel, _rdk_hit, _rdk_done,", ".globl  _rd_kernel, _rdk_hit, _rdk_band, _rdk_tail, _rdk_done, _rd_road_z, _shadow_PPUMASK,")
+    asm = asm.replace(".globl  _rd_kernel, _rdk_hit, _rdk_done,", ".globl  _rd_kernel, _rdk_hit, _rdk_band, _rdk_tail, _rdk_done, _rd_road_z, _shadow_PPUMASK, _rd_mask_top,")
     timing = {"head_cycles": head_len, "off59": t_off, "on60": head_on, "tail_off": 55, "tail_on": 55 + 111,
               "palette_write_cycles": cyc - 55}
     return asm, timing
@@ -670,6 +678,7 @@ def generate(check_names: list[str]) -> None:
     init["g_2F"] = 0x80                     # the first frame toggles it: even, geometry runs
     init["g_0A"] = 0x14                     # rd_reset points it at the NES copy (_T1400)
     init["g_FC"] = 0
+    init["g_12"] = 0x10                     # leg start: map_start_drive $BA41 (rd_reset also runs _rd_speed_leg)
     if init["g_5C"] != 0xFF:
         raise SystemExit("day frame 0 is not a player game ($5C)")
 
@@ -694,7 +703,8 @@ def generate(check_names: list[str]) -> None:
     for a, n_, name in ATARI_SMALL:
         d += [f"{name}::            ; Atari ${a:04X}, {n_} bytes", S.db(mem0[a:a + n_])]
     d += ["_rd_a2n::            ; Atari colour >> 1 -> NES colour (tests/data/palette_map.json)", S.db(a2n_lut),
-          "_rd_a2n_sky::        ; sky + horizon greys $00-$0E (spike_a_layout.SKY_GREYS; rd_sky_n in road_live.s)",
+          "_rd_a2n_sky::        ; sky + horizon greys $00-$0E (spike_a_layout.SKY_GREYS; rd_sky_n in road_live.s), "
+          "road area in fog (D29, rd_road_n)",
           S.db([int(v) for v in L.sky_a2n(a2n)[:8]]),
           f"_rd_ref_t::          ; band-walk thresholds of the zone reference lines {list(REF_LINES)} (fitted on "
           f"{tinfo['frames']} frames: {','.join(check_names)})",
@@ -743,6 +753,7 @@ def generate(check_names: list[str]) -> None:
     (OUT / "road_gen.h").write_text("\n".join(hdr), encoding="utf-8")
     meta = {"zones": zones, "ref_lines": list(REF_LINES), "ref_T": T, "ref_fit": tinfo, "D": lay.D, "KH": lay.KH,
             "chr0_tiles": len(order), "init": init, "persist": L.PERSIST, "contrast": {f"{k:02X}": v for k, v in L.CONTRAST.items()},
+            "contrast_fog": {f"{k:02X}": v for k, v in L.CONTRAST_FOG.items()},
             "l1": l1, "kernel_timing": ktiming, "dash": dinfo, "ground_copies": [IDX_GROUND0, IDX_GROUND1],
             "chr1_first": IDX_GROUND0, "dash_line0": DASH_LINE0, "ctrl_top": CTRL_TOP, "ctrl_band": CTRL_BAND,
             "dash_palettes": pal, "queue": {"entries": Q_ENTRIES, "entry_bytes": Q_ENTRY},
@@ -819,12 +830,14 @@ def check(states_path: Path) -> int:
         nl, _ = rm.decode(m, g["g_07"], rm.vbi_state(m))
         pal = st["pal"]
         skn = L.sky_a2n(a2n)                    # sky + horizon: grey ladder (SKY_GREYS)
+        fog = g["g_30"] == L.FOG_TERRAIN
+        rdn = L.road_a2n(a2n, fog)              # ground + road: the ladder in fog only (D29)
         exp_base = [skn[nl[70]["COLBK"] >> 1], skn[nl[82]["COLPF0"] >> 1], skn[nl[82]["COLPF1"] >> 1],
-                    skn[nl[82]["COLPF2"] >> 1], a2n[nl[184]["COLBK"] >> 1], a2n[nl[184]["COLPF2"] >> 1]]
+                    skn[nl[82]["COLPF2"] >> 1], rdn[nl[184]["COLBK"] >> 1], rdn[nl[184]["COLPF2"] >> 1]]
         got_base = [pal[0], pal[1], pal[2], pal[3], pal[4], pal[6]]
         if [int(v) for v in exp_base] != got_base:
             errs.append(f"base palette model {[int(v) for v in exp_base]} NES {got_base}")
-        zc = L.ZoneColours(a2n, meta["zones"])
+        zc = L.ZoneColours(a2n, meta["zones"], fog=fog)
         nlz = {Lr: {"colpf0": nl[Lr]["COLPF0"]} for Lr in REF_LINES}
         nlz[184] = {"colbk": nl[184]["COLBK"], "colpf2": nl[184]["COLPF2"]}
         want = [zc.band(nlz, Lr) for Lr in REF_LINES]
