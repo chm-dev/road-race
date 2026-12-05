@@ -138,10 +138,28 @@ The DLI also latches collisions into `$0F` (P1PL) and `$10` (M0PL|M3PL) before `
 `console_keys $A39F`: START -> `start_pressed $A3BE` (new player game, map); SELECT -> `select_pressed $A430`
 (standings: a **blocking loop**, not per frame, until Y -> `route_accept $BCF5` -> `warm_start`); OPTION ->
 `option_pressed $A4D0` (starting time) -> `clock_update $A51B` -> `$3E` bit7 ? `map_frame $B7DA` : driving
-(`$A566`: time of day, tune, `drive_frame $A6D2`, ... `drive_tail $B7CD`, odd frames `dash_digits $BA5A`).
+(`$A566`: time of day, tune, `drive_frame $A6D2`, ... `drive_tail $B7CD`, then `dash_digits $BA5A` on the
+`road_dl_build` frame only: `$2F` bit7 clear, see "Frame parity" below).
 Map: `map_select_dest $B8A7` matches the stick against 8 directions (`$910E`) to pick the next city (`$3D`)
 and sets the leg timer `$38:$37` = carried-over time `$A3:$A2` + the leg allowance (`$87D8`/`$87E8`, BCD hours:minutes, minutes wrap at 60); fire -> `map_start_drive $B9B8` (leg setup, `CLC/ROR $3E`).
 VBI `$BD24`: standings -> DL `$1394` and title colour cycling; otherwise `DLISTH` = `$07` (map) or `$0A` (road), sound clicks from `$03`.
+
+**Frame parity (driving; listing + measured 2026-12-04, `docs/FEASIBILITY.md` "Stage 4: Atari odd/even credits
+(measured)": Altirra NTSC, 3,160 frames, DMA-free cycles, `tools/atari_credits.py` -> `tests/data/re_credits_*.json`).**
+`$2F` (`odd_frame`) bit7 toggles every driving frame. Despite the label name, three tests split the work. Bit7 set
+(**odd**): `$B554 BMI` -> shape copy `$B55B`. Bit7 clear (**even**): `$B5EF BPL road_dl_build` and
+`$B7D0 BMI frame_end`, else `JMP dash_digits`.
+- even (`road_dl_build $B5F9` frame): geometry + accumulate + DL build, **and `dash_digits $BA5A`** (5j).
+- odd: markings (7b), a full `road_geometry` pass feeding the object projection (7a) and the P2/P3 shape copy (7c).
+- both: `$B508-$B553` (below) and `skyline_rows $7AF8`.
+
+`$B508-$B553` (static read, purpose not checked): it is reached from both paths, via `JMP` at `$B40F` and `$B416` and
+by fall-through after `road_markings`. Then `$B554` branches on parity. While `speed != 0` and `skid $69 = 0`, it
+cycles `$7A` 0-2 at the frames where `tab_912B[gear] & frame_ctr = 0` and stores `$3C`/`$BD` to `$0CAC`. Then it
+always copies 3 bytes from `$9400 + tab_9626[Y]` to `$0CB4-$0CB6`, which is P0 memory. Y is `$7A`, or 0 when
+stopped, skidding or gated. Attract mode adds a
+`TRIG0`/`PORTA` gate at `$B50A-$B518`. Measured cost: mean 100 / max 141 cycles (even-frame column; FEASIBILITY also
+lists it among the odd frame's largest items).
 
 **State variables named so far** (all in `docs/atari_labels.json`): `$02` frame counter (VBI), `$1F` gear, `$5F` speed,
 `$71:$72:$73` elapsed time ET, BCD hours:hours:minutes (+1 minute every 32 frames, minutes 00-59; shown `ET 000:19`), `$74/$75` time of day (sub-counter -1 every 4 frames;
@@ -396,7 +414,11 @@ read. Cleared by `sub_8000` (leg start) and START/OPTION.
 
 ## 5j. Dashboard: dials, digits, odometer (2026-12-04, live)
 
-All in `dash_digits $BA5A`, run on **odd driving frames only** (`drive_tail`, `$2F`): 30 Hz. Live trace
+All in `dash_digits $BA5A`, run at 30 Hz on the **`road_dl_build` (even) driving frame only**: `drive_tail`
+`$B7D0 BIT $2F / BMI frame_end` (bit7 clear), the same test as `$B5EF BPL road_dl_build`. This was corrected
+2026-12-04 from "odd" by the measured credits (section 5 "Frame parity"). The `dash_digits` work the NES does not
+redo costs **1,229 / 1,238 / 1,262** cycles (min/mean/max): timer, odometer glyphs, needle shape copies and mph
+digits. The needle steps `$BB21-$BB4D` and `$BB5C-$BBA9` + tail cost 71 / 78 / 131 and the NES keeps them. Live trace
 `tests/data/re_dials_drive.json` (default leg, accelerate to `$40`, cruise, brake to 0), checked by
 `python -I tools/atari_dials.py --check tests/data/re_dials_drive.json`: **0 mismatches** in 849 update frames
 (154 needle moves, all on one frame parity; HPOS SMC values checked every update). Needle shapes:
@@ -567,7 +589,9 @@ kept current by the marking code): it shows exactly the natural rows' pixels (li
 by `curve_inc_tab $9380` per entry (sign by the curve direction) plus `$99` every 4 entries; the segment where the
 far curve begins (`$5E & 7`) gets a transition from `$60` and `curve_entry_tab $1463`. Result
 `$7C = (sum of $BF >> 2) + view_x $6D + $59`. On odd frames the same loop also projects the road objects
-(`$B07F`, traffic x `$43,X`), not part of the road model.
+(`$B07F`, traffic x `$43,X`), not part of the road model. **Measured (section 5 "Frame parity"):** the odd frame runs a
+full `road_geometry` pass (`$AF85-$B07E`, 2.2-2.5k cycles) feeding the projection `$B07F-$B170` (0.54-1.10k). The road
+model and the NES road use the even-frame pass only, so both are odd-frame work still to port (Stage 5).
 
 **Random road (`curve_step`, `$ACFF` + `$AEE0-$AF49`, live).** Odd frames: `$60 -= 2*speed`; each borrow is one
 step (even frames: `SEC` at `$ACF7`, no step; also none while a tune plays: `$ACFA` skips to `drive_tail`, the whole
@@ -595,7 +619,7 @@ switches to the city skyline at `$2536` (here at 52.5 miles). Then per mile (uni
 `$AA7C`) `$33` 8 -> 6 -> 4 -> 2: `skyline_rows $7AF8` (even and odd frames) points the top (8-`$33`)/2 road pairs at
 skyline rows (horizon LMS + `tab_1009/1014`), and the DLI skips HSCROL/ground/road colours for the first 8-`$33`
 road lines (`CPX $33`, SMC `$8E26`); after that the skyline LMS rises `+$30` (one row) per mile up to `$2756`. The VBI then
-takes the horizon colours per destination city (`tab_45C4/45AB/4592`, night `tab_460F/45F6/45DD`, fog 4), and
+takes the horizon colours per destination city (`skyline_colpf2/1/0_day` `tab_45C4/45AB/4592`, night `skyline_colpf2/1/0_night` `tab_460F/45F6/45DD`, fog 4), and
 `curve_step` keeps the far curve straight (`$5E |= 7`).
 
 ### 7b. Road bitmap `$2000-$3FFF` and the centre-line markings
@@ -663,8 +687,9 @@ every 2 bands). Edges and the centre line share the band colour.
 **Traffic-car multiplexing.** P2+P3 are one traffic car per band (same HPOS and size, COLPM2 per band, COLPM3 per
 frame), 7 bands -> up to 7 cars on screen, at most one per line. Band boundaries: `band_tab_ptr $09` (hi `$14`)
 = `(($61>>1)&$78) + $5C` on odd frames, then -1; `band_tables $7B19` copies 7 line counters to `$F5-$FB` every frame,
-so the bands slide toward the car as `$61` advances. Car shapes are copied into P2/P3 memory per band on odd frames
-(`$B593`); sizes `$9B5A` = `$55` (double) for the two nearest bands when occupied, else normal. M0-M3 = one roadside
+so the bands slide toward the car as `$61` advances. Car shapes are copied into P2/P3 memory per band on odd frames:
+`$B55B-$B5EE` (+ `sub_9227`, band loop `$B593`). The cost is **constant**, because the copy writes every line whether
+a car is there or not: **3,201 / 3,205 / 3,236** cycles (min/mean/max, measured, section 5 "Frame parity"). Sizes `$9B5A` = `$55` (double) for the two nearest bands when occupied, else normal. M0-M3 = one roadside
 object (4 missiles side by side, fifth-player colour COLPF3 = `$22`), P0+P1 = the player car (double width) from
 beam 79, the horizon objects above.
 

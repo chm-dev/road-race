@@ -8,15 +8,17 @@
   1. python -I tools/nes_road_gen.py gen -> src/nes/gen/* (only with -Gen or when an output is missing;
      the generator reads the Altirra traces for the layout constants, checks src/config.h and takes the dashboard
      units from assets/nes/dashboard/M1_user/runtime.json = tools/dash_relayout.py --runtime, D26), then
-     python -I tools/nes_layout_check.py (layout L1, D25: must PASS).
+     python -I tools/nes_layout_check.py (layout L1, D25: must PASS); python -I tools/nes_skyline_gen.py gen
+     (D20: per-terrain mesa / per-city skyline sets -> src/nes/gen/sky_data.s in PRG banks 1-3, sky_tab.s).
   2. Compiles src/*.c, src/nes/*.c (not testpat.c: Stage 2 leftover kept as the font source of the
      generators), src/nes/*.s and src/nes/gen/*.s into build/obj, links roms/road_race.nes with -no-crt
      (src/nes/crt0.s linked FIRST: it fixes the area order), keeps the .noi/.map.
   3. Patches the iNES header to VERTICAL mirroring (two nametables side by side: the road rows need
      445 px, prototype A / FEASIBILITY.md).
-  4. Checks what the linker does not: unresolved symbols, ROM size/header, fixed-bank overflow into the
-     page-aligned tables and $FFFA, bank-0 data, zero page below the Atari work area $78, RAM, page rules
-     of the kernel.  The .map is the source of truth; every number printed comes from it or the .noi.
+  4. Checks what the linker does not: unresolved symbols, ROM size/header (8 PRG banks, fixed code in the last
+     one), fixed-bank overflow into the page-aligned tables (_ROADTAB, _SKYTAB) and $FFFA, bank-0 data, the
+     skyline data banks 1-3, zero page below the Atari work area $78, RAM, page rules of the kernel.  The .map
+     is the source of truth; every number printed comes from it or the .noi.
 
   GBDK 4.5.0's NES target needs the -mmos6502:nes spelling (-mnes is rejected).
   -Wl-j writes the .noi read by tests/nes_*.mjs; -Wl-m writes the .map.
@@ -51,9 +53,11 @@ $mapPath  = Join-Path $romDir 'road_race.map'
 
 # ---- fixed layout (docs/NES_RAM_MAP.md); build checks below enforce it ----
 $RoadTabBase    = 0xF000   # _ROADTAB: page-aligned TX TC TN VAR T0800 T1400 T9377 (fixed bank)
-$RoadInitBase   = 0x8000   # _ROADINIT: PRG bank 0 (selected at reset, never switched): boot VRAM data + dashboard units/tables
+$SkyTabBase     = 0xFA00   # _SKYTAB: page-aligned YT / YC (D20 skyline rows per kernel line; gen/sky_tab.s)
+$RoadInitBase   = 0x8000   # _ROADINIT: PRG bank 0 (the main thread never switches it out): boot VRAM data, dashboard units/tables, city.s
 $AtariZp        = 0x78     # Atari work area $78-$E5 used at its own addresses (atari_road.s, road_live.s)
-$ExpectPrgBanks = 2        # 32 KiB PRG: bank 0 (switchable, road init data) + fixed bank
+$ExpectPrgBanks = 8        # 128 KiB PRG: bank 0, banks 1-3 skyline/mesa sets (D20, mapped only by sky_up.s), 4-6 empty, fixed bank 7
+$SkyBanks       = 1, 2, 3  # _CODE_1.._CODE_3: gen/sky_data.s
 $RamEnd         = 0x0600   # C/asm RAM must end below the dashboard stripe queue $0600-$06EF (dash.s); $0700+ = test mailbox
 
 if (-not (Test-Path $lcc)) { throw "GBDK lcc not found at $lcc" }
@@ -62,11 +66,16 @@ if ($Clean) {
     Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $objDir
     Remove-Item -Force -ErrorAction SilentlyContinue $romPath, $noiPath, $mapPath
 }
-$genFiles = 'road_data.s', 'road_init.s', 'road_kernel.s', 'road_state.s', 'road_gen.h', 'road_gen.json', 'dash_gen.s'
+$genFiles = 'road_data.s', 'road_init.s', 'road_kernel.s', 'road_state.s', 'road_gen.h', 'road_gen.json', 'dash_gen.s',
+            'sky_data.s', 'sky_tab.s', 'sky_gen.json'
 if ($Gen -or ($genFiles | Where-Object { -not (Test-Path (Join-Path $genSrc $_)) })) {
     Write-Host 'GEN tools/nes_road_gen.py gen'
     & python -I (Join-Path $repoRoot 'tools\nes_road_gen.py') gen
     if ($LASTEXITCODE -ne 0) { throw 'generator failed' }
+    # D20: per-leg mesa / per-city skyline sets (reads road_gen.json: the road set's sky tile)
+    Write-Host 'GEN tools/nes_skyline_gen.py gen'
+    & python -I (Join-Path $repoRoot 'tools\nes_skyline_gen.py') gen
+    if ($LASTEXITCODE -ne 0) { throw 'skyline generator failed' }
     # D25: layout L1 must hold on every regeneration (docs/NES_SCREEN_LAYOUT.md)
     $chk = & python -I (Join-Path $repoRoot 'tools\nes_layout_check.py') 2>&1
     $res = $chk | Select-String -Pattern '^RESULT:'
@@ -80,10 +89,12 @@ Remove-Item -Force -ErrorAction SilentlyContinue $romPath, $noiPath, $mapPath
 $compileFlags = @('-mmos6502:nes', "-I$srcRoot", '-Wf--opt-code-size')
 
 # crt0 first (area order), then the rest of the runtime, generated asm, then C.
+# The kernel follows crt0 directly: its hit-poll loops then sit at a fixed address (they must not cross a page).
 $sources = @(
     Get-Item (Join-Path $nesSrc 'crt0.s')
+    Get-Item (Join-Path $genSrc 'road_kernel.s')
     Get-ChildItem -Path $nesSrc -Filter '*.s' -File | Where-Object Name -ne 'crt0.s' | Sort-Object Name
-    Get-ChildItem -Path $genSrc -Filter '*.s' -File | Sort-Object Name
+    Get-ChildItem -Path $genSrc -Filter '*.s' -File | Where-Object Name -ne 'road_kernel.s' | Sort-Object Name
     Get-ChildItem -Path $srcRoot -Filter '*.c' -File | Sort-Object Name
     Get-ChildItem -Path $nesSrc -Filter '*.c' -File | Where-Object Name -ne 'testpat.c' | Sort-Object Name
 )
@@ -105,7 +116,9 @@ $linkFlags = @(
     '-Wl-j'                         # .noi symbols for the Mesen tests
     '-Wl-m'                         # .map
     ('-Wl-b_ROADTAB=0x{0:X4}' -f $RoadTabBase)
+    ('-Wl-b_SKYTAB=0x{0:X4}' -f $SkyTabBase)
     ('-Wl-b_ROADINIT=0x{0:X4}' -f $RoadInitBase)
+    ('-Wm-yo{0}' -f $ExpectPrgBanks)  # makebin: ROM banks (the fixed bank is the last one)
 )
 Write-Host "LD  $romPath"
 $linkOut = & $lcc @linkFlags '-o' $romPath @objects 2>&1
@@ -164,13 +177,20 @@ $rom[6] = [byte](($rom[6] -band 0xF0) -bor 0x01)      # mapper 30: bits 3,0 = %0
 if ($prgBanks -ne $ExpectPrgBanks) { throw "PRG banks $prgBanks, expected $ExpectPrgBanks (fixed bank overflow grows the ROM silently)" }
 $expectSize = 16 + $prgBanks * 16384
 if ($rom.Length -ne $expectSize) { throw "ROM size $($rom.Length), header says $expectSize" }
+# mapper 30 fixes the LAST bank at $C000: it must start with crt0's .identity table (bank switching uses it)
+$fixOff = 16 + ($prgBanks - 1) * 16384
+for ($i = 0; $i -lt 256; $i++) { if ($rom[$fixOff + $i] -ne $i) { throw 'Fixed code is not in the last PRG bank (.identity table missing at its $C000)' } }
 
 # ---------------------------------------------------------------- fixed bank, tables, bank 0
 $tab = Area '_ROADTAB'
 if (-not $tab -or $tab.Addr -ne $RoadTabBase -or ($tab.Addr -band 0xFF)) { throw '_ROADTAB missing or not on its page' }
 $tabEnd = $tab.Addr + $tab.Size
-if ($tabEnd -gt 0xFFFA) { throw ('_ROADTAB ends at 0x{0:X4}, past the vectors at $FFFA' -f $tabEnd) }
-$fixed = $areas | Where-Object { $_.Size -gt 0 -and $_.Addr -ge 0xC000 -and $_.Name -ne '_ROADTAB' -and $_.Name -notlike 'VECTORS*' }
+if ($tabEnd -gt $SkyTabBase) { throw ('_ROADTAB ends at 0x{0:X4}, past _SKYTAB 0x{1:X4}' -f $tabEnd, $SkyTabBase) }
+$skt = Area '_SKYTAB'
+if (-not $skt -or $skt.Addr -ne $SkyTabBase -or ($skt.Addr -band 0xFF)) { throw '_SKYTAB missing or not on its page' }
+$sktEnd = $skt.Addr + $skt.Size
+if ($sktEnd -gt 0xFFFA) { throw ('_SKYTAB ends at 0x{0:X4}, past the vectors at $FFFA' -f $sktEnd) }
+$fixed = $areas | Where-Object { $_.Size -gt 0 -and $_.Addr -ge 0xC000 -and $_.Addr -lt 0x10000 -and $_.Name -ne '_ROADTAB' -and $_.Name -ne '_SKYTAB' -and $_.Name -notlike 'VECTORS*' }
 $fixedEnd = [int]($fixed | ForEach-Object { $_.Addr + $_.Size } | Measure-Object -Maximum).Maximum
 if ($fixedEnd -gt $RoadTabBase) {
     throw ('Fixed-bank code/data end 0x{0:X4} runs into _ROADTAB 0x{1:X4}' -f $fixedEnd, $RoadTabBase)
@@ -181,6 +201,15 @@ $bank0 = $areas | Where-Object { $_.Size -gt 0 -and $_.Addr -ge 0x8000 -and $_.A
 foreach ($a in $bank0) {
     if ($a.Name -ne '_ROADINIT') { throw "Unexpected area $($a.Name) in bank 0" }
 }
+# switchable data banks: only _CODE_<b> of $SkyBanks, inside $8000-$BFFF of their bank
+$skyUse = @{}
+foreach ($a in $areas | Where-Object { $_.Size -gt 0 -and $_.Addr -ge 0x10000 }) {
+    $b = [int][math]::Floor($a.Addr / 0x10000); $lo = $a.Addr -band 0xFFFF
+    if ($a.Name -ne "_CODE_$b" -or $SkyBanks -notcontains $b) { throw "Unexpected banked area $($a.Name) at 0x$('{0:X5}' -f $a.Addr)" }
+    if ($lo -ne 0x8000 -or $lo + $a.Size -gt 0xC000) { throw "$($a.Name) does not fit bank $b ($('0x{0:X4}' -f $lo), $($a.Size) bytes)" }
+    $skyUse[$b] = $a.Size
+}
+foreach ($b in $SkyBanks) { if (-not $skyUse.ContainsKey($b)) { $skyUse[$b] = 0 } }
 # crt0 must be linked first: .identity at $C000, the transfer-buffer copy loop in page $C100
 # (the library encodes jump targets as low bytes inside that page).
 if ((Sym '.identity') -ne 0xC000) { throw ('.identity at 0x{0:X4}, expected 0xC000 (crt0 not linked first?)' -f (Sym '.identity')) }
@@ -207,15 +236,16 @@ if ($bssEnd -gt $ramEndC) { $ramEndC = $bssEnd }
 if ($ramEndC -gt $RamEnd) { throw ('RAM overflow: C RAM ends at 0x{0:X4}' -f $ramEndC) }
 
 # ---------------------------------------------------------------- report
-$fixedUsed = [int]($areas | Where-Object { $_.Size -gt 0 -and $_.Addr -ge 0xC000 } | Measure-Object -Property Size -Sum).Sum
+$fixedUsed = [int]($areas | Where-Object { $_.Size -gt 0 -and $_.Addr -ge 0xC000 -and $_.Addr -lt 0x10000 } | Measure-Object -Property Size -Sum).Sum
 $zpFree = ($AtariZp - $zpEnd) + (0xF5 - 0xE6) + (0x100 - 0xFC)
 Write-Host ('ROM  {0} bytes, mapper 30, PRG {1} x 16 KiB, CHR-RAM, VERTICAL mirroring (patched)' -f $rom.Length, $prgBanks)
-Write-Host ('FIX  fixed bank $C000-$FFFF: {0} bytes used; code/data end 0x{1:X4}, {2} bytes free below _ROADTAB; _ROADTAB 0x{3:X4}-0x{4:X4} ({5} bytes), {6} bytes free to $FFFA; kernel {7} bytes' -f `
-    $fixedUsed, $fixedEnd, ($RoadTabBase - $fixedEnd), $tab.Addr, ($tabEnd - 1), $tab.Size, (0xFFFA - $tabEnd), $kernBytes)
+Write-Host ('FIX  fixed bank $C000-$FFFF: {0} bytes used; code/data end 0x{1:X4}, {2} bytes free below _ROADTAB; _ROADTAB 0x{3:X4}-0x{4:X4} ({5} bytes); _SKYTAB 0x{6:X4}-0x{7:X4}; {8} bytes free to $FFFA ({9} between the tables); kernel {10} bytes' -f `
+    $fixedUsed, $fixedEnd, ($RoadTabBase - $fixedEnd), $tab.Addr, ($tabEnd - 1), $tab.Size, $skt.Addr, ($sktEnd - 1), (0xFFFA - $sktEnd), ($SkyTabBase - $tabEnd), $kernBytes)
 foreach ($a in $areas | Where-Object { $_.Size -gt 0 -and $_.Addr -ge 0x8000 } | Sort-Object Addr) {
-    Write-Host ('       {0,-14} 0x{1:X4}  {2,5} bytes' -f $a.Name, $a.Addr, $a.Size)
+    Write-Host ('       {0,-14} 0x{1:X5}  {2,5} bytes' -f $a.Name, $a.Addr, $a.Size)
 }
 Write-Host ('BANK0 _ROADINIT {0} bytes ({1} free in bank 0)' -f $init.Size, (0x4000 - $init.Size))
+Write-Host ('BANKS skyline/mesa sets: ' + (($SkyBanks | ForEach-Object { 'bank {0} {1} used / {2} free' -f $_, $skyUse[$_], (0x4000 - $skyUse[$_]) }) -join '; ') + '; banks 4-6 empty (49,152 bytes)')
 Write-Host ('ZP   linker 0x0000-0x{0:X2}; Atari work area $78-$E5 + band ends $F5-$FB at their own addresses; {1} ZP bytes free' -f ($zpEnd - 1), $zpFree)
 Write-Host ('RAM  DATA 0x{0:X4}, C/asm RAM end 0x{1:X4}: {2} bytes free of $0300-$05FF (dashboard queue $0600-$06EF, test mailbox $0700-$07FF)' -f $dataStart, $ramEndC, ($RamEnd - $ramEndC))
 Write-Host "MAP  $mapPath"

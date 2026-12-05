@@ -799,3 +799,43 @@ measured (`--nt-digits`): 109 tiles = all 134 `$0000` ground-copy slots (110 bef
 Findings: no new risk. The `$0000` table is now nearly full (3 free): Stage 5 sprite tiles go to the `$1000` pool
 indices (32-121, 82 free after the 8 dashboard sprite tiles). Up to 3 dashboard sprites per line (lines 191-196 when the
 marker is there): no car reaches these lines (D22).
+
+## Stage 4: city approach / skyline (D20 option A, as built)
+
+2026-12-04. Measured in Mesen (`node tests/nes_smoke.mjs`, port 9100) on the main ROM; data and gap numbers from
+`python -I tools/nes_skyline_gen.py check` / `gap` (`tests/data/nes_skyline_gap.json`).
+
+**PRG storage.** The 22 skyline images + 5 mesa sets precomputed as NES tiles + nametable rows are 34.8 KB (27
+records, worst Atlanta 88 tiles / 1,600 B). The Atari sources (22 x 504 B + mesa) are 11.4 KB: they do not fit bank 0
+(2,598 B free) either, and converting them at run time needs a tile dedup into the 90-slot pool with ~500 B RAM free,
+so both options need a new bank; precomputed data costs no conversion cycles. ROM 32 KB -> **128 KB** (mapper 30,
+8 banks: bank 0, sets in banks 1-3 (16,144 + 16,368 + 2,288 B), banks 4-6 empty, fixed bank 7). Only the NMI copier
+(`src/nes/sky_up.s` `_sky_copy`, fixed bank) maps a data bank and maps bank 0 back before it returns.
+
+| | before (D26) | after (D20) |
+|---|---|---|
+| fixed bank free below `_ROADTAB` | 823 B | 521 B (`_SKYTAB` YT/YC page at `$FA00`: 1,530 -> 1,274 B after the tables) |
+| bank 0 free | 2,598 B | 1,704 B (`city.s`, set table, colours, q div 3 table, `_sky_start`) |
+| RAM free (`$0300-$05FF`) | 537 B | 511 B |
+| zero page free | 43 | 32 (`_rd_hx`, `_rd_ly[6]`, copier pointer/counters) |
+| `$0000` CHR | road+horizon 0-53, 2 free (31, 255) | road 0-31, pool 32-121 = per-leg set (mesa <= 62, skyline <= 88), 255 free |
+| even logic peak | 7.4-8.2k | 7.78-8.53k |
+| odd logic peak | 2.9-5.9k | 3.23-6.32k |
+| NMI | 0.87-2.08k | 0.88-2.15k; with a set upload 1.89-2.15k (of 2,273), ends by scanline 260 |
+| kernel | 13,540 cycles const | 13,540 const (lines 0-18: YTAB / RAM Y, same cycles and write dots) |
+
+**Upload.** While a set uploads the NMI drains at most 6 dashboard stripes and copies (9 - stripes) x 8 bytes
+(>= 24 B, typ. 72 B per vblank; 11 units ran the NMI past the pre-render line). Measured after the switch: upload done 19-27
+frames (all 25 cities), first rise step 38-53 frames (START helper) / 35-55 (natural approach, Albuquerque), 70 mph
+placeholder speed, no steering: no frame with art hidden by the blanking. Every horizon line shows the blank row (T11) while
+the set uploads; the rise needs a mile change on a straight road (live `city_skyline` trace: 14 frames per mile).
+
+**Gap exposure in D20's terms** (S0 2447 mesa / 83 skyline; strip <= 18 Atari px = 27 NES px at the right edge,
+only in window columns d 174-191, 0 px elsewhere):
+- **Mesa drift (every approach): 8-11 gap crossings with visible wrap per approach** (terrain $09/$0D 11, $0A 9,
+  $0B 11, $0C/$0E 8), each 18 Atari px of drift = 8-12 frames (0.13-0.2 s) at the traced 1.5-2.25 px/frame, max
+  119-155 px per frame. The drift from LMS $2267 to $2015 is ~2,380 px = ~12 cycles of 192 px. **D20 states 1-2
+  times per approach: measured 8-11.**
+- **Skyline:** the rise start is d = 70-101 for every `$7C` seen on a straight road in the 7 traces (79-103); without
+  steering d does not move during the rise (LMS +$30 = one row). The gap needs a steering pan of >= 73 Atari px (window start w0 + 73 ; or `$7C` <= 3 / >= 172 at the first rise step, never traced); then it lasts as long as the pan stays there.
+  Worst frame: Denver 372 px over 19 lines (Houston 304, Portland 282; Albuquerque 153).

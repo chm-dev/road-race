@@ -3508,7 +3508,7 @@ L_B7AF:
 * B7CB  D0 E2     BNE L_B7AF
 
 ; ==== drive_tail
-; end of the driving frame: JSR $7B19, then $2F toggles: odd frames -> dash_digits, even -> frame_end
+; end of the driving frame: JSR $7B19, then $2F toggles: $2F bit7 clear (the road_dl_build frame) -> dash_digits, bit7 set -> frame_end ($B7D0 BMI)
 drive_tail:
 * B7CD  20 19 7B  JSR band_tables
 * B7D0  24 2F     BIT odd_frame
@@ -3876,7 +3876,7 @@ L_BA57:
 * BA58  66 1C     ROR trig_latch
 
 ; ==== dash_digits
-; odd driving frames (30 Hz; $2F): timer digits $7560-$7564, rolling odometer glyphs ($7338-$7357 from $7408-$7458, roll from dist_frac via tab_8C58/8C62), rpm needle (SMC target $BB22 -> pos $BB4F +-1, P0 shape pos+4 -> $0CBE, HPOSP0 SMC $8F24 = $6C/$65), mph needle (target (speed>>2)+$1A mod $2C -> pos $BBAB +-1 the short way, P1 -> $0DBE, HPOSP1 SMC $8F29 = $98/$91), mph digits $756B-$756D. Live 2026-12-04 (tools/atari_dials.py --check, 0 mismatches). Spec 5j
+; driving frames with $2F bit7 clear = the road_dl_build frame (30 Hz; $B7D0):timer digits $7560-$7564, rolling odometer glyphs ($7338-$7357 from $7408-$7458, roll from dist_frac via tab_8C58/8C62), rpm needle (SMC target $BB22 -> pos $BB4F +-1, P0 shape pos+4 -> $0CBE, HPOSP0 SMC $8F24 = $6C/$65), mph needle (target (speed>>2)+$1A mod $2C -> pos $BBAB +-1 the short way, P1 -> $0DBE, HPOSP1 SMC $8F29 = $98/$91), mph digits $756B-$756D. Live 2026-12-04 (tools/atari_dials.py --check, 0 mismatches). Spec 5j
 dash_digits:
 * BA5A  24 5C     BIT player_game
 * BA5C  30 02     BMI L_BA60

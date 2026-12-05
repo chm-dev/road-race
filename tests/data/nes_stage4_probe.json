@@ -1,21 +1,21 @@
 {
- "frames_band": 3455,
- "even_frames": 1511,
- "odd_frames": 1512,
- "nmis": 3455,
- "logic_even_mean": 7835,
- "logic_odd_mean": 3705,
+ "frames_band": 4991,
+ "even_frames": 2226,
+ "odd_frames": 2227,
+ "nmis": 4991,
+ "logic_even_mean": 8270,
+ "logic_odd_mean": 4149,
  "nmi": {
-  "min": 871,
-  "max": 2079
+  "min": 880,
+  "max": 2153
  },
  "win_a": {
-  "min": 7061,
-  "max": 38053
+  "min": 7023,
+  "max": 38043
  },
  "kpoll": {
-  "min": 7046,
-  "max": 8257
+  "min": 5772,
+  "max": 8243
  },
  "band": {
   "min": 13540,
@@ -26,48 +26,48 @@
   "max": 7079
  },
  "logic_even": {
-  "min": 7446,
-  "max": 8165
+  "min": 7851,
+  "max": 8596
  },
  "logic_odd": {
-  "min": 2864,
-  "max": 5934
+  "min": 3295,
+  "max": 6386
  },
  "free_b": {
-  "min": 1115,
-  "max": 4181
+  "min": 662,
+  "max": 3752
  },
  "frame": {
   "min": 29777,
   "max": 29784
  },
  "geo": {
-  "min": 4946,
-  "max": 5252
+  "min": 4900,
+  "max": 5228
  },
  "jk": {
   "min": 573,
-  "max": 1474
+  "max": 573
  },
  "steer": {
   "min": 189,
-  "max": 520
+  "max": 519
  },
  "colours": {
-  "min": 975,
-  "max": 1153
+  "min": 1056,
+  "max": 1233
  },
  "zone": {
-  "min": 468,
-  "max": 594
+  "min": 454,
+  "max": 579
  },
  "pre_geo": {
-  "min": 1330,
-  "max": 1821
+  "min": 1501,
+  "max": 2249
  },
  "logic_end_sl": {
-  "min": 204,
-  "max": 258
+  "min": 0,
+  "max": 260
  },
  "hit_sl": {
   "min": 59,
@@ -110,12 +110,12 @@
   "max": 241
  },
  "overrun_logic": {
-  "min": 7446,
-  "max": 8165
+  "min": 7851,
+  "max": 8596
  },
  "idle": {
-  "min": 7102,
-  "max": 14686
+  "min": 5772,
+  "max": 14672
  },
  "off59_dot": {
   "min": 263,
@@ -138,12 +138,12 @@
   "max": 4
  },
  "ds_every": {
-  "min": 356,
-  "max": 709
+  "min": 334,
+  "max": 469
  },
  "ds_dash": {
-  "min": 952,
-  "max": 3599
+  "min": 954,
+  "max": 3606
  },
  "nmi_stripes": {
   "min": 0,
@@ -151,11 +151,11 @@
  },
  "nmi_end_sl": {
   "min": 248,
-  "max": 259
+  "max": 260
  },
  "nmi_dash": {
-  "min": 967,
-  "max": 2079
+  "min": 981,
+  "max": 2116
  },
  "rpm_gap": {
   "min": 4,
@@ -170,12 +170,16 @@
   "max": 12
  },
  "logic_end_a": {
-  "min": 65535,
-  "max": 0
+  "min": 0,
+  "max": 8
  },
  "logic_end_b": {
-  "min": 204,
-  "max": 258
+  "min": 208,
+  "max": 260
+ },
+ "nmi_sky": {
+  "min": 1893,
+  "max": 2153
  },
  "counters": {
   "pal179_bad": 0,
@@ -184,15 +188,461 @@
   "msgcol_distinct": 52,
   "rpm_bad": 0,
   "mph_bad": 0,
-  "steps": 1512,
+  "steps": 2227,
   "draw_bad": 0,
   "w2001_other": 0,
   "blink_bad": 0,
   "blink_off": 32,
-  "builds": 1512
+  "builds": 2227
  },
- "overruns": 232,
+ "overruns": 179,
  "skipped_builds": 0,
- "frames_stepped": 3023,
- "captures": 54
+ "frames_stepped": 4453,
+ "captures": 67,
+ "city": {
+  "events": {
+   "near": 20,
+   "switch": 1161,
+   "upload_done": 1181,
+   "rise": {
+    "2": 1246,
+    "4": 1231,
+    "6": 1216
+   },
+   "top": 1406,
+   "arrival": null
+  },
+  "colours_checked": 43,
+  "hz_log": [
+   [
+    50,
+    34,
+    117,
+    5,
+    8,
+    128,
+    0
+   ],
+   [
+    100,
+    34,
+    89,
+    2,
+    8,
+    128,
+    0
+   ],
+   [
+    150,
+    34,
+    63,
+    7,
+    8,
+    128,
+    0
+   ],
+   [
+    200,
+    34,
+    35,
+    5,
+    8,
+    128,
+    0
+   ],
+   [
+    250,
+    34,
+    7,
+    2,
+    8,
+    128,
+    0
+   ],
+   [
+    300,
+    33,
+    235,
+    0,
+    8,
+    128,
+    0
+   ],
+   [
+    350,
+    33,
+    209,
+    5,
+    8,
+    128,
+    0
+   ],
+   [
+    400,
+    33,
+    181,
+    3,
+    8,
+    128,
+    0
+   ],
+   [
+    450,
+    33,
+    153,
+    0,
+    8,
+    128,
+    0
+   ],
+   [
+    500,
+    33,
+    127,
+    5,
+    8,
+    128,
+    0
+   ],
+   [
+    550,
+    33,
+    99,
+    2,
+    8,
+    128,
+    0
+   ],
+   [
+    600,
+    33,
+    71,
+    0,
+    8,
+    128,
+    0
+   ],
+   [
+    650,
+    33,
+    45,
+    5,
+    8,
+    128,
+    0
+   ],
+   [
+    700,
+    33,
+    17,
+    3,
+    8,
+    128,
+    0
+   ],
+   [
+    750,
+    32,
+    245,
+    0,
+    8,
+    128,
+    0
+   ],
+   [
+    800,
+    32,
+    219,
+    6,
+    8,
+    128,
+    0
+   ],
+   [
+    850,
+    32,
+    191,
+    3,
+    8,
+    128,
+    0
+   ],
+   [
+    900,
+    32,
+    163,
+    0,
+    8,
+    128,
+    0
+   ],
+   [
+    950,
+    32,
+    137,
+    5,
+    8,
+    128,
+    0
+   ],
+   [
+    1000,
+    32,
+    109,
+    3,
+    8,
+    128,
+    0
+   ],
+   [
+    1050,
+    32,
+    81,
+    0,
+    8,
+    128,
+    0
+   ],
+   [
+    1100,
+    32,
+    55,
+    6,
+    8,
+    128,
+    0
+   ],
+   [
+    1150,
+    32,
+    27,
+    3,
+    8,
+    128,
+    0
+   ],
+   [
+    1201,
+    37,
+    32,
+    3,
+    8,
+    192,
+    0
+   ],
+   [
+    1251,
+    37,
+    62,
+    7,
+    2,
+    240,
+    0
+   ],
+   [
+    1301,
+    37,
+    254,
+    7,
+    2,
+    248,
+    0
+   ],
+   [
+    1351,
+    38,
+    190,
+    7,
+    2,
+    254,
+    0
+   ],
+   [
+    1401,
+    39,
+    78,
+    7,
+    2,
+    255,
+    0
+   ]
+  ]
+ },
+ "per_city": [
+  {
+   "city": 15,
+   "terrain": 10,
+   "upload_frames": 25,
+   "rise_frames": 48,
+   "hidden": 0
+  },
+  {
+   "city": 16,
+   "terrain": 11,
+   "upload_frames": 22,
+   "rise_frames": 50,
+   "hidden": 0
+  },
+  {
+   "city": 17,
+   "terrain": 12,
+   "upload_frames": 21,
+   "rise_frames": 41,
+   "hidden": 0
+  },
+  {
+   "city": 18,
+   "terrain": 10,
+   "upload_frames": 24,
+   "rise_frames": 46,
+   "hidden": 0
+  },
+  {
+   "city": 19,
+   "terrain": 10,
+   "upload_frames": 20,
+   "rise_frames": 38,
+   "hidden": 0
+  },
+  {
+   "city": 20,
+   "terrain": 11,
+   "upload_frames": 23,
+   "rise_frames": 40,
+   "hidden": 0
+  },
+  {
+   "city": 21,
+   "terrain": 11,
+   "upload_frames": 22,
+   "rise_frames": 47,
+   "hidden": 0
+  },
+  {
+   "city": 22,
+   "terrain": 12,
+   "upload_frames": 27,
+   "rise_frames": 53,
+   "hidden": 0
+  },
+  {
+   "city": 23,
+   "terrain": 12,
+   "upload_frames": 19,
+   "rise_frames": 41,
+   "hidden": 0
+  },
+  {
+   "city": 24,
+   "terrain": 12,
+   "upload_frames": 22,
+   "rise_frames": 44,
+   "hidden": 0
+  },
+  {
+   "city": 0,
+   "terrain": 12,
+   "upload_frames": 21,
+   "rise_frames": 51,
+   "hidden": 0
+  },
+  {
+   "city": 1,
+   "terrain": 13,
+   "upload_frames": 19,
+   "rise_frames": 42,
+   "hidden": 0
+  },
+  {
+   "city": 2,
+   "terrain": 11,
+   "upload_frames": 23,
+   "rise_frames": 47,
+   "hidden": 0
+  },
+  {
+   "city": 3,
+   "terrain": 12,
+   "upload_frames": 20,
+   "rise_frames": 52,
+   "hidden": 0
+  },
+  {
+   "city": 4,
+   "terrain": 12,
+   "upload_frames": 23,
+   "rise_frames": 41,
+   "hidden": 0
+  },
+  {
+   "city": 5,
+   "terrain": 12,
+   "upload_frames": 25,
+   "rise_frames": 47,
+   "hidden": 0
+  },
+  {
+   "city": 6,
+   "terrain": 9,
+   "upload_frames": 22,
+   "rise_frames": 49,
+   "hidden": 0
+  },
+  {
+   "city": 7,
+   "terrain": 9,
+   "upload_frames": 23,
+   "rise_frames": 40,
+   "hidden": 0
+  },
+  {
+   "city": 8,
+   "terrain": 9,
+   "upload_frames": 23,
+   "rise_frames": 44,
+   "hidden": 0
+  },
+  {
+   "city": 9,
+   "terrain": 11,
+   "upload_frames": 21,
+   "rise_frames": 48,
+   "hidden": 0
+  },
+  {
+   "city": 10,
+   "terrain": 14,
+   "upload_frames": 21,
+   "rise_frames": 39,
+   "hidden": 0
+  },
+  {
+   "city": 11,
+   "terrain": 12,
+   "upload_frames": 24,
+   "rise_frames": 44,
+   "hidden": 0
+  },
+  {
+   "city": 12,
+   "terrain": 9,
+   "upload_frames": 23,
+   "rise_frames": 50,
+   "hidden": 0
+  },
+  {
+   "city": 13,
+   "terrain": 10,
+   "upload_frames": 19,
+   "rise_frames": 40,
+   "hidden": 0
+  },
+  {
+   "city": 14,
+   "terrain": 9,
+   "upload_frames": 20,
+   "rise_frames": 42,
+   "hidden": 0
+  }
+ ]
 }

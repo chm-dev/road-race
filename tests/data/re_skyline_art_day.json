@@ -1,0 +1,2054 @@
+{
+ "generated_by": "tools/atari_skyline_capture.py art",
+ "night": false,
+ "tod": null,
+ "note": "leg chosen on the map BY POKE ($3C/$B3); distance 129.0 and the final rise state ($0A10=$27 $0A0F=$56 $33=2) BY POKE; colours from VBI $BED4 (X=$13/COLPF0, A=COLPF1, Y=COLPF2); gtia = registers on the horizon line; NTSC; San Francisco (Seattle stick fallback) and Washington (--from 23 Charlotte: a leg from New York, the default trip destination, does not start) re-run separately and merged",
+ "cities": [
+  {
+   "to": 1,
+   "to_name": "BILLINGS",
+   "from": 0,
+   "from_name": "SEATTLE",
+   "stick": "up",
+   "city_to_on_map": 1,
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$09",
+   "leg_start": {
+    "skyline_bin": "skyline_c14_albuquerque",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 1
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$14",
+    "$02",
+    "$12"
+   ],
+   "state": {
+    "$30": "$09",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$00",
+    "$3D": "$01",
+    "$7C": "$8A",
+    "$07": "$02",
+    "$42": "$E0",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c14_albuquerque",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/day_c01_billings.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      178,
+      56,
+      96,
+      8,
+      224
+     ],
+     [
+      9,
+      20,
+      2,
+      18,
+      2,
+      224
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     9
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$14 $02 $12"
+   ],
+   "static_day": "$14 $02 $12",
+   "static_night": "$04 $00 $08",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    224
+   ]
+  },
+  {
+   "to": 2,
+   "to_name": "MINNEAPOLIS",
+   "from": 1,
+   "from_name": "BILLINGS",
+   "stick": "right",
+   "city_to_on_map": 2,
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$0D",
+   "leg_start": {
+    "skyline_bin": "skyline_c02_minneapolis",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 2
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$00",
+    "$04",
+    "$08"
+   ],
+   "state": {
+    "$30": "$0D",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$01",
+    "$3D": "$02",
+    "$7C": "$8A",
+    "$07": "$02",
+    "$42": "$0E",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c02_minneapolis",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/day_c02_minneapolis.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      10,
+      12,
+      13,
+      8,
+      14
+     ],
+     [
+      9,
+      0,
+      4,
+      8,
+      2,
+      14
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     13
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$00 $04 $08"
+   ],
+   "static_day": "$00 $04 $08",
+   "static_night": "$04 $00 $0C",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    14
+   ]
+  },
+  {
+   "to": 3,
+   "to_name": "CHICAGO",
+   "from": 2,
+   "from_name": "MINNEAPOLIS",
+   "stick": "downright",
+   "city_to_on_map": 3,
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$0C",
+   "leg_start": {
+    "skyline_bin": "skyline_c03_chicago",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 3
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$00",
+    "$f2",
+    "$7c"
+   ],
+   "state": {
+    "$30": "$0C",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$02",
+    "$3D": "$03",
+    "$7C": "$8A",
+    "$07": "$02",
+    "$42": "$C0",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c03_chicago",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/day_c03_chicago.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      192,
+      194,
+      196,
+      8,
+      192
+     ],
+     [
+      9,
+      0,
+      242,
+      124,
+      2,
+      192
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     12
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$00 $F2 $7C"
+   ],
+   "static_day": "$00 $F2 $7C",
+   "static_night": "$04 $00 $08",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    192
+   ]
+  },
+  {
+   "to": 4,
+   "to_name": "DETROIT",
+   "from": 3,
+   "from_name": "CHICAGO",
+   "stick": "right",
+   "city_to_on_map": 4,
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$0C",
+   "leg_start": {
+    "skyline_bin": "skyline_c04_detroit",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 4
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$00",
+    "$f2",
+    "$08"
+   ],
+   "state": {
+    "$30": "$0C",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$03",
+    "$3D": "$04",
+    "$7C": "$8A",
+    "$07": "$02",
+    "$42": "$C0",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c04_detroit",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/day_c04_detroit.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      192,
+      194,
+      196,
+      8,
+      192
+     ],
+     [
+      9,
+      0,
+      242,
+      8,
+      2,
+      192
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     12
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$00 $F2 $08"
+   ],
+   "static_day": "$00 $F2 $08",
+   "static_night": "$04 $00 $0C",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    192
+   ]
+  },
+  {
+   "to": 5,
+   "to_name": "PORTLAND",
+   "from": 4,
+   "from_name": "DETROIT",
+   "stick": "up",
+   "city_to_on_map": 5,
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$0C",
+   "leg_start": {
+    "skyline_bin": "skyline_c05_portland",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 5
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$20",
+    "$42",
+    "$1a"
+   ],
+   "state": {
+    "$30": "$0C",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$04",
+    "$3D": "$05",
+    "$7C": "$8A",
+    "$07": "$02",
+    "$42": "$C0",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c05_portland",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/day_c05_portland.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      192,
+      194,
+      196,
+      8,
+      192
+     ],
+     [
+      9,
+      32,
+      66,
+      26,
+      2,
+      192
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     12
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$20 $42 $1A"
+   ],
+   "static_day": "$20 $42 $1A",
+   "static_night": "$04 $00 $08",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    192
+   ]
+  },
+  {
+   "to": 6,
+   "to_name": "SAN FRANCISCO",
+   "from": 0,
+   "from_name": "SEATTLE",
+   "stick": "downleft",
+   "map_tries": [
+    "SEATTLE upleft -> 1",
+    "SEATTLE left -> 14",
+    "SEATTLE downleft -> 6"
+   ],
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$09",
+   "leg_start": {
+    "skyline_bin": "skyline_c06_san_francisco",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 6
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$60",
+    "$62",
+    "$7a"
+   ],
+   "state": {
+    "$30": "$09",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$00",
+    "$3D": "$06",
+    "$7C": "$8A",
+    "$07": "$02",
+    "$42": "$E0",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c06_san_francisco",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/day_c06_san_francisco.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      178,
+      56,
+      96,
+      8,
+      224
+     ],
+     [
+      9,
+      96,
+      98,
+      122,
+      2,
+      224
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     9
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$60 $62 $7A"
+   ],
+   "static_day": "$60 $62 $7A",
+   "static_night": "$04 $00 $0C",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    224
+   ]
+  },
+  {
+   "to": 7,
+   "to_name": "SALT LAKE",
+   "from": 0,
+   "from_name": "SEATTLE",
+   "stick": "downright",
+   "city_to_on_map": 7,
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$09",
+   "leg_start": {
+    "skyline_bin": "skyline_c07_salt_lake",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 7
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$02",
+    "$e4",
+    "$ea"
+   ],
+   "state": {
+    "$30": "$09",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$00",
+    "$3D": "$07",
+    "$7C": "$8A",
+    "$07": "$02",
+    "$42": "$E0",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c07_salt_lake",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/day_c07_salt_lake.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      178,
+      56,
+      96,
+      8,
+      224
+     ],
+     [
+      9,
+      2,
+      228,
+      234,
+      2,
+      224
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     9
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$02 $E4 $EA"
+   ],
+   "static_day": "$02 $E4 $EA",
+   "static_night": "$04 $00 $08",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    224
+   ]
+  },
+  {
+   "to": 8,
+   "to_name": "DENVER",
+   "from": 1,
+   "from_name": "BILLINGS",
+   "stick": "downleft",
+   "city_to_on_map": 8,
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$0D",
+   "leg_start": {
+    "skyline_bin": "skyline_c08_denver",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 8
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$02",
+    "$80",
+    "$88"
+   ],
+   "state": {
+    "$30": "$0D",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$01",
+    "$3D": "$08",
+    "$7C": "$8A",
+    "$07": "$02",
+    "$42": "$0E",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c08_denver",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/day_c08_denver.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      10,
+      12,
+      13,
+      8,
+      14
+     ],
+     [
+      9,
+      2,
+      128,
+      136,
+      2,
+      14
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     13
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$02 $80 $88"
+   ],
+   "static_day": "$02 $80 $88",
+   "static_night": "$04 $00 $08",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    14
+   ]
+  },
+  {
+   "to": 9,
+   "to_name": "ST. LOUIS",
+   "from": 3,
+   "from_name": "CHICAGO",
+   "stick": "downleft",
+   "city_to_on_map": 9,
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$0C",
+   "leg_start": {
+    "skyline_bin": "skyline_c09_st_louis",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 9
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$00",
+    "$72",
+    "$7c"
+   ],
+   "state": {
+    "$30": "$0C",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$03",
+    "$3D": "$09",
+    "$7C": "$8A",
+    "$07": "$02",
+    "$42": "$C0",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c09_st_louis",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/day_c09_st_louis.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      192,
+      194,
+      196,
+      8,
+      192
+     ],
+     [
+      9,
+      0,
+      114,
+      124,
+      2,
+      192
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     12
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$00 $72 $7C"
+   ],
+   "static_day": "$00 $72 $7C",
+   "static_night": "$0C $00 $0C",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    192
+   ]
+  },
+  {
+   "to": 10,
+   "to_name": "CINCINNATI",
+   "from": 4,
+   "from_name": "DETROIT",
+   "stick": "downleft",
+   "city_to_on_map": 10,
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$0C",
+   "leg_start": {
+    "skyline_bin": "skyline_c10_cincinnati",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 10
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$00",
+    "$92",
+    "$7c"
+   ],
+   "state": {
+    "$30": "$0C",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$04",
+    "$3D": "$0A",
+    "$7C": "$58",
+    "$07": "$02",
+    "$42": "$C0",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c10_cincinnati",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/day_c10_cincinnati.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      192,
+      194,
+      196,
+      8,
+      192
+     ],
+     [
+      9,
+      0,
+      146,
+      124,
+      2,
+      192
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     12
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$00 $92 $7C"
+   ],
+   "static_day": "$00 $92 $7C",
+   "static_night": "$04 $00 $08",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    192
+   ]
+  },
+  {
+   "to": 11,
+   "to_name": "NEW YORK",
+   "from": 4,
+   "from_name": "DETROIT",
+   "stick": "downright",
+   "city_to_on_map": 11,
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$0C",
+   "leg_start": {
+    "skyline_bin": "skyline_c11_new_york",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 11
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$72",
+    "$02",
+    "$7a"
+   ],
+   "state": {
+    "$30": "$0C",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$04",
+    "$3D": "$0B",
+    "$7C": "$8A",
+    "$07": "$02",
+    "$42": "$C0",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c11_new_york",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/day_c11_new_york.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      192,
+      194,
+      196,
+      8,
+      192
+     ],
+     [
+      9,
+      114,
+      2,
+      122,
+      2,
+      192
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     12
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$72 $02 $7A"
+   ],
+   "static_day": "$72 $02 $7A",
+   "static_night": "$0C $00 $0C",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    192
+   ]
+  },
+  {
+   "to": 12,
+   "to_name": "LOS ANGELES",
+   "from": 6,
+   "from_name": "SAN FRANCISCO",
+   "stick": "downleft",
+   "city_to_on_map": 12,
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$09",
+   "leg_start": {
+    "skyline_bin": "skyline_c12_los_angeles",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 12
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$60",
+    "$f2",
+    "$1c"
+   ],
+   "state": {
+    "$30": "$09",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$06",
+    "$3D": "$0C",
+    "$7C": "$8A",
+    "$07": "$02",
+    "$42": "$E0",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c12_los_angeles",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/day_c12_los_angeles.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      178,
+      56,
+      96,
+      8,
+      224
+     ],
+     [
+      9,
+      96,
+      242,
+      28,
+      2,
+      224
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     9
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$60 $F2 $1C"
+   ],
+   "static_day": "$60 $F2 $1C",
+   "static_night": "$04 $00 $08",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    224
+   ]
+  },
+  {
+   "to": 13,
+   "to_name": "LAS VEGAS",
+   "from": 7,
+   "from_name": "SALT LAKE",
+   "stick": "downleft",
+   "city_to_on_map": 13,
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$0A",
+   "leg_start": {
+    "skyline_bin": "skyline_c13_las_vegas",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 13
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$10",
+    "$42",
+    "$7c"
+   ],
+   "state": {
+    "$30": "$0A",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$07",
+    "$3D": "$0D",
+    "$7C": "$8A",
+    "$07": "$02",
+    "$42": "$14",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c13_las_vegas",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/day_c13_las_vegas.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      64,
+      54,
+      66,
+      8,
+      20
+     ],
+     [
+      9,
+      16,
+      66,
+      124,
+      2,
+      20
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     10
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$10 $42 $7C"
+   ],
+   "static_day": "$10 $42 $7C",
+   "static_night": "$04 $00 $0C",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    20
+   ]
+  },
+  {
+   "to": 14,
+   "to_name": "ALBUQUERQUE",
+   "from": 8,
+   "from_name": "DENVER",
+   "stick": "downleft",
+   "city_to_on_map": 14,
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$09",
+   "leg_start": {
+    "skyline_bin": "skyline_c14_albuquerque",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 14
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$32",
+    "$e4",
+    "$ea"
+   ],
+   "state": {
+    "$30": "$09",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$08",
+    "$3D": "$0E",
+    "$7C": "$8A",
+    "$07": "$02",
+    "$42": "$E0",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c14_albuquerque",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/day_c14_albuquerque.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      178,
+      56,
+      96,
+      8,
+      224
+     ],
+     [
+      9,
+      50,
+      228,
+      234,
+      2,
+      224
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     9
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$32 $E4 $EA"
+   ],
+   "static_day": "$32 $E4 $EA",
+   "static_night": "$04 $00 $08",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    224
+   ]
+  },
+  {
+   "to": 15,
+   "to_name": "DALLAS",
+   "from": 9,
+   "from_name": "ST. LOUIS",
+   "stick": "down",
+   "city_to_on_map": 15,
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$0B",
+   "leg_start": {
+    "skyline_bin": "skyline_c15_dallas",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 15
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$00",
+    "$42",
+    "$7a"
+   ],
+   "state": {
+    "$30": "$0B",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$09",
+    "$3D": "$0F",
+    "$7C": "$8A",
+    "$07": "$02",
+    "$42": "$E2",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c15_dallas",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/day_c15_dallas.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      66,
+      2,
+      0,
+      8,
+      226
+     ],
+     [
+      9,
+      0,
+      66,
+      122,
+      2,
+      226
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     11
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$00 $42 $7A"
+   ],
+   "static_day": "$00 $42 $7A",
+   "static_night": "$04 $00 $0C",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    226
+   ]
+  },
+  {
+   "to": 16,
+   "to_name": "NASHVILLE",
+   "from": 9,
+   "from_name": "ST. LOUIS",
+   "stick": "downright",
+   "city_to_on_map": 16,
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$0E",
+   "leg_start": {
+    "skyline_bin": "skyline_c16_nashville",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 16
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$04",
+    "$04",
+    "$04"
+   ],
+   "state": {
+    "$30": "$0E",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$09",
+    "$3D": "$10",
+    "$7C": "$8A",
+    "$07": "$02",
+    "$42": "$02",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c16_nashville",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/day_c16_nashville.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      2,
+      2,
+      2,
+      8,
+      2
+     ],
+     [
+      9,
+      4,
+      4,
+      4,
+      2,
+      2
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     14
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$04 $04 $04"
+   ],
+   "static_day": "$10 $42 $08",
+   "static_night": "$04 $00 $08",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    2
+   ]
+  },
+  {
+   "to": 17,
+   "to_name": "WASHINGTON",
+   "from": 23,
+   "from_name": "CHARLOTTE",
+   "stick": "up",
+   "map_tries": [
+    "CHARLOTTE up -> 17"
+   ],
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$0C",
+   "leg_start": {
+    "skyline_bin": "skyline_c17_washington",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 17
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$00",
+    "$04",
+    "$7a"
+   ],
+   "state": {
+    "$30": "$0C",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$17",
+    "$3D": "$11",
+    "$7C": "$8A",
+    "$07": "$02",
+    "$42": "$C0",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c17_washington",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/day_c17_washington.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      192,
+      194,
+      196,
+      8,
+      192
+     ],
+     [
+      9,
+      0,
+      4,
+      122,
+      2,
+      192
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     12
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$00 $04 $7A"
+   ],
+   "static_day": "$00 $04 $7A",
+   "static_night": "$04 $00 $0C",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    192
+   ]
+  },
+  {
+   "to": 18,
+   "to_name": "PHOENIX",
+   "from": 12,
+   "from_name": "LOS ANGELES",
+   "stick": "down",
+   "city_to_on_map": 18,
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$0A",
+   "leg_start": {
+    "skyline_bin": "skyline_c18_phoenix",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 18
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$32",
+    "$e4",
+    "$ea"
+   ],
+   "state": {
+    "$30": "$0A",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$0C",
+    "$3D": "$12",
+    "$7C": "$8A",
+    "$07": "$02",
+    "$42": "$14",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c18_phoenix",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/day_c18_phoenix.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      64,
+      54,
+      66,
+      8,
+      20
+     ],
+     [
+      9,
+      50,
+      228,
+      234,
+      2,
+      20
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     10
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$32 $E4 $EA"
+   ],
+   "static_day": "$32 $E4 $EA",
+   "static_night": "$04 $00 $08",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    20
+   ]
+  },
+  {
+   "to": 19,
+   "to_name": "EL PASO",
+   "from": 14,
+   "from_name": "ALBUQUERQUE",
+   "stick": "down",
+   "city_to_on_map": 19,
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$0A",
+   "leg_start": {
+    "skyline_bin": "skyline_c14_albuquerque",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 19
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$32",
+    "$12",
+    "$e4"
+   ],
+   "state": {
+    "$30": "$0A",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$0E",
+    "$3D": "$13",
+    "$7C": "$8A",
+    "$07": "$02",
+    "$42": "$14",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c14_albuquerque",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/day_c19_el_paso.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      64,
+      54,
+      66,
+      8,
+      20
+     ],
+     [
+      9,
+      50,
+      18,
+      228,
+      2,
+      20
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     10
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$32 $12 $E4"
+   ],
+   "static_day": "$32 $12 $E4",
+   "static_night": "$04 $00 $0C",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    20
+   ]
+  },
+  {
+   "to": 20,
+   "to_name": "HOUSTON",
+   "from": 15,
+   "from_name": "DALLAS",
+   "stick": "down",
+   "city_to_on_map": 20,
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$0B",
+   "leg_start": {
+    "skyline_bin": "skyline_c20_houston",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 20
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$00",
+    "$42",
+    "$28"
+   ],
+   "state": {
+    "$30": "$0B",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$0F",
+    "$3D": "$14",
+    "$7C": "$58",
+    "$07": "$02",
+    "$42": "$E2",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c20_houston",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/day_c20_houston.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      66,
+      2,
+      0,
+      8,
+      226
+     ],
+     [
+      9,
+      0,
+      66,
+      40,
+      2,
+      226
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     11
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$00 $42 $28"
+   ],
+   "static_day": "$00 $42 $28",
+   "static_night": "$04 $00 $08",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    226
+   ]
+  },
+  {
+   "to": 21,
+   "to_name": "NEW ORLEANS",
+   "from": 20,
+   "from_name": "HOUSTON",
+   "stick": "down",
+   "city_to_on_map": 21,
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$0B",
+   "leg_start": {
+    "skyline_bin": "skyline_c21_new_orleans",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 21
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$00",
+    "$42",
+    "$28"
+   ],
+   "state": {
+    "$30": "$0B",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$14",
+    "$3D": "$15",
+    "$7C": "$8A",
+    "$07": "$02",
+    "$42": "$E2",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c21_new_orleans",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/day_c21_new_orleans.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      66,
+      2,
+      0,
+      8,
+      226
+     ],
+     [
+      9,
+      0,
+      66,
+      40,
+      2,
+      226
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     11
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$00 $42 $28"
+   ],
+   "static_day": "$00 $42 $28",
+   "static_night": "$04 $00 $0C",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    226
+   ]
+  },
+  {
+   "to": 22,
+   "to_name": "ATLANTA",
+   "from": 16,
+   "from_name": "NASHVILLE",
+   "stick": "down",
+   "city_to_on_map": 22,
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$0C",
+   "leg_start": {
+    "skyline_bin": "skyline_c22_atlanta",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 22
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$30",
+    "$f2",
+    "$1c"
+   ],
+   "state": {
+    "$30": "$0C",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$10",
+    "$3D": "$16",
+    "$7C": "$8A",
+    "$07": "$02",
+    "$42": "$C0",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c22_atlanta",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/day_c22_atlanta.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      192,
+      194,
+      196,
+      8,
+      192
+     ],
+     [
+      9,
+      48,
+      242,
+      28,
+      2,
+      192
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     12
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$30 $F2 $1C"
+   ],
+   "static_day": "$30 $F2 $1C",
+   "static_night": "$04 $00 $08",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    192
+   ]
+  },
+  {
+   "to": 23,
+   "to_name": "CHARLOTTE",
+   "from": 17,
+   "from_name": "WASHINGTON",
+   "stick": "down",
+   "city_to_on_map": 23,
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$0C",
+   "leg_start": {
+    "skyline_bin": "skyline_c14_albuquerque",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 23
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$32",
+    "$10",
+    "$20"
+   ],
+   "state": {
+    "$30": "$0C",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$11",
+    "$3D": "$17",
+    "$7C": "$8A",
+    "$07": "$02",
+    "$42": "$C0",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c14_albuquerque",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/day_c23_charlotte.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      192,
+      194,
+      196,
+      8,
+      192
+     ],
+     [
+      9,
+      50,
+      16,
+      32,
+      2,
+      192
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     12
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$32 $10 $20"
+   ],
+   "static_day": "$32 $10 $20",
+   "static_night": "$04 $00 $0C",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    192
+   ]
+  },
+  {
+   "to": 24,
+   "to_name": "MIAMI",
+   "from": 21,
+   "from_name": "NEW ORLEANS",
+   "stick": "down",
+   "city_to_on_map": 24,
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$0C",
+   "leg_start": {
+    "skyline_bin": "skyline_c24_miami",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 24
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$04",
+    "$70",
+    "$88"
+   ],
+   "state": {
+    "$30": "$0C",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$15",
+    "$3D": "$18",
+    "$7C": "$8A",
+    "$07": "$02",
+    "$42": "$C0",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c24_miami",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/day_c24_miami.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      192,
+      194,
+      196,
+      8,
+      192
+     ],
+     [
+      9,
+      4,
+      112,
+      136,
+      2,
+      192
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     12
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$04 $70 $88"
+   ],
+   "static_day": "$04 $70 $88",
+   "static_night": "$04 $00 $08",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    192
+   ]
+  }
+ ]
+}

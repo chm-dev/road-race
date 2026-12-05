@@ -313,6 +313,22 @@ def palette_maps():
     return nes_rgb, a2n
 
 
+# Sky + horizon grey ladder (user, 2026-12-05, night skyline review): nearest-colour sends Atari $00 and $02 both to
+# NES $0F, so black art vanished into the dark-grey night sky. For the sky (backdrop) and the horizon PF0-2 only, the
+# Atari greys $00-$08 keep their order: black < night sky < outline < outline. Index = Atari byte >> 1.
+# 2026-12-05 (user, 2nd review): $04 -> $10 so the dusk sky (#ADADAD) is clearly lighter than the night sky (#4F4F4F);
+# the outlines above it go to white.
+SKY_GREYS = {0: 0x0F, 1: 0x2D, 2: 0x10, 3: 0x20, 4: 0x20}     # $00 $02 $04 $06 $08; $0A-$0E as palette_map
+
+
+def sky_a2n(a2n):
+    """a2n with the sky/horizon grey ladder applied (the ROM's _rd_a2n_sky = its first 8 entries)."""
+    s = np.array(a2n, dtype=np.uint8).copy()
+    for k, v in SKY_GREYS.items():
+        s[k] = v
+    return s
+
+
 ROAD_AREAS = [7, 0, 1, 2, 3, 4, 5]    # attribute areas (Y // 16) of the road rows, top to bottom
 AREA_LINES = {7: range(83, 97), 0: range(97, 113), 1: range(113, 129), 2: range(129, 145), 3: range(145, 161),
               4: range(161, 177), 5: range(177, 185)}

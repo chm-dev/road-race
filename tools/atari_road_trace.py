@@ -70,8 +70,6 @@ SCENARIOS = {
     # Fog leg St. Louis -> Nashville ($3C 9 -> $3D 16) by poke on the map (coverage recipe leg_fog).
     "fog": (f"{BOOT},start:5,wait:420,poke:3C:9,poke:B3:48,joy:downright:10,wait:60,fire:5,wait:240", [
         [300, "auto", 0x30]]),
-    # City approach by poke: distance to 135.0 miles (CITY LIMITS, $34 bit7 below 130), then to 2.0 miles,
-    # drive through the arrival tune (markings freeze while tune_step != 0).
     # STEERING TEST leg Dallas -> Houston ($3C 15 -> $3D 20) by poke on the map (coverage recipe leg_steering): hazard $32 = 3,
     # object spawns zero $5E ($ADA8), hazard colour tables tab_1046/104B/1056/105B[$32].
     "steering": (f"{BOOT},start:5,wait:420,poke:3C:F,poke:B3:78,joy:down:10,wait:60,fire:5,wait:240", [
@@ -80,6 +78,9 @@ SCENARIOS = {
     # wrap near a city) has drifted to $2040 (skyline switch $A9E3 at < $2016) or the arrival tune, then traced.
     "city_skyline": (f"{BOOT},{TO_DRIVE}", [
         [60, "auto", 0x40], [0, "poke", "3A:13;39:50"], [3000, "fast", 0x40], [700, "auto", 0x40]]),
+    # City approach by poke (default leg LA -> Albuquerque): distance to 135.0 miles (CITY LIMITS, $34 bit7 below
+    # 130), then to 2.0 miles, drive through the arrival tune (markings freeze while tune_step != 0).
+    # Per-city skyline art/colours, night/fog colours, pan range and rise completion: tools/atari_skyline_capture.py.
     "city": (f"{BOOT},{TO_DRIVE}", [
         [120, "auto", 0x40], [0, "poke", "3A:13;39:50"], [240, "auto", 0x40],
         [0, "poke", "3A:00;39:20"], [240, "auto", 0x40]]),

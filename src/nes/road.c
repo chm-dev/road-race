@@ -79,5 +79,6 @@ void road_init(void)
     shadow_PPUCTRL = RD_CTRL_TOP;           /* NMI on, 8x16 sprites, BG + sprites $1000, NT 1 */
 
     rd_reset();
+    sky_load_mesa();                        /* D20: the leg terrain's mesa set into the $0000 pool / T12-T13 */
     ds_boot();
 }

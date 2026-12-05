@@ -36,7 +36,7 @@ import { ROOT, ROM, NOI, startMesen, stopMesen, loadRom } from './nes_probe.mjs'
 
 const SHOT_DIR = path.join(ROOT, 'shots', 'stage4');
 const MAILBOX = 0x0700;                 // free RAM (C/asm RAM ends below $0600, build.ps1)
-const PAD = { A: 0x80, B: 0x40, SEL: 0x20, UP: 0x08, DOWN: 0x04, LEFT: 0x02, RIGHT: 0x01 };
+const PAD = { A: 0x80, B: 0x40, SEL: 0x20, START: 0x10, UP: 0x08, DOWN: 0x04, LEFT: 0x02, RIGHT: 0x01 };
 
 let failures = 0;
 function check(name, ok, detail = '') {
@@ -50,6 +50,39 @@ const SYM = symbolsFromNoi(NOI);
 const S = n => requireSymbol(SYM, n);
 const GEN = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'nes', 'gen', 'road_gen.json'), 'utf8'));
 
+const SKYGEN = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'nes', 'gen', 'sky_gen.json'), 'utf8'));
+const ROMB = fs.existsSync(ROM) ? fs.readFileSync(ROM) : null;
+
+// D20: a set's record in the ROM (bank b at $8000) vs VRAM: tiles at $0200, NT0/NT1 T12-T13 [, T28]
+async function vramSet(s) {
+    const rec = ROMB.subarray(16 + s.bank * 16384 + (s.addr - 0x8000), 16 + s.bank * 16384 + (s.addr - 0x8000) + s.bytes);
+    const parts = [[0x0200, 16 * s.tiles, 'NesChrRam'], [0x2180, 64, 'NesPpuMemory'], [0x2580, 64, 'NesPpuMemory']];
+    if (s.kind === 'sky') parts.push([0x2380, 32, 'NesPpuMemory'], [0x2780, 32, 'NesPpuMemory']);
+    let off = 0, bad = 0;
+    for (const [a, n, mt] of parts) {
+        const v = await readBytes(a, n, mt);
+        for (let i = 0; i < n; i++) if (v[i] !== rec[off + i]) bad++;
+        off += n;
+    }
+    return { bad, bytes: off };
+}
+
+// D20: horizon colours BG0 slots 1-3 the NES must show (VBI $BE72-$BECB), or null while $33 = 8
+let A2N = null;
+async function cityColours(g) {
+    if (!A2N) {     // sky + horizon: greys $00-$0E through the ladder _rd_a2n_sky (= spike_a_layout.SKY_GREYS)
+        A2N = Array.from(await readBytes(S('rd_a2n'), 128));
+        const sky = await readBytes(S('rd_a2n_sky'), 8);
+        for (let i = 0; i < 8; i++) A2N[i] = sky[i];
+    }
+    if (g.g_33 === 8) return null;
+    let v;
+    if (g.g_30 === 0x0E) v = SKYGEN.colours.fog;
+    else if (g.g_42 === 0 || g.g_42 === 6) v = SKYGEN.colours.night[g.g_3D];
+    else v = SKYGEN.colours.day[g.g_3D];
+    return v.map(x => A2N[x >> 1]);
+}
+
 async function step(n) {
     while (n > 0) {
         const c = Math.min(n, 60);
@@ -62,7 +95,7 @@ const NAMES = ['nmi', 'win_a', 'kpoll', 'band', 'win_b', 'logic_even', 'logic_od
     'geo', 'jk', 'steer', 'colours', 'zone', 'pre_geo', 'logic_end_sl', 'hit_sl', 'hit_dot',
     'x_dot', 'vt_dot', 'c2000_dot', 'x_count', 'vt_count', 'c2000_count', 'dma', 'nmi_sl', 'overrun_logic', 'idle',
     'off59_dot', 'on60_dot', 'off177_dot', 'on178_dot', 'w2001_count', 'ds_every', 'ds_dash', 'nmi_stripes',
-    'nmi_end_sl', 'nmi_dash', 'rpm_gap', 'mph_gap', 'ds_built', 'logic_end_a', 'logic_end_b'];
+    'nmi_end_sl', 'nmi_dash', 'rpm_gap', 'mph_gap', 'ds_built', 'logic_end_a', 'logic_end_b', 'nmi_sky'];
 const COUNTERS = ['pal179_bad', 'pal63_bad', 'msgcol_bad', 'msgcol_distinct', 'rpm_bad', 'mph_bad', 'steps',
     'draw_bad', 'w2001_other', 'blink_bad', 'blink_off', 'builds'];
 const CNT0 = NAMES.length * 4;
@@ -84,7 +117,7 @@ local A = {nmix=${S('nmi_exit')}, wi=${S('rd_wait')}, wx=${S('rd_wait_exit')}, k
 local V = {qh=${S('ds_qh')}, sh=${S('_crt0_paletteShadow')}, road=${S('rd_road_z')}, a2n=${S('rd_a2n')}, g02=${S('g_02')},
   mnext=${S('ds_msg_next')}, bb4f=${S('g_BB4F')}, bbab=${S('g_BBAB')}, isp=${S('ds_in_speed')}, ibb=${S('ds_in_bb22')},
   g1b=${S('g_1B')}, nb=${S('ds_nbuilds')}, turn=${S('ds_turn')}, srpm=${S('ds_shown_rpm')}, smph=${S('ds_shown_mph')},
-  vrpm=${S('ds_v_rpm')}, vmph=${S('ds_v_mph')}, nbeg=${S('rd_nbegin')}, built=${S('ds_built')}, ctl=${S('rd_test_ctl')}, p3=${S('ds_hposp3')}}
+  vrpm=${S('ds_v_rpm')}, vmph=${S('ds_v_mph')}, nbeg=${S('rd_nbegin')}, built=${S('ds_built')}, ctl=${S('rd_test_ctl')}, p3=${S('ds_hposp3')}, skyj=${S('sky_jobs')}}
 local DP = {${dashPal.join(',')}}
 local names = {${NAMES.map(n => `'${n}'`).join(',')}}
 local cnames = {${COUNTERS.map(n => `'${n}'`).join(',')}}
@@ -112,13 +145,14 @@ on(A_NMI, function() local c, sl = now()
   if t.fe then upd('free_b', c - t.fe) end
   if t.nmi then upd('frame', c - t.nmi); upd('dma', dma) end
   upd('nmi_sl', sl); dma = 0; nmis = nmis + 1
-  t.qh0 = rd(V.qh)
+  t.qh0 = rd(V.qh); t.sky = rd(V.skyj)
   t.nmi = c; t.done = nil; t.fe = nil end)
 on(A.nmix, function() local c, sl, dot = now(); if t.nmi then upd('nmi', c - t.nmi) end
   local n = (rd(V.qh) - (t.qh0 or 0)) // 10
   if n < 0 then n = 0 end
   upd('nmi_stripes', n); upd('nmi_end_sl', sl)
   if n > 0 and t.nmi then upd('nmi_dash', c - t.nmi) end
+  if (t.sky or 0) > 0 and t.nmi then upd('nmi_sky', c - t.nmi) end
   -- NMI cycles stolen from an overrunning logic frame: vector..exit + 22 (pla/tay/pla/tax/pla/rti) + 7 entry
   if t.in_logic and t.nmi then t.stolen = (t.stolen or 0) + (c - t.nmi) + 29 end
   if t.wi and t.nmi then t.wnmi = (t.wnmi or 0) + (c - t.nmi) + 29 end end)
@@ -139,8 +173,10 @@ on(A.band, function()
   for i, k in pairs(map) do if pr(i) ~= rd(V.sh + k) then bad = bad + 1 end end
   if pr(11) ~= rd(V.road) then bad = bad + 1 end
   if bad > 0 then inc('pal63_bad') end end)
-on(A.tail, function() inband = false
-  upd('x_count', xc); upd('vt_count', vc); upd('c2000_count', cc) end)
+on(A.tail, function()
+  -- only count a band whose entry we saw (the hook can attach mid-band: tail first, counts 0)
+  if inband then upd('x_count', xc); upd('vt_count', vc); upd('c2000_count', cc) end
+  inband = false end)
 on(A.done, function() local c = now()
   if t.hit then upd('band', c - t.hit) end
   if t.w1ok then upd('w2001_count', w1) end
@@ -254,7 +290,7 @@ const STATE_NAMES = ['g_5E', 'g_60', 'g_6D', 'g_26', 'g_28', 'g_5F', 'g_2F', 'g_
     'g_0B', 'g_27', 'g_29', 'g_2B', 'g_30', 'g_31', 'g_32', 'g_34', 'g_3F', 'g_42', 'g_5A', 'g_5B', 'g_5C', 'g_5D',
     'g_61', 'g_69', 'g_6A', 'g_76', 'g_77', 'g_79', 'g_FC', 'g_hzlo', 'g_hzhi',
     'g_17', 'g_19', 'g_1B', 'g_1D', 'g_1F', 'g_20', 'g_23', 'g_37', 'g_38', 'g_39', 'g_3A', 'g_3E', 'g_6C',
-    'g_BB22', 'g_BB4F', 'g_BBAB'];
+    'g_BB22', 'g_BB4F', 'g_BBAB', 'g_33', 'g_3D'];
 const DS_VARS = ['rpm', 'mph', 'blink', 'lowfuel', 'rpm0', 'rpm1', 'timer0', 'timer1', 'timer2', 'timer3',
     'mph0', 'mph1', 'mph2', 'odo0', 'odo1', 'odo2', 'odo3'];
 
@@ -317,6 +353,8 @@ async function capture(tag, pad, states, dashStates) {
         jk: await readBytes(S('rd_jk'), 51), jh: (await readBytes(S('rd_jh'), 1))[0],
         F5: await readBytes(0xF5, 7), pal: await readBytes(S('_crt0_paletteShadow'), 25),
         zone_want: await readBytes(S('rd_zwant'), 3), zone_cur: await readBytes(S('rd_zcur'), 3),
+        hx: (await readBytes(S('rd_hx'), 1))[0], ly: await readBytes(S('rd_ly'), 6), lc: await readBytes(S('rd_lc'), 6),
+        sky_cur: (await readBytes(S('sky_cur'), 1))[0], sky_jobs: (await readBytes(S('rd_skyp'), 1))[0],
     };
     st.shot = path.join(SHOT_DIR, `s${String(tag).padStart(4, '0')}.png`);
     await callTool('mesen_take_screenshot', { outputFile: st.shot });
@@ -336,12 +374,12 @@ async function main() {
     check('iNES magic', rom[0] === 0x4e && rom[1] === 0x45 && rom[2] === 0x53 && rom[3] === 0x1a);
     check('mapper 30, CHR-RAM', mapper === 30 && rom[5] === 0, `mapper=${mapper} chr=${rom[5]}`);
     check('vertical mirroring (byte 6 bits 3,0 = %01)', (rom[6] & 0x09) === 0x01, `byte6=0x${rom[6].toString(16)}`);
-    check('size matches header (32 KiB PRG)', rom.length === 16 + rom[4] * 16384 && rom[4] === 2, `size=${rom.length} prg=${rom[4]}`);
+    check('size matches header (128 KiB PRG: bank 0, skyline banks 1-3, fixed bank 7)', rom.length === 16 + rom[4] * 16384 && rom[4] === 8, `size=${rom.length} prg=${rom[4]}`);
     const gen = GEN;
 
     fs.mkdirSync(SHOT_DIR, { recursive: true });
     await startMesen();
-    const states = [], dashStates = [];
+    const states = [], dashStates = [], mesaCaps = [];
     let probe = null;
     try {
         await loadRom();
@@ -375,11 +413,19 @@ async function main() {
         check(`CHR $1000 road/horizon indices blank (top/bottom regions; sprite tiles ${sp.first}-${sp.first + sp.n - 1} excepted)`,
             low1.every((v, i) => v === 0 || inSpr(i)));
         const ntDyn = new Set(gen.dash.nt_dyn);                       // rpm-box blink cells (nametable swaps)
+        for (let i = 12 * 32; i < 14 * 32; i++) { ntDyn.add(0x2000 + i); ntDyn.add(0x2400 + i); }   // T12-T13: the mesa set
         for (const [nt, sym] of [[0x2000, 'rd_nt0'], [0x2400, 'rd_nt1']]) {
             const a = await readBytes(S(sym), 1024), b = await readBytes(nt, 1024, 'NesPpuMemory');
             const bad = a.filter((v, i) => v !== b[i] && !ntDyn.has(nt + i)).length;
-            check(`nametable $${nt.toString(16)} = ROM ${sym} (vertical mirroring: two distinct tables; ${ntDyn.size} blink cells skipped)`, bad === 0, `${bad} differ`);
+            check(`nametable $${nt.toString(16)} = ROM ${sym} (vertical mirroring: two distinct tables; ${ntDyn.size} blink / mesa cells skipped)`, bad === 0, `${bad} differ`);
         }
+        const t11 = [...await readBytes(0x2000 + 11 * 32, 32, 'NesPpuMemory'), ...await readBytes(0x2400 + 11 * 32, 32, 'NesPpuMemory')];
+        check('D20: T11 = the blank row (sky tile in all 64 cells)', t11.every(v => v === gen.l1.sky_tile));
+        const g0b = await readState();
+        const mset = SKYGEN.sets[g0b.g_30 - 9];
+        const mres = await vramSet(mset);
+        check(`D20 boot: mesa set of terrain $${g0b.g_30.toString(16)} in VRAM ($0000 pool ${mset.tiles} tiles, NT T12-T13) = ROM bank ${mset.bank} record`,
+            mres.bad === 0 && (await readBytes(S('sky_cur'), 1))[0] === mset.id, `${mres.bad} bytes differ`);
         const oam = await readBytes(0, 4, 'NesSpriteRam');
         const hit = gen.l1.hit;
         const oamWant = [hit.line - hit.pixel_row - 1, gen.sprites.hit, 0x20, hit.screen_x];
@@ -427,6 +473,53 @@ async function main() {
                 }
             }
         }
+        // ---- D20 city approach, natural (under the probe: NMI timing with the set upload): 131.0 miles to go, leg-start
+        //      horizon (as SELECT+A sets it, without the display-off restart), throttle only (no steering)
+        await writeBytes(S('rd_test_ctl'), [3]);
+        await step(2);
+        await writeBytes(S('g_3A'), [0x13]); await writeBytes(S('g_39'), [0x10]);
+        await writeBytes(S('g_34'), [0]); await writeBytes(S('g_hzhi'), [0x22]); await writeBytes(S('g_hzlo'), [0x67]);
+        await writeBytes(S('g_33'), [8]); await writeBytes(S('g_5D'), [0]);
+        await writeBytes(S('rd_test_pad'), [PAD.A]);
+        await writeBytes(S('rd_test_ctl'), [1]);
+        const ev = { near: null, switch: null, upload_done: null, rise: {}, top: null, arrival: null };
+        const apr = { colours_bad: 0, colours_checked: 0, blank_bad: 0, hz_log: [] };
+        let last33 = 8, lastCap = frame, fa = 0;
+        const cityA = (await readState()).g_3D;
+        while (fa < 6000) {
+            const g = await readState();
+            const near = (g.g_34 & 0x80) !== 0;
+            const fine = near && (g.g_hzhi >= 0x24 ? (ev.upload_done === null || g.g_33 !== last33) : (g.g_hzhi === 0x20 && g.g_hzlo < 0x40));
+            const n = fine ? 1 : 5;
+            await step(n); fa += n; frame += n;
+            const h = await readState();
+            const jobs = (await readBytes(S('sky_jobs'), 1))[0];
+            if ((h.g_34 & 0x80) && ev.near === null) ev.near = fa;
+            if (h.g_hzhi >= 0x24 && ev.switch === null) ev.switch = fa;
+            const curS = (await readBytes(S('sky_cur'), 1))[0];
+            if (ev.switch !== null && ev.upload_done === null && jobs === 0 && curS === SKYGEN.set_sky0 + cityA) ev.upload_done = fa;
+            if (ev.switch !== null && ev.upload_done === null) {             // uploading: every horizon line blank
+                const nb = u16(await readBytes(S('rd_nbegin'), 2)), ne = u16(await readBytes(S('rd_nend'), 2));
+                const skyp = (await readBytes(S('rd_skyp'), 1))[0], hx = (await readBytes(S('rd_hx'), 1))[0];
+                if (nb === ne && skyp) { apr.blank_checked = (apr.blank_checked || 0) + 1; if (hx !== 0) apr.blank_bad++; }
+            }
+            if (h.g_33 !== last33) { ev.rise[h.g_33] = fa; last33 = h.g_33; await capture(frame, PAD.A, states, dashStates); lastCap = frame; }
+            const want = await cityColours(h);
+            if (want) {
+                const pal = await readBytes(S('_crt0_paletteShadow'), 4);
+                apr.colours_checked++;
+                if (pal[1] !== want[0] || pal[2] !== want[1] || pal[3] !== want[2]) apr.colours_bad++;
+            }
+            if (fa % 50 < n) apr.hz_log.push([fa, h.g_hzhi, h.g_hzlo, h.g_07, h.g_33, h.g_34, jobs]);
+            if (frame - lastCap >= 150) { await capture(frame, PAD.A, states, dashStates); lastCap = frame; }
+            if (h.g_5D) { ev.arrival = fa; break; }
+            if (h.g_33 === 2 && (h.g_hzhi > 0x27 || (h.g_hzhi === 0x27 && h.g_hzlo >= 0x56))) {
+                if (ev.top === null) ev.top = fa;
+                if (fa - ev.top >= 20) { await capture(frame, PAD.A, states, dashStates); break; }
+            }
+        }
+        await writeBytes(S('rd_test_pad'), [0]);
+        await step(4); frame += 4;
         probe = await readProbe();
         probe.overruns = ((await readBytes(S('rd_overruns'), 1))[0] - ov0) & 0xff;
         probe.skipped_builds = (await readBytes(S('ds_skipped'), 1))[0];
@@ -460,8 +553,8 @@ async function main() {
             k.draw_bad === 0 && p.rpm_gap.min === 4 && p.mph_gap.min === 4 && p.rpm_gap.max <= 4 + 2 * probe.skipped_builds && p.mph_gap.max <= 4 + 2 * probe.skipped_builds,
             `bad ${k.draw_bad}; gaps rpm ${fmt(p.rpm_gap)}, mph ${fmt(p.mph_gap)} frames; ${k.builds} builds, ${probe.skipped_builds} skipped (queue busy); logic frames`);
         check('rpm box blink only in frame-bit-1-clear frames ($A8E3), and seen', k.blink_bad === 0 && k.blink_off > 0, `${k.blink_off} hidden frames`);
-        check('NMI drains <= 12 stripes and ends before the pre-render line', p.nmi_stripes.max <= 12 && p.nmi_end_sl.max <= 260,
-            `stripes ${fmt(p.nmi_stripes)}, end scanline ${fmt(p.nmi_end_sl)}, NMI ${fmt(p.nmi)} (with stripes ${fmt(p.nmi_dash)})`);
+        check('NMI drains <= 12 stripes and ends before the pre-render line (scanlines 241-260)', p.nmi_stripes.max <= 12 && p.nmi_end_sl.max <= 260 && p.nmi_end_sl.min >= 241,
+            `stripes ${fmt(p.nmi_stripes)}, end scanline ${fmt(p.nmi_end_sl)}, NMI ${fmt(p.nmi)} (with stripes ${fmt(p.nmi_dash)}, with a set upload ${fmt(p.nmi_sky)})`);
         // even frames run past the NMI into window A (as the Atari's logic spans both windows); the overrun guard
         // (rd_wait) then returns at once.  Needed: done before the hit line, so the kernel never misses it.
         check('logic always done before the sprite-0 line (window B or early window A)', p.logic_end_b.max <= 261 &&
@@ -485,6 +578,97 @@ async function main() {
         const nFull = dashStates.filter(d => (d.g2F & 0x80) === parity).length;
         check(`dashboard values = spec 5j formulas on ${dashStates.length} frozen states (${nFull} after a dashboard frame: digits, odometer, needles; all: rpm digits, low fuel, fuel, radar)`,
             dBad.length === 0, dBad.length ? JSON.stringify(dBad[0]).slice(0, 400) : '');
+        // ---- D20 natural approach results
+        const cityAset = SKYGEN.sets[SKYGEN.set_sky0 + cityA];
+        const vA = await vramSet(cityAset);
+        check(`D20 approach (${cityAset.name}): city near, drift to the switch, skyline upload, rise 8->6->4->2, top LMS >= $2756`,
+            ev.near !== null && ev.switch !== null && ev.upload_done !== null && ev.rise[6] && ev.rise[4] && ev.rise[2] && ev.top !== null,
+            JSON.stringify(ev));
+        check(`D20 approach: skyline set in VRAM = ROM record (${vA.bytes} bytes)`, vA.bad === 0, `${vA.bad} differ`);
+        check(`D20 approach: every horizon line blank while the set uploads (hx = 0 whenever _rd_sky saw it pending; ${apr.blank_checked || 0} frames)`,
+            apr.blank_bad === 0 && (apr.blank_checked || 0) > 5, `${apr.blank_bad} frames not blank`);
+        check(`D20 approach: horizon colours = the city's (VBI $BE72) on every frame with $33 != 8 (${apr.colours_checked} frames)`,
+            apr.colours_checked > 20 && apr.colours_bad === 0, `${apr.colours_bad} bad`);
+        if (ev.switch !== null && ev.upload_done !== null)
+            check(`D20 approach: upload done before the first rise step (switch +${ev.upload_done - ev.switch} frames, rise +${(ev.rise[6] ?? 1e9) - ev.switch})`,
+                ev.upload_done <= (ev.rise[6] ?? 1e9), '');
+        probe.city = { events: ev, colours_checked: apr.colours_checked, hz_log: apr.hz_log };
+
+        // ---- D20 every destination: SELECT+A (next city, leg restart: mesa set with the display off), START (jump to the
+        //      end of the drift), upload through the NMI; VRAM = ROM record; colours day / night / fog by poke ($33 = 2)
+        const perCity = [];
+        let mesaBad = 0, colBad = 0, upMax = 0, upBad = 0;
+        for (let k = 0; k < 25; k++) {
+            await writeBytes(S('rd_test_pad'), [PAD.SEL]); await step(2);
+            await writeBytes(S('rd_test_pad'), [PAD.SEL | PAD.A]); await step(2);
+            await writeBytes(S('rd_test_pad'), [0]); await step(8);
+            let g = await readState();
+            const ms = await vramSet(SKYGEN.sets[g.g_30 - 9]);
+            if (ms.bad) mesaBad++;
+            await writeBytes(S('rd_test_pad'), [PAD.START]); await step(1);
+            await writeBytes(S('rd_test_pad'), [PAD.A]);
+            let f = 0, cur = -1, jobs = 1, upAt = null, riseAt = null, swAt = null;
+            const want = SKYGEN.set_sky0 + g.g_3D;
+            while (f < 300) {
+                await step(1); f++;
+                cur = (await readBytes(S('sky_cur'), 1))[0]; jobs = (await readBytes(S('sky_jobs'), 1))[0];
+                if (swAt === null && (await readBytes(S('g_hzhi'), 1))[0] >= 0x24) swAt = f;
+                if (upAt === null && cur === want && jobs === 0) upAt = f;
+                if (riseAt === null && (await readBytes(S('g_33'), 1))[0] !== 8) riseAt = f;
+                if (upAt !== null && riseAt !== null) break;
+            }
+            const hidden = (upAt !== null && riseAt !== null) ? Math.max(0, upAt - riseAt) : null;
+            const s = SKYGEN.sets[want];
+            const vs = await vramSet(s);
+            if (vs.bad || cur !== want || upAt === null) upBad++;
+            upMax = Math.max(upMax, (upAt ?? 999) - (swAt ?? 0));
+            // colours by poke: rise state, day hour / night hour 8 / fog terrain $0E
+            await writeBytes(S('rd_test_pad'), [0]);
+            const h0 = (await readState());
+            const cols = [];
+            for (const [hour, terr] of [[0x0F, h0.g_30], [0x08, h0.g_30], [0x0F, 0x0E]]) {
+                await writeBytes(S('g_33'), [2]); await writeBytes(S('g_79'), [hour]); await writeBytes(S('g_30'), [terr]);
+                await step(2);
+                const gg = await readState();
+                const w = await cityColours(gg);
+                const pal = await readBytes(S('_crt0_paletteShadow'), 4);
+                const ok = w && pal[1] === w[0] && pal[2] === w[1] && pal[3] === w[2];
+                if (!ok) colBad++;
+                cols.push({ hour, terr, g42: gg.g_42, want: w, got: [pal[1], pal[2], pal[3]] });
+            }
+            await writeBytes(S('g_30'), [h0.g_30]); await writeBytes(S('g_79'), [h0.g_79]); await writeBytes(S('g_33'), [8]);
+            perCity.push({ city: g.g_3D, name: s.name, terrain: g.g_30, upload_frames: upAt - swAt, rise_frames: riseAt - swAt, hidden, vram_bad: vs.bad, cols });
+        }
+        check('D20 SELECT+A: mesa set restored in VRAM on every leg restart (25)', mesaBad === 0, `${mesaBad} bad`);
+        check(`D20 all 25 destinations: START -> skyline set uploaded by the NMI = ROM record (max ${upMax} frames after the switch)`,
+            upBad === 0 && perCity.length === 25, `${upBad} bad`);
+        check('D20 all 25 destinations: skyline colours day / night / fog = static tables (by poke, $33 = 2)', colBad === 0,
+            colBad ? JSON.stringify(perCity.find(c => c.cols.some(x => !x.want || x.got.join() !== x.want.join()))).slice(0, 400) : '');
+        const terrs = new Set(perCity.map(c => c.terrain));
+        check(`D20 SELECT+A reaches every leg terrain ($09-$0E: mesa sets checked above): ${[...terrs].map(t => '$' + t.toString(16)).join(' ')}`, terrs.size === 6);
+        const hid = perCity.filter(c => c.hidden).map(c => `${c.name} ${c.hidden}`);
+        console.log(`INFO  D20 START: frames after the switch to the first rise step / to the upload done (70 mph placeholder): rise ${Math.min(...perCity.map(c => c.rise_frames ?? 999))}-${Math.max(...perCity.map(c => c.rise_frames ?? 0))}, ` +
+            `upload ${Math.min(...perCity.map(c => c.upload_frames ?? 999))}-${upMax}; art hidden (rise before upload done): ${hid.length ? hid.join(', ') : 'none'}`);
+        probe.per_city = perCity.map(c => ({ city: c.city, terrain: c.terrain, upload_frames: c.upload_frames, rise_frames: c.rise_frames, hidden: c.hidden }));
+        // ---- D20 mesa horizon per leg terrain, day (hour $0F) / night (hour 8; $0D = snow night, $0E = fog): screenshots
+        //      for tools/nes_skyline_gen.py shots (Atari model render of lines 70-82 in the DLI/VBI model colours)
+        const seenT = new Set();
+        for (let k = 0; k < 25 && seenT.size < 6; k++) {
+            await writeBytes(S('rd_test_pad'), [PAD.SEL]); await step(2);
+            await writeBytes(S('rd_test_pad'), [PAD.SEL | PAD.A]); await step(2);
+            await writeBytes(S('rd_test_pad'), [0]); await step(10);
+            const t = (await readState()).g_30;
+            if (seenT.has(t)) continue;
+            seenT.add(t);
+            for (const hour of [0x0F, 0x08]) {
+                await writeBytes(S('g_79'), [hour]); await step(8);
+                await writeBytes(S('rd_test_ctl'), [3]); await step(4);
+                const shot = path.join(SHOT_DIR, `mesa_t${t.toString(16)}_h${hour}.png`);
+                await callTool('mesen_take_screenshot', { outputFile: shot });
+                mesaCaps.push({ shot, g: await readState() });
+                await writeBytes(S('rd_test_ctl'), [1]);
+            }
+        }
         console.log('probe', JSON.stringify(p));
     } finally {
         stopMesen();
@@ -513,6 +697,12 @@ async function main() {
         dr.msg_bad === 0 && dr.msg_checked > 10, dr.msg_bad ? JSON.stringify(dr.msg_examples).slice(0, 300) : '');
     check('lines 0-62 outside the message = sky except the hit pixel (no tearing around the line-59 restore)', dr.sky_bad === 0,
         dr.sky_bad ? JSON.stringify(dr.sky_examples).slice(0, 300) : '');
+    const mesaFile = path.join(ROOT, 'tests', 'data', 'nes_mesa_shots.json');
+    fs.writeFileSync(mesaFile, JSON.stringify(mesaCaps) + '\n');
+    const mz = pyJson([path.join(ROOT, 'tools', 'nes_skyline_gen.py'), 'shots', mesaFile]);
+    const mt = new Set(mz.res.results.map(r => r.terrain));
+    check(`D20 mesa horizon (lines 63-75) = Atari model render per terrain day / night / snow night / fog (${mz.res.captures} screenshots, terrains ${[...mt].join(' ')})`,
+        mz.ok && mz.res.bad === 0 && mt.size === 6 && mz.res.captures === 12, mz.res.bad ? JSON.stringify(mz.res.results.filter(r => r.px_differ)).slice(0, 400) : '');
     console.log(failures ? `\n${failures} check(s) FAILED` : '\nALL PASS');
     process.exitCode = failures ? 1 : 0;
 }

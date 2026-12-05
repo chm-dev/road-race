@@ -18,8 +18,12 @@
         .module nmi
         .include    "global.s"
 
-        .globl  .nmi_draw_list, _ds_drain
+        .globl  .nmi_draw_list, _ds_drain, _sky_copy, _sky_jobs
         .globl  __vram_transfer_buffer_valid, __vram_transfer_buffer_num_cycles_x8
+
+SKY_UNITS = 9                           ; stripes + 8-byte skyline chunks per NMI while a set uploads (measured:
+                                        ; 11 ran the NMI past the pre-render line, tests/nes_smoke.mjs)
+SKY_MIN   = 3                           ; skyline chunks guaranteed per NMI (24 bytes)
 
 .macro WRITE_PALETTE_SHADOW
         lda #>0x3F00
@@ -67,9 +71,21 @@ _nmi_handler::
         sta PPUCTRL
         WRITE_PALETTE_SHADOW
 
-        ; 3a. dashboard / message CHR stripes (dash.s queue): at most 12, the rest next NMI
-        lda #12
+        ; 3a. dashboard / message CHR stripes (dash.s queue): at most 12, the rest next NMI; while a skyline / mesa
+        ;     set uploads (D20) at most SKY_UNITS - SKY_MIN, so the upload gets >= SKY_MIN x 8 bytes per vblank
+        lda _sky_jobs
+        beq 4$
+        lda #SKY_UNITS - SKY_MIN
         jsr _ds_drain
+        ; 3b. set upload (sky_up.s): the units the stripes left + SKY_MIN, 8 bytes each (maps its PRG bank and
+        ;     maps bank 0 back)
+        clc
+        adc #SKY_MIN
+        jsr _sky_copy
+        jmp 5$
+4$:     lda #12
+        jsr _ds_drain
+5$:
         ; 3. transfer buffer (bit 7 clear = locked by main or empty)
         bit *__vram_transfer_buffer_valid
         bpl 2$

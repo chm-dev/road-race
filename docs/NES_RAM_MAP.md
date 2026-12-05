@@ -31,11 +31,25 @@ Numbers are from the Stage 4 L1 build.
 | `$032A-$037B` | 82 | `road_live.s` `_BSS` | `_rd_jk[51]`, `_rd_jh`, pad + test hooks (`_rd_test_ctl`: bit 0 pad override, bit 1 freeze), overrun counter, frame counters, band colour base, ground/road colours, zone colour state |
 | `$037C-$03B5` | 58 | `gen/dash_gen.s` `_BSS` | dashboard values `_ds_v_*` (needle positions, blink, digit x 8, odometer strip offsets), `_ds_drawn[39]` (drawn key per unit, `$FF` = redraw), `_ds_turn` (needle turn), needles last drawn (D26 M1 units) |
 | `$03B6-$03DF` | 42 | `gen/road_state.s` `_BSS` | Atari state (remapped): `$00 $02 $07 $0B $27 $29 $2B $30 $31 $32 $34 $3F $42 $5A $5B $5C $5D $61 $69 $6A $76 $77 $79 $FC`, horizon LMS `$0A0F/$0A10`, dashboard inputs `$17 $19 $1B $1D $1F $20 $23 $37 $38 $39 $3A $3E $6C` and the SMC bytes `$BB22` (rpm target), `$BB4F` / `$BBAB` (needle positions) |
-| `$03E7-$03ED` | 7 | linker `_BSS` | C / library |
-| `$03E7-$05FF` | 537 | free | game state (Stage 5) (D26 build) |
+| `$03E0-$0400` | 33 | D20 + linker `_BSS` | skyline/city state (see "D20 additions"), C / library. The rows above are D26-build addresses; the D20 build's `_BSS` is `$0301-$0400` (256 B, `.map`), so exact offsets may have shifted |
+| `$0401-$05FF` | 511 | free | game state (Stage 5) (D20 build, `.map` `s__BSS $0301` + `l__BSS $100`) |
 | `$0600-$06EF` | 240 | `dash.s` (absolute) | dashboard / message stripe queue `_ds_q`: 24 x (VRAM hi, lo, 8 bytes); the build fails if C/asm RAM reaches `$0600` |
 | `$06F0-$06FF` | 16 | free | |
 | `$0700-$07FF` | 256 | tests only | `tests/nes_smoke.mjs` Lua probe mailbox (free for the game: move the mailbox if needed) |
+
+## D20 additions (city approach / skyline, 2026-12-04; addresses of that build)
+
+- Zero page: `_rd_hx` `$2F` (YTAB index of the frame, kernel), `_rd_ly[6]` `$30-$35` (Y of road lines 83-88,
+  kernel), `sky_up.s` copier pointer / counters; linker `_ZP` `$20-$6A`, 32 ZP bytes free.
+- BSS: `_rd_lc[6]` (coarse-Y bits of lines 83-88), `_rd_skyp` (upload pending as `_rd_sky` saw it), `city.s` temps,
+  `_sky_jobs` (jobs left; 0 = idle), `_sky_cur` (set id in VRAM: 0-5 mesa terrain `$09-$0E`, 6-30 skyline city 0-24),
+  copier state, `_rd_leg_req` (PLACEHOLDER SELECT+A); state `g_33` (`$33`), `g_3D` (`$3D`) appended to
+  `gen/road_state.s`. C/asm RAM ends `$0401`: **511 bytes free**.
+- PRG: 8 banks (128 KB). Bank 0 `_ROADINIT` also holds `city.s` and the set table (1,704 B free). Banks 1-3
+  `_CODE_1.._CODE_3` = `gen/sky_data.s` (16,144 / 16,368 / 2,288 B), mapped only inside `_sky_copy` (NMI, or the main
+  thread with the display off), which maps bank 0 back before it returns. Banks 4-6 empty. Fixed bank 7: the kernel
+  now follows crt0 (its hit-poll loops at a fixed address), `_SKYTAB` page `$FA00` (YT / YC); 521 B free below
+  `_ROADTAB`, 1,274 B after `_SKYTAB`.
 
 ## Fixed bank and bank 0
 

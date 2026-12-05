@@ -109,6 +109,9 @@ STATE = [
     ("g_BB22", 0xBB22, False),  # SMC: rpm needle target raw ($54 - $AC, 0 while pushing)
     ("g_BB4F", 0xBB4F, False),  # SMC: rpm needle position
     ("g_BBAB", 0xBBAB, False),  # SMC: mph needle position
+    # city approach / skyline (D20; src/nes/city.s); appended for the same reason
+    ("g_33", 0x33, False),  # skyline_rows (8 = none; 6/4/2 = extension pairs, $AA91)
+    ("g_3D", 0x3D, False),  # city_to (skyline set, colours)
 ]
 
 # Atari tables copied from the memory image (address, length, NES label)
@@ -405,6 +408,44 @@ def kernel_l1(asm: str, hit_x: int, x_top: int, pal: list[int]) -> tuple[str, di
     return asm, timing
 
 
+SKY_LINES = 13 + 6                # kernel lines 0-12 (horizon) + 13-18 (road lines 83-88, skyline mode)
+
+
+def kernel_sky(asm: str) -> str:
+    """D20 / L1 section 6: per-line Y from YTAB.  Lines 0-12: Y = _sky_YT[hx + j], coarse-Y bits _sky_YC[hx + j]
+    (hx in ZP from src/nes/city.s); lines 13-18: Y from ZP _rd_ly, bits from _rd_lc (road rows, or skyline rows in
+    skyline mode, where city.s also points jk[0..2] at jh).  Same cycles and the same write positions per line."""
+    for i in range(SKY_LINES):
+        beam = L.BAND[i]
+        y = L.y_of_line(beam)
+        ylo = ((y & 0x38) << 2) & 0xFF
+        src = "_rd_jh          ; 4 abs" if beam < 83 else f"_rd_jk+{(beam - 83) // 2}          ; 4 abs"
+        old = (f"        lda     #{y}\n        sta     *_rd_ytmp\n        nop\n        nop\n        bit     *_rd_dummy\n"
+               f"        ldy     {src}\n        lda     _rd_TC,y\n        ora     #0x{ylo:02X}\n")
+        if asm.count(old) != 1:
+            raise SystemExit(f"kernel line {i}: unexpected spike_a_gen output")
+        if i < 13:
+            new = (f"        ldx     *_rd_hx         ; 3: YTAB index of the frame (city.s)\n"
+                   f"        lda     _sky_YT+{i},x   ; 4 (page-aligned: never crosses)\n"
+                   f"        sta     *_rd_ytmp       ; 3\n"
+                   f"        ldy     {src}\n        lda     _rd_TC,y\n"
+                   f"        ora     _sky_YC+{i},x   ; 4: coarse-Y bits of the row\n")
+        else:
+            e = i - 13
+            new = ("        nop\n        nop\n        bit     *_rd_dummy\n        bit     *_rd_dummy\n"
+                   f"        ldy     {src}\n        lda     _rd_TC,y\n"
+                   f"        ora     _rd_lc+{e}      ; 4: coarse-Y bits (road row or skyline row)\n")
+            tail = "        tax\n        lda     _rd_TN,y\n        sta     0x2006          ; NT bit (t only)\n"
+            old2 = old + tail + "        lda     *_rd_ytmp\n"
+            if asm.count(old2) != 1:
+                raise SystemExit(f"kernel line {i}: unexpected spike_a_gen output (Y read)")
+            asm = asm.replace(old2, new + tail + f"        lda     *_rd_ly+{e}      ; 3: Y (city.s)\n")
+            continue
+        asm = asm.replace(old, new)
+    asm = asm.replace(".globl  _rd_kernel,", ".globl  _sky_YT, _sky_YC, _rd_hx, _rd_ly, _rd_lc\n        .globl  _rd_kernel,", 1)
+    return asm
+
+
 def dash_asm(rt: dict) -> tuple[str, dict]:
     """gen/dash_gen.s: dashboard update units (tools/dash_g4.py --runtime, checked there against the Atari render)
     as unrolled code + tables, message CHR/NT.  Everything goes to bank 0 (_ROADINIT: mapped at all times).
@@ -608,7 +649,13 @@ def generate(check_names: list[str]) -> None:
         raise SystemExit(f"zone split {zones} differs from the spike's: check the attribute code")
     T, tinfo = fit_ref_thresholds(check_names)
     rt = json.loads(DASH_RT.read_text(encoding="utf-8"))
+    # D20: the horizon rows (Y 96-111) are no longer boot data: the mesa / skyline sets are uploaded per leg into the
+    # $0000 pool (tools/nes_skyline_gen.py, src/nes/sky_up.s); at boot T11-T13 hold the sky tile (T11 = blank row)
+    rows = rows.copy()
+    rows[88:112] = 0
     order, nts, t1000, spr1, l1 = nametables_l1(lay, rows, zones, rt)
+    if len(order) > 32:
+        raise SystemExit(f"{len(order)} road tiles: the horizon pool starts at $0000 slot 32")
     tx, tc, tn = S.scroll_tables()
     doc0 = load(ROOT / "tests" / "data" / "road_trace_day.json.gz")
     mem0 = base_memory(doc0)
@@ -632,7 +679,7 @@ def generate(check_names: list[str]) -> None:
          "        .module road_data",
          "        .globl  _rd_TX, _rd_TC, _rd_TN, _rd_var, _T0800, _T1400, _T9377",
          "        .globl  " + ", ".join(n for _, _, n in ATARI_SMALL),
-         "        .globl  _rd_a2n, _rd_ref_t, _rd_kh",
+         "        .globl  _rd_a2n, _rd_a2n_sky, _rd_ref_t, _rd_kh",
          "; ---- page-aligned (build places _ROADTAB on a page): kernel tables TX/TC/TN, VAR rows (64-byte stride,",
          ";      lda [vp],y never crosses), Atari pages $0800 (pos_delta_tab), $1400 (band ends, curve_entry_tab",
          ";      $1463 = _T1400+$63), $9377 (seg_end_tab $9378, curve_inc_tab $9380)",
@@ -647,6 +694,8 @@ def generate(check_names: list[str]) -> None:
     for a, n_, name in ATARI_SMALL:
         d += [f"{name}::            ; Atari ${a:04X}, {n_} bytes", S.db(mem0[a:a + n_])]
     d += ["_rd_a2n::            ; Atari colour >> 1 -> NES colour (tests/data/palette_map.json)", S.db(a2n_lut),
+          "_rd_a2n_sky::        ; sky + horizon greys $00-$0E (spike_a_layout.SKY_GREYS; rd_sky_n in road_live.s)",
+          S.db([int(v) for v in L.sky_a2n(a2n)[:8]]),
           f"_rd_ref_t::          ; band-walk thresholds of the zone reference lines {list(REF_LINES)} (fitted on "
           f"{tinfo['frames']} frames: {','.join(check_names)})",
           S.db(T),
@@ -657,7 +706,8 @@ def generate(check_names: list[str]) -> None:
          "        .module road_init",
          "        .globl  _rd_chr0, _rd_chr1, _rd_spr1, _rd_nt0, _rd_nt1",
          "        .area   _ROADINIT",
-         "_rd_chr0::           ; road + horizon tiles, $0000 table", S.db(b"".join(order)),
+         "_rd_chr0::           ; road tiles, $0000 table (horizon pool 32-121: per-leg sets, sky_data.s)",
+         S.db(b"".join(order)),
          f"_rd_chr1::           ; $1000 table from tile {IDX_GROUND0}: dashboard {IDX_DASH + 1}-{IDX_DASH + len(rt['nt'])}, message "
          f"{IDX_MSG}-{IDX_MSG + 23} (blank), hit {IDX_HIT}",
          S.db(t1000),
@@ -668,6 +718,7 @@ def generate(check_names: list[str]) -> None:
     (OUT / "road_init.s").write_text("\n".join(i), encoding="utf-8")
     pal = [int(s[1:], 16) for s in rt["palettes"]]
     kern, ktiming = kernel_l1(rename(S.kernel_asm(lay)), l1["hit"]["screen_x"], l1["top_scroll_x"], pal)
+    kern = kernel_sky(kern)
     (OUT / "road_kernel.s").write_text(kern, encoding="utf-8")
     dash_s, dinfo = dash_asm(rt)
     (OUT / "dash_gen.s").write_text(dash_s, encoding="utf-8")
@@ -732,7 +783,7 @@ def check(states_path: Path) -> int:
         for n, a, _ in STATE:
             if n in g:
                 m[a] = g[n]
-        m[0x33] = 8
+        m[0x33] = g.get("g_33", 8)                  # skyline rise state: the VBI's city colours (D20)
         m[0x0A] = 0x14                              # Atari page of the band table
         errs = []
         # (1) road geometry + accumulate on the NES inputs (even frames only: jk is built on even frames)
@@ -745,10 +796,17 @@ def check(states_path: Path) -> int:
                 errs.append(f"jk differs at {[k for k in range(51) if jk[k] != st['jk'][k]][:6]}")
             if mm[0x28] != g["g_28"] or mm[0x26] != g["g_26"]:
                 errs.append(f"$26/$28 model {mm[0x26]:02X}/{mm[0x28]:02X} NES {g['g_26']:02X}/{g['g_28']:02X}")
-        # (2) horizon a0
-        jh = (4 * (g["g_hzlo"] - 0x63) - (g["g_07"] & 7) + meta["KH"]) & 0xFF
-        if jh != st["jh"]:
-            errs.append(f"jh model {jh} NES {st['jh']}")
+        # (2) horizon: a0 (= d), YTAB index hx, rows of lines 83-88 (tools/nes_skyline_gen.py sky_state = city.s)
+        sk = sky_model(st, g)
+        for key in ("jh", "hx", "ly", "lc"):
+            if key in st and sk[key] != st[key]:
+                errs.append(f"{key} model {sk[key]} NES {st[key]}")
+        if sk["npairs"] and not (g["g_2F"] & 0x80) and errs and errs[0].startswith("jk differs"):
+            jk_m = [(meta["D"][k] - mm[0xE5 - 2 * k]) & 0xFF for k in range(51)]
+            for n in range(sk["npairs"]):
+                jk_m[n] = sk["jh"]
+            if jk_m == st["jk"]:
+                errs.pop(0)                         # jk[0..npairs-1] = jh in skyline mode (city.s)
         # (3) colours through the DLI kernel model: band ends from ($09), band colours, VBI horizon state
         ptr = g["g_09"] | 0x14 << 8             # the NES points g_0A at its copy of page $1400
         for i in range(7):
@@ -760,8 +818,9 @@ def check(states_path: Path) -> int:
             m[0xC1 + x] = (b + 6 - x) & 0xFF
         nl, _ = rm.decode(m, g["g_07"], rm.vbi_state(m))
         pal = st["pal"]
-        exp_base = [a2n[nl[70]["COLBK"] >> 1], a2n[nl[82]["COLPF0"] >> 1], a2n[nl[82]["COLPF1"] >> 1],
-                    a2n[nl[82]["COLPF2"] >> 1], a2n[nl[184]["COLBK"] >> 1], a2n[nl[184]["COLPF2"] >> 1]]
+        skn = L.sky_a2n(a2n)                    # sky + horizon: grey ladder (SKY_GREYS)
+        exp_base = [skn[nl[70]["COLBK"] >> 1], skn[nl[82]["COLPF0"] >> 1], skn[nl[82]["COLPF1"] >> 1],
+                    skn[nl[82]["COLPF2"] >> 1], a2n[nl[184]["COLBK"] >> 1], a2n[nl[184]["COLPF2"] >> 1]]
         got_base = [pal[0], pal[1], pal[2], pal[3], pal[4], pal[6]]
         if [int(v) for v in exp_base] != got_base:
             errs.append(f"base palette model {[int(v) for v in exp_base]} NES {got_base}")
@@ -788,24 +847,59 @@ def check(states_path: Path) -> int:
     return 1 if bad else 0
 
 
+def sky_model(st, g) -> dict:
+    """city.s _rd_sky on the state (tools/nes_skyline_gen.py sky_state): set in VRAM from _sky_cur."""
+    import nes_skyline_gen as SG
+    sm = json.loads((OUT / "sky_gen.json").read_text(encoding="utf-8"))
+    cur = st.get("sky_cur", 0)
+    if cur == 0xFF:
+        kind, c = None, 0
+    elif cur >= sm["set_sky0"]:
+        kind, c = "sky", 0
+    else:
+        kind, c = "mesa", sm["sets"][cur]["c"]
+    return SG.sky_state(g["g_hzlo"], g["g_hzhi"], g["g_07"], kind, c, g.get("g_33", 8), bool(st.get("sky_jobs", 0)))
+
+
+_SKY_ROWS: dict = {}
+
+
+def sky_rows(cur: int) -> dict:
+    """VRAM rows Y -> 512 values of the set uploaded (decoded from the generated records)."""
+    import nes_skyline_gen as SG
+    if cur not in _SKY_ROWS:
+        sm = json.loads((OUT / "sky_gen.json").read_text(encoding="utf-8"))
+        _SKY_ROWS[cur] = SG.decode_set(sm, sm["sets"][cur]) if cur != 0xFF else {}
+    return _SKY_ROWS[cur]
+
+
 def render_diff(lay, rows, meta, st, g, nes_rgb) -> dict:
-    """What the kernel shows for jk/jh/vp(phase)/palette of the state, vs the Mesen screenshot, lines 63-177."""
+    """What the kernel shows for jk/jh/vp(phase)/palette of the state, vs the Mesen screenshot, lines 63-177.
+    Horizon lines and lines 83-88: Y from YTAB (hx) / ly (city.s), rows of the uploaded set (D20)."""
     from PIL import Image
     shot = np.asarray(Image.open(st["shot"]).convert("RGB")).astype(np.int16)
     pal = list(st["pal"])
     pal[9] = pal[6]                                 # BG2 slot 3: the message colour above line 59, the road colour in the band
     zones = meta["zones"]
     phase = (g["g_2B"] >> 4) & 15
+    sm = json.loads((OUT / "sky_gen.json").read_text(encoding="utf-8"))
+    srows = sky_rows(st.get("sky_cur", 0))
     nes = np.zeros((len(L.BAND), 256), dtype=np.int16)
     for i, Lb in enumerate(L.BAND):
         a0 = st["jh"] if Lb < 83 else st["jk"][(Lb - 83) // 2]
         s = L.scroll_x(a0)
         y = L.y_of_line(Lb)
+        if i < SKY_LINES:
+            y = sm["yt"][st["hx"] + i] if i < 13 else st["ly"][i - 13]
         pi = L.area_palette_index(y, zones)
         slots = [pal[0]] + pal[1 + 3 * pi:4 + 3 * pi]
         yy = y + (L.VAR_OFF if Lb in L.MARKED and L.mark_on(Lb, phase) else 0)
         xs = (s + np.arange(256)) & 511
-        nes[i] = np.array(slots)[rows[yy, xs]]
+        if i < SKY_LINES and (y in srows or y == sm["y_blank"]):
+            row = srows.get(y, np.zeros(512, np.uint8))
+            nes[i] = np.array(slots)[row[xs]]
+        else:
+            nes[i] = np.array(slots)[rows[yy, xs]]
     band = shot[70 - L.NES_DY:185 - L.NES_DY]
     d = np.any(band != nes_rgb[nes].astype(np.int16), axis=2)
     return {"bad": int(d.sum()), "lines": sorted({L.BAND[i] - L.NES_DY for i in np.nonzero(d.any(axis=1))[0]})[:10]}

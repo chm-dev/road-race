@@ -1,0 +1,269 @@
+{
+ "generated_by": "tools/atari_skyline_capture.py art",
+ "night": true,
+ "tod": null,
+ "note": "leg chosen on the map BY POKE ($3C/$B3); distance 129.0 and the final rise state ($0A10=$27 $0A0F=$56 $33=2) BY POKE; colours from VBI $BED4 (X=$13/COLPF0, A=COLPF1, Y=COLPF2); gtia = registers on the horizon line; NTSC",
+ "cities": [
+  {
+   "to": 3,
+   "to_name": "CHICAGO",
+   "from": 2,
+   "from_name": "MINNEAPOLIS",
+   "stick": "downright",
+   "map_tries": [
+    "MINNEAPOLIS downright -> 3"
+   ],
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$0C",
+   "leg_start": {
+    "skyline_bin": "skyline_c03_chicago",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 3
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "state": {
+    "$30": "$0C",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$02",
+    "$3D": "$03",
+    "$7C": "$8A",
+    "$07": "$02",
+    "$42": "$00",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c03_chicago",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/night_c03_chicago.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      4,
+      6,
+      0,
+      8,
+      0
+     ],
+     [
+      9,
+      4,
+      0,
+      8,
+      2,
+      0
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     12
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$04 $00 $08"
+   ],
+   "static_day": "$00 $F2 $7C",
+   "static_night": "$04 $00 $08",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    0
+   ]
+  },
+  {
+   "to": 11,
+   "to_name": "NEW YORK",
+   "from": 4,
+   "from_name": "DETROIT",
+   "stick": "downright",
+   "map_tries": [
+    "DETROIT downright -> 11"
+   ],
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$0C",
+   "leg_start": {
+    "skyline_bin": "skyline_c11_new_york",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 11
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$0c",
+    "$00",
+    "$0c"
+   ],
+   "state": {
+    "$30": "$0C",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$04",
+    "$3D": "$0B",
+    "$7C": "$8A",
+    "$07": "$02",
+    "$42": "$00",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c11_new_york",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/night_c11_new_york.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      4,
+      6,
+      0,
+      8,
+      0
+     ],
+     [
+      9,
+      12,
+      0,
+      12,
+      2,
+      0
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     12
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$0C $00 $0C"
+   ],
+   "static_day": "$72 $02 $7A",
+   "static_night": "$0C $00 $0C",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    0
+   ]
+  },
+  {
+   "to": 13,
+   "to_name": "LAS VEGAS",
+   "from": 7,
+   "from_name": "SALT LAKE",
+   "stick": "downleft",
+   "map_tries": [
+    "SALT LAKE downleft -> 13"
+   ],
+   "pokes": [
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$0A",
+   "leg_start": {
+    "skyline_bin": "skyline_c13_las_vegas",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 13
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$04",
+    "$00",
+    "$0c"
+   ],
+   "state": {
+    "$30": "$0A",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$07",
+    "$3D": "$0D",
+    "$7C": "$8A",
+    "$07": "$02",
+    "$42": "$00",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c13_las_vegas",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/night_c13_las_vegas.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      4,
+      6,
+      0,
+      8,
+      0
+     ],
+     [
+      9,
+      4,
+      0,
+      12,
+      2,
+      0
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     10
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$04 $00 $0C"
+   ],
+   "static_day": "$10 $42 $7C",
+   "static_night": "$04 $00 $0C",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    0
+   ]
+  }
+ ]
+}

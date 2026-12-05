@@ -32,4 +32,10 @@ extern uint8_t rd_overruns;
 /* dash.s: dashboard + message line (layout L1); called by road_init with the display off */
 void ds_boot(void) NO_OVERLAY_LOCALS;
 
+/* city.s / sky_up.s: city approach + skyline (D20).  sky_load_mesa() needs the display off. */
+void sky_load_mesa(void) NO_OVERLAY_LOCALS;  /* upload the mesa set of the leg terrain ($30) at once */
+void rd_leg_state(void) NO_OVERLAY_LOCALS;   /* PLACEHOLDER: next city + leg start state (SELECT+A) */
+extern uint8_t rd_leg_req;                   /* PLACEHOLDER: set by SELECT+A (road_live.s) */
+void road_leg_start(void) NO_OVERLAY_LOCALS; /* city.s: display off, leg state, mesa upload, display on */
+
 #endif /* NES_FRAME_H */

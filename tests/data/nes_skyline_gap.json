@@ -1,0 +1,327 @@
+{
+ "D20": "accepted: in the gap columns d 174-191 the right <= 27 NES px wrap; about 0.15 s, 1-2 times per city approach (mesa drift); skyline only if steering pans into the gap",
+ "skyline": {
+  "SEATTLE": {
+   "max_px_per_frame_in_gap": 190,
+   "max_lines_affected": 14,
+   "px_outside_gap": 0,
+   "strip_width_nes_px_max": 27
+  },
+  "BILLINGS": {
+   "max_px_per_frame_in_gap": 153,
+   "max_lines_affected": 11,
+   "px_outside_gap": 0,
+   "strip_width_nes_px_max": 27
+  },
+  "MINNEAPOLIS": {
+   "max_px_per_frame_in_gap": 224,
+   "max_lines_affected": 16,
+   "px_outside_gap": 0,
+   "strip_width_nes_px_max": 27
+  },
+  "CHICAGO": {
+   "max_px_per_frame_in_gap": 230,
+   "max_lines_affected": 19,
+   "px_outside_gap": 0,
+   "strip_width_nes_px_max": 27
+  },
+  "DETROIT": {
+   "max_px_per_frame_in_gap": 209,
+   "max_lines_affected": 16,
+   "px_outside_gap": 0,
+   "strip_width_nes_px_max": 27
+  },
+  "PORTLAND": {
+   "max_px_per_frame_in_gap": 282,
+   "max_lines_affected": 17,
+   "px_outside_gap": 0,
+   "strip_width_nes_px_max": 27
+  },
+  "SAN FRANCISCO": {
+   "max_px_per_frame_in_gap": 164,
+   "max_lines_affected": 12,
+   "px_outside_gap": 0,
+   "strip_width_nes_px_max": 27
+  },
+  "SALT LAKE": {
+   "max_px_per_frame_in_gap": 211,
+   "max_lines_affected": 15,
+   "px_outside_gap": 0,
+   "strip_width_nes_px_max": 27
+  },
+  "DENVER": {
+   "max_px_per_frame_in_gap": 372,
+   "max_lines_affected": 19,
+   "px_outside_gap": 0,
+   "strip_width_nes_px_max": 27
+  },
+  "ST. LOUIS": {
+   "max_px_per_frame_in_gap": 193,
+   "max_lines_affected": 16,
+   "px_outside_gap": 0,
+   "strip_width_nes_px_max": 27
+  },
+  "CINCINNATI": {
+   "max_px_per_frame_in_gap": 173,
+   "max_lines_affected": 10,
+   "px_outside_gap": 0,
+   "strip_width_nes_px_max": 27
+  },
+  "NEW YORK": {
+   "max_px_per_frame_in_gap": 187,
+   "max_lines_affected": 12,
+   "px_outside_gap": 0,
+   "strip_width_nes_px_max": 27
+  },
+  "LOS ANGELES": {
+   "max_px_per_frame_in_gap": 200,
+   "max_lines_affected": 16,
+   "px_outside_gap": 0,
+   "strip_width_nes_px_max": 27
+  },
+  "LAS VEGAS": {
+   "max_px_per_frame_in_gap": 196,
+   "max_lines_affected": 11,
+   "px_outside_gap": 0,
+   "strip_width_nes_px_max": 27
+  },
+  "ALBUQUERQUE": {
+   "max_px_per_frame_in_gap": 153,
+   "max_lines_affected": 11,
+   "px_outside_gap": 0,
+   "strip_width_nes_px_max": 27
+  },
+  "DALLAS": {
+   "max_px_per_frame_in_gap": 177,
+   "max_lines_affected": 13,
+   "px_outside_gap": 0,
+   "strip_width_nes_px_max": 27
+  },
+  "NASHVILLE": {
+   "max_px_per_frame_in_gap": 241,
+   "max_lines_affected": 15,
+   "px_outside_gap": 0,
+   "strip_width_nes_px_max": 27
+  },
+  "WASHINGTON": {
+   "max_px_per_frame_in_gap": 223,
+   "max_lines_affected": 17,
+   "px_outside_gap": 0,
+   "strip_width_nes_px_max": 27
+  },
+  "PHOENIX": {
+   "max_px_per_frame_in_gap": 240,
+   "max_lines_affected": 14,
+   "px_outside_gap": 0,
+   "strip_width_nes_px_max": 27
+  },
+  "EL PASO": {
+   "max_px_per_frame_in_gap": 153,
+   "max_lines_affected": 11,
+   "px_outside_gap": 0,
+   "strip_width_nes_px_max": 27
+  },
+  "HOUSTON": {
+   "max_px_per_frame_in_gap": 304,
+   "max_lines_affected": 18,
+   "px_outside_gap": 0,
+   "strip_width_nes_px_max": 27
+  },
+  "NEW ORLEANS": {
+   "max_px_per_frame_in_gap": 189,
+   "max_lines_affected": 14,
+   "px_outside_gap": 0,
+   "strip_width_nes_px_max": 27
+  },
+  "ATLANTA": {
+   "max_px_per_frame_in_gap": 202,
+   "max_lines_affected": 12,
+   "px_outside_gap": 0,
+   "strip_width_nes_px_max": 27
+  },
+  "CHARLOTTE": {
+   "max_px_per_frame_in_gap": 153,
+   "max_lines_affected": 11,
+   "px_outside_gap": 0,
+   "strip_width_nes_px_max": 27
+  },
+  "MIAMI": {
+   "max_px_per_frame_in_gap": 239,
+   "max_lines_affected": 14,
+   "px_outside_gap": 0,
+   "strip_width_nes_px_max": 27
+  }
+ },
+ "mesa_drift": {
+  "$09": {
+   "gap_crossings_with_visible_error": 11,
+   "max_px_per_frame": 155,
+   "run_lengths_atari_px": [
+    18,
+    18,
+    18,
+    18,
+    18,
+    18,
+    18,
+    18,
+    18,
+    18,
+    18
+   ],
+   "frames_per_crossing_at_1.5_to_2.25_px_per_frame": [
+    8.0,
+    12.0
+   ]
+  },
+  "$0A": {
+   "gap_crossings_with_visible_error": 9,
+   "max_px_per_frame": 123,
+   "run_lengths_atari_px": [
+    18,
+    18,
+    18,
+    14,
+    12,
+    12,
+    12,
+    12,
+    11
+   ],
+   "frames_per_crossing_at_1.5_to_2.25_px_per_frame": [
+    8.0,
+    12.0
+   ]
+  },
+  "$0B": {
+   "gap_crossings_with_visible_error": 11,
+   "max_px_per_frame": 122,
+   "run_lengths_atari_px": [
+    18,
+    18,
+    18,
+    18,
+    18,
+    18,
+    18,
+    18,
+    18,
+    5,
+    4
+   ],
+   "frames_per_crossing_at_1.5_to_2.25_px_per_frame": [
+    8.0,
+    12.0
+   ]
+  },
+  "$0C": {
+   "gap_crossings_with_visible_error": 8,
+   "max_px_per_frame": 119,
+   "run_lengths_atari_px": [
+    18,
+    18,
+    18,
+    18,
+    18,
+    15,
+    14,
+    7
+   ],
+   "frames_per_crossing_at_1.5_to_2.25_px_per_frame": [
+    8.0,
+    12.0
+   ]
+  },
+  "$0D": {
+   "gap_crossings_with_visible_error": 11,
+   "max_px_per_frame": 155,
+   "run_lengths_atari_px": [
+    18,
+    18,
+    18,
+    18,
+    18,
+    18,
+    18,
+    18,
+    18,
+    18,
+    18
+   ],
+   "frames_per_crossing_at_1.5_to_2.25_px_per_frame": [
+    8.0,
+    12.0
+   ]
+  },
+  "$0E": {
+   "gap_crossings_with_visible_error": 8,
+   "max_px_per_frame": 119,
+   "run_lengths_atari_px": [
+    18,
+    18,
+    18,
+    18,
+    18,
+    15,
+    14,
+    7
+   ],
+   "frames_per_crossing_at_1.5_to_2.25_px_per_frame": [
+    8.0,
+    12.0
+   ]
+  }
+ },
+ "skyline_start": {
+  "positions_in_gap": 160,
+  "positions": 2048,
+  "$7C_values_with_a_gap_start": [
+   0,
+   195
+  ],
+  "$7C_gap_list": [
+   0,
+   1,
+   2,
+   3,
+   172,
+   173,
+   174,
+   175,
+   176,
+   177,
+   178,
+   179,
+   180,
+   181,
+   182,
+   183,
+   184,
+   185,
+   186,
+   187,
+   188,
+   189,
+   190,
+   191,
+   192,
+   193,
+   194,
+   195
+  ],
+  "$7C_seen_on_straight_road_in_7_traces": [
+   79,
+   103
+  ],
+  "note": "the rise needs $5E & $F8 = 0 (straight road); without steering d stays fixed for the whole rise (LMS += $30 = one row per mile): a start in the gap would wrap for the whole rise, a start in the traced $7C range needs a steering pan of >= the distance to d 174 to reach it",
+  "d_range_for_traced_$7C": [
+   70,
+   101
+  ],
+  "pan_to_gap_atari_px": 73
+ },
+ "skyline_worst": [
+  "DENVER",
+  372
+ ]
+}

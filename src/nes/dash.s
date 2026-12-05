@@ -5,9 +5,10 @@
 ; without decimal mode (the 2A03 has none):
 ;   every frame (_ds_every):  $A8CA-$A8F8 overrev_check (rpm box blink, P3 HPOS), $A8FB-$A926 rpm needle target
 ;     $BB22 + rpm digits, $A929-$A95D fuel_burn, $A95F-$A97A low-fuel glyphs, $A97D-$A98B radar light,
-;     $A9C1-$A9D4 timer tick (sub_844D), $AA04-$AA55 distance (miles to go + dist_frac; the gas-sign / arrival /
-;     city parts of that block are Stage 5), the fuel marker (M1 rule) and radar light (M0) as sprites, the message colour
+;     $A9C1-$A9D4 timer tick (sub_844D), the fuel marker (M1 rule) and radar light (M0) as sprites, the message colour
 ;     (COLPF0 = frame_ctr, VBI $BF75).
+;   _ds_distance: $AA20-$AA55 distance (miles to go + dist_frac), called by city.s _rd_city in the Atari's order
+;     (D20; the gas sign is Stage 5).
 ;   dashboard frames (_ds_tail, parity DS_PARITY): $BA5A-$BBF8 dash_digits: timer digits, odometer rolling strip
 ;     offsets, rpm needle step ($BB21), mph needle step the short way ($BB5C), mph digits ($BBC9).
 ; PLACEHOLDERS until Stage 5: the rpm byte $AC and the gear $1F (derived from the speed below), the trigger (= pad A),
@@ -27,7 +28,7 @@
         .module dash
         .include    "global.s"
 
-        .globl  _ds_every, _ds_tail, _ds_render, _ds_boot, _ds_drain, _ds_msgcol
+        .globl  _ds_every, _ds_tail, _ds_render, _ds_boot, _ds_drain, _ds_msgcol, _ds_distance
         .globl  _ds_every_end, _ds_dash_begin, _ds_dash_end, _ds_parity
         .globl  _ds_q, _ds_qn, _ds_qh, ds_qw, _ds_ac, _ds_hposp3, _ds_hposm0, _ds_msg_want, _ds_msg_cur
         .globl  _ds_msg_next, _ds_nframes, _ds_nbuilds, _ds_in_speed, _ds_in_bb22, _ds_built, _ds_skipped
@@ -240,39 +241,8 @@ _ds_every::
         jmp     59$
 51$:    jsr     bcd_dec
         sta     g_37
-59$:    ; ---- AA04 distance: dist_frac += tab_9173[...] (BCD), carries -> miles to go x10 -= n (BCD)
-        lda     *g_5F
-        and     g_5C
-        beq     69$
-        ldy     #0
-        cmp     #0x60
-        bcc     61$
-        sbc     #0x60
-        iny
-61$:    lsr     a
-        lsr     a
-        tax
-        lda     _T9173,x
-        sty     *ds_t3
-        jsr     bcd_add_frac            ; A = dist_frac + A (BCD), C = carry
-        sta     g_6C
-        ldy     *ds_t3
-        bcc     62$
-        iny
-62$:    sty     *ds_t0
-        tya
-        beq     69$
-        lda     g_39
-        jsr     bcd_sub_t0
-        sta     g_39
-        bcs     69$
-        lda     g_3A
-        bne     63$
-        sta     g_39                    ; AA4B: floor at 0
-        beq     69$
-63$:    jsr     bcd_dec
-        sta     g_3A
-69$:    ; ---- D26 fuel marker (Atari M1 rule: one line per 2 fuel units, the vertical gauge of the user's layout):
+59$:    ; ---- AA04 distance: moved to _ds_distance, called by city.s _rd_city in the Atari's order (D20)
+        ; ---- D26 fuel marker (Atari M1 rule: one line per 2 fuel units, the vertical gauge of the user's layout):
         ;      2 x 8x16 sprites (8 + 4 px wide, 3 lines), in front of BG; sprite palette 1 (red) while fuel is in
         ;      the bottom quarter of the $2A tank (fuel < DSC_MARK_RED), else palette 0 (Atari yellow $1C)
         lda     g_23
@@ -312,6 +282,42 @@ _ds_every::
 71$:    sta     OAM_LIGHT+0
 _ds_every_end::
         rts
+
+; ---- AA20-AA55 distance: dist_frac += tab_9173[...] (BCD), carries -> miles to go x10 -= n (BCD).  Called from
+;      city.s _rd_city between the $AA04 snapshot and the $AA7C skyline rise, as on the Atari.
+_ds_distance::
+        lda     *g_5F
+        and     g_5C
+        beq     69$
+        ldy     #0
+        cmp     #0x60
+        bcc     61$
+        sbc     #0x60
+        iny
+61$:    lsr     a
+        lsr     a
+        tax
+        lda     _T9173,x
+        sty     *ds_t3
+        jsr     bcd_add_frac            ; A = dist_frac + A (BCD), C = carry
+        sta     g_6C
+        ldy     *ds_t3
+        bcc     62$
+        iny
+62$:    sty     *ds_t0
+        tya
+        beq     69$
+        lda     g_39
+        jsr     bcd_sub_t0
+        sta     g_39
+        bcs     69$
+        lda     g_3A
+        bne     63$
+        sta     g_39                    ; AA4B: floor at 0
+        beq     69$
+63$:    jsr     bcd_dec
+        sta     g_3A
+69$:    rts
 
 _ds_parity::    .db     DS_PARITY       ; (tests)
 ; ---- placeholder rpm bands per gear (auto_gear bands 0-15, 16-31, 32-63, 64-127)
@@ -746,11 +752,12 @@ _ds_drain::
         adc     #10
         tax
         cpx     *_ds_qn
+        dec     *ds_cnt                 ; (C kept: queue end) every drained stripe counts
         bcs     8$
-        dec     *ds_cnt
         bne     1$
 8$:     stx     *_ds_qh
-9$:     rts
+9$:     lda     *ds_cnt                 ; A = budget left (cap - stripes drained): the skyline upload uses it
+        rts
 
 ; =====================================================================================================
 ; boot (display off, after rd_reset): values of the start state, every unit and the message drawn directly

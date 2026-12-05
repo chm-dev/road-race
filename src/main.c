@@ -19,5 +19,11 @@ void main(void)
         rd_kernel();           /* window A idle -> hit line 59 -> band lines 63-177 -> dashboard palettes */
         rd_frame();            /* window B: road logic of the next frame */
         rd_wait();             /* NMI: OAM DMA, palette, scroll */
+        if (rd_leg_req) {      /* PLACEHOLDER (SELECT+A): next city, leg restart with the display off */
+            rd_leg_req = 0;
+            road_leg_start();
+            rd_frame();        /* the restarted state's palette / jk / jh for the first band */
+            rd_wait();
+        }
     }
 }

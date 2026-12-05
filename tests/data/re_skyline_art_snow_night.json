@@ -1,0 +1,106 @@
+{
+ "generated_by": "tools/atari_skyline_capture.py art",
+ "night": false,
+ "tod": "75:14;74:2",
+ "note": "leg chosen on the map BY POKE ($3C/$B3); distance 129.0 and the final rise state ($0A10=$27 $0A0F=$56 $33=2) BY POKE; colours from VBI $BED4 (X=$13/COLPF0, A=COLPF1, Y=COLPF2); gtia = registers on the horizon line; NTSC",
+ "cities": [
+  {
+   "to": 8,
+   "to_name": "DENVER",
+   "from": 1,
+   "from_name": "BILLINGS",
+   "stick": "downleft",
+   "map_tries": [
+    "BILLINGS downleft -> 8"
+   ],
+   "pokes": [
+    "75:14",
+    "74:02",
+    "3A:12",
+    "39:90"
+   ],
+   "terrain": "$0D",
+   "leg_start": {
+    "skyline_bin": "skyline_c08_denver",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": [],
+    "city_to": 8
+   },
+   "rise_poked_at_frame": 9,
+   "gtia_line": 77,
+   "gtia_COLPF0_1_2": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "state": {
+    "$30": "$0D",
+    "$33": "$02",
+    "$34": "$80",
+    "$3C": "$01",
+    "$3D": "$08",
+    "$7C": "$8A",
+    "$07": "$02",
+    "$42": "$06",
+    "$5F": "$00",
+    "$0A0F": "$56",
+    "$0A10": "$27"
+   },
+   "full_rise": {
+    "skyline_bin": "skyline_c08_denver",
+    "rows41_58_vs_bin_bytes_differ": 0,
+    "rows_differ": [],
+    "bitmap_vs_static_rebuild_bytes_differ": 0,
+    "differ_addrs": []
+   },
+   "shot": "shots/city/live/day_tod_c08_denver.png",
+   "colour_writes": {
+    "fields": "frame, X=$13 (COLPF0), A=COLPF1, Y=COLPF2, $33, $42 (on change)",
+    "log": [
+     [
+      0,
+      10,
+      12,
+      13,
+      8,
+      14
+     ],
+     [
+      1,
+      4,
+      6,
+      8,
+      8,
+      6
+     ],
+     [
+      9,
+      4,
+      0,
+      8,
+      2,
+      6
+     ]
+    ]
+   },
+   "fog_test_y": [
+    [
+     9,
+     13
+    ]
+   ],
+   "colours_skyline_phase": [
+    "$04 $00 $08"
+   ],
+   "static_day": "$02 $80 $88",
+   "static_night": "$04 $00 $08",
+   "frames_logged": 130,
+   "ground_colour_42": [
+    6,
+    14
+   ]
+  }
+ ]
+}

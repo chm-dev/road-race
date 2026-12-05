@@ -5,6 +5,7 @@
 ; TC/TN/TX page-aligned (lda abs,y never crosses), no branches: constant 114/114/113 cycles.
 ;
         .module road_kernel
+        .globl  _sky_YT, _sky_YC, _rd_hx, _rd_ly, _rd_lc
         .globl  _rd_kernel, _rdk_hit, _rdk_band, _rdk_tail, _rdk_done, _rd_road_z, _shadow_PPUMASK, _rd_jk_build, _rd_jk, _rd_jh
         .globl  _rd_vp, _rd_ytmp, _rd_dummy, _rd_TX, _rd_TC, _rd_TN
         .area   _CODE
@@ -39,14 +40,12 @@ _rdk_hit::
         jsr     rd_sled_end-22  ; 56
 _rdk_band::
         ; ---- line 0 beam 70 NES 63 row Y 96 (114 cycles)
-        lda     #96
-        sta     *_rd_ytmp
-        nop
-        nop
-        bit     *_rd_dummy
+        ldx     *_rd_hx         ; 3: YTAB index of the frame (city.s)
+        lda     _sky_YT+0,x   ; 4 (page-aligned: never crosses)
+        sta     *_rd_ytmp       ; 3
         ldy     _rd_jh          ; 4 abs
         lda     _rd_TC,y
-        ora     #0x80
+        ora     _sky_YC+0,x   ; 4: coarse-Y bits of the row
         tax
         lda     _rd_TN,y
         sta     0x2006          ; NT bit (t only)
@@ -60,14 +59,12 @@ _rdk_band::
         bit     *_rd_dummy     ; 3
         jsr     rd_sled_end-21  ; 54
         ; ---- line 1 beam 71 NES 64 row Y 97 (114 cycles)
-        lda     #97
-        sta     *_rd_ytmp
-        nop
-        nop
-        bit     *_rd_dummy
+        ldx     *_rd_hx         ; 3: YTAB index of the frame (city.s)
+        lda     _sky_YT+1,x   ; 4 (page-aligned: never crosses)
+        sta     *_rd_ytmp       ; 3
         ldy     _rd_jh          ; 4 abs
         lda     _rd_TC,y
-        ora     #0x80
+        ora     _sky_YC+1,x   ; 4: coarse-Y bits of the row
         tax
         lda     _rd_TN,y
         sta     0x2006          ; NT bit (t only)
@@ -79,14 +76,12 @@ _rdk_band::
         bit     *_rd_dummy     ; 3
         jsr     rd_sled_end-24  ; 60
         ; ---- line 2 beam 72 NES 65 row Y 98 (113 cycles)
-        lda     #98
-        sta     *_rd_ytmp
-        nop
-        nop
-        bit     *_rd_dummy
+        ldx     *_rd_hx         ; 3: YTAB index of the frame (city.s)
+        lda     _sky_YT+2,x   ; 4 (page-aligned: never crosses)
+        sta     *_rd_ytmp       ; 3
         ldy     _rd_jh          ; 4 abs
         lda     _rd_TC,y
-        ora     #0x80
+        ora     _sky_YC+2,x   ; 4: coarse-Y bits of the row
         tax
         lda     _rd_TN,y
         sta     0x2006          ; NT bit (t only)
@@ -97,14 +92,12 @@ _rdk_band::
         stx     0x2006          ; v <- t
         jsr     rd_sled_end-25  ; 62
         ; ---- line 3 beam 73 NES 66 row Y 99 (114 cycles)
-        lda     #99
-        sta     *_rd_ytmp
-        nop
-        nop
-        bit     *_rd_dummy
+        ldx     *_rd_hx         ; 3: YTAB index of the frame (city.s)
+        lda     _sky_YT+3,x   ; 4 (page-aligned: never crosses)
+        sta     *_rd_ytmp       ; 3
         ldy     _rd_jh          ; 4 abs
         lda     _rd_TC,y
-        ora     #0x80
+        ora     _sky_YC+3,x   ; 4: coarse-Y bits of the row
         tax
         lda     _rd_TN,y
         sta     0x2006          ; NT bit (t only)
@@ -116,14 +109,12 @@ _rdk_band::
         bit     *_rd_dummy     ; 3
         jsr     rd_sled_end-24  ; 60
         ; ---- line 4 beam 74 NES 67 row Y 100 (114 cycles)
-        lda     #100
-        sta     *_rd_ytmp
-        nop
-        nop
-        bit     *_rd_dummy
+        ldx     *_rd_hx         ; 3: YTAB index of the frame (city.s)
+        lda     _sky_YT+4,x   ; 4 (page-aligned: never crosses)
+        sta     *_rd_ytmp       ; 3
         ldy     _rd_jh          ; 4 abs
         lda     _rd_TC,y
-        ora     #0x80
+        ora     _sky_YC+4,x   ; 4: coarse-Y bits of the row
         tax
         lda     _rd_TN,y
         sta     0x2006          ; NT bit (t only)
@@ -135,14 +126,12 @@ _rdk_band::
         bit     *_rd_dummy     ; 3
         jsr     rd_sled_end-24  ; 60
         ; ---- line 5 beam 75 NES 68 row Y 101 (113 cycles)
-        lda     #101
-        sta     *_rd_ytmp
-        nop
-        nop
-        bit     *_rd_dummy
+        ldx     *_rd_hx         ; 3: YTAB index of the frame (city.s)
+        lda     _sky_YT+5,x   ; 4 (page-aligned: never crosses)
+        sta     *_rd_ytmp       ; 3
         ldy     _rd_jh          ; 4 abs
         lda     _rd_TC,y
-        ora     #0x80
+        ora     _sky_YC+5,x   ; 4: coarse-Y bits of the row
         tax
         lda     _rd_TN,y
         sta     0x2006          ; NT bit (t only)
@@ -153,14 +142,12 @@ _rdk_band::
         stx     0x2006          ; v <- t
         jsr     rd_sled_end-25  ; 62
         ; ---- line 6 beam 76 NES 69 row Y 102 (114 cycles)
-        lda     #102
-        sta     *_rd_ytmp
-        nop
-        nop
-        bit     *_rd_dummy
+        ldx     *_rd_hx         ; 3: YTAB index of the frame (city.s)
+        lda     _sky_YT+6,x   ; 4 (page-aligned: never crosses)
+        sta     *_rd_ytmp       ; 3
         ldy     _rd_jh          ; 4 abs
         lda     _rd_TC,y
-        ora     #0x80
+        ora     _sky_YC+6,x   ; 4: coarse-Y bits of the row
         tax
         lda     _rd_TN,y
         sta     0x2006          ; NT bit (t only)
@@ -172,14 +159,12 @@ _rdk_band::
         bit     *_rd_dummy     ; 3
         jsr     rd_sled_end-24  ; 60
         ; ---- line 7 beam 77 NES 70 row Y 103 (114 cycles)
-        lda     #103
-        sta     *_rd_ytmp
-        nop
-        nop
-        bit     *_rd_dummy
+        ldx     *_rd_hx         ; 3: YTAB index of the frame (city.s)
+        lda     _sky_YT+7,x   ; 4 (page-aligned: never crosses)
+        sta     *_rd_ytmp       ; 3
         ldy     _rd_jh          ; 4 abs
         lda     _rd_TC,y
-        ora     #0x80
+        ora     _sky_YC+7,x   ; 4: coarse-Y bits of the row
         tax
         lda     _rd_TN,y
         sta     0x2006          ; NT bit (t only)
@@ -191,14 +176,12 @@ _rdk_band::
         bit     *_rd_dummy     ; 3
         jsr     rd_sled_end-24  ; 60
         ; ---- line 8 beam 78 NES 71 row Y 104 (113 cycles)
-        lda     #104
-        sta     *_rd_ytmp
-        nop
-        nop
-        bit     *_rd_dummy
+        ldx     *_rd_hx         ; 3: YTAB index of the frame (city.s)
+        lda     _sky_YT+8,x   ; 4 (page-aligned: never crosses)
+        sta     *_rd_ytmp       ; 3
         ldy     _rd_jh          ; 4 abs
         lda     _rd_TC,y
-        ora     #0xA0
+        ora     _sky_YC+8,x   ; 4: coarse-Y bits of the row
         tax
         lda     _rd_TN,y
         sta     0x2006          ; NT bit (t only)
@@ -209,14 +192,12 @@ _rdk_band::
         stx     0x2006          ; v <- t
         jsr     rd_sled_end-25  ; 62
         ; ---- line 9 beam 79 NES 72 row Y 105 (114 cycles)
-        lda     #105
-        sta     *_rd_ytmp
-        nop
-        nop
-        bit     *_rd_dummy
+        ldx     *_rd_hx         ; 3: YTAB index of the frame (city.s)
+        lda     _sky_YT+9,x   ; 4 (page-aligned: never crosses)
+        sta     *_rd_ytmp       ; 3
         ldy     _rd_jh          ; 4 abs
         lda     _rd_TC,y
-        ora     #0xA0
+        ora     _sky_YC+9,x   ; 4: coarse-Y bits of the row
         tax
         lda     _rd_TN,y
         sta     0x2006          ; NT bit (t only)
@@ -228,14 +209,12 @@ _rdk_band::
         bit     *_rd_dummy     ; 3
         jsr     rd_sled_end-24  ; 60
         ; ---- line 10 beam 80 NES 73 row Y 106 (114 cycles)
-        lda     #106
-        sta     *_rd_ytmp
-        nop
-        nop
-        bit     *_rd_dummy
+        ldx     *_rd_hx         ; 3: YTAB index of the frame (city.s)
+        lda     _sky_YT+10,x   ; 4 (page-aligned: never crosses)
+        sta     *_rd_ytmp       ; 3
         ldy     _rd_jh          ; 4 abs
         lda     _rd_TC,y
-        ora     #0xA0
+        ora     _sky_YC+10,x   ; 4: coarse-Y bits of the row
         tax
         lda     _rd_TN,y
         sta     0x2006          ; NT bit (t only)
@@ -247,14 +226,12 @@ _rdk_band::
         bit     *_rd_dummy     ; 3
         jsr     rd_sled_end-24  ; 60
         ; ---- line 11 beam 81 NES 74 row Y 107 (113 cycles)
-        lda     #107
-        sta     *_rd_ytmp
-        nop
-        nop
-        bit     *_rd_dummy
+        ldx     *_rd_hx         ; 3: YTAB index of the frame (city.s)
+        lda     _sky_YT+11,x   ; 4 (page-aligned: never crosses)
+        sta     *_rd_ytmp       ; 3
         ldy     _rd_jh          ; 4 abs
         lda     _rd_TC,y
-        ora     #0xA0
+        ora     _sky_YC+11,x   ; 4: coarse-Y bits of the row
         tax
         lda     _rd_TN,y
         sta     0x2006          ; NT bit (t only)
@@ -265,14 +242,12 @@ _rdk_band::
         stx     0x2006          ; v <- t
         jsr     rd_sled_end-25  ; 62
         ; ---- line 12 beam 82 NES 75 row Y 108 (114 cycles)
-        lda     #108
-        sta     *_rd_ytmp
-        nop
-        nop
-        bit     *_rd_dummy
+        ldx     *_rd_hx         ; 3: YTAB index of the frame (city.s)
+        lda     _sky_YT+12,x   ; 4 (page-aligned: never crosses)
+        sta     *_rd_ytmp       ; 3
         ldy     _rd_jh          ; 4 abs
         lda     _rd_TC,y
-        ora     #0xA0
+        ora     _sky_YC+12,x   ; 4: coarse-Y bits of the row
         tax
         lda     _rd_TN,y
         sta     0x2006          ; NT bit (t only)
@@ -284,18 +259,17 @@ _rdk_band::
         bit     *_rd_dummy     ; 3
         jsr     rd_sled_end-24  ; 60
         ; ---- line 13 beam 83 NES 76 row Y 112 (114 cycles)
-        lda     #112
-        sta     *_rd_ytmp
         nop
         nop
         bit     *_rd_dummy
+        bit     *_rd_dummy
         ldy     _rd_jk+0          ; 4 abs
         lda     _rd_TC,y
-        ora     #0xC0
+        ora     _rd_lc+0      ; 4: coarse-Y bits (road row or skyline row)
         tax
         lda     _rd_TN,y
         sta     0x2006          ; NT bit (t only)
-        lda     *_rd_ytmp
+        lda     *_rd_ly+0      ; 3: Y (city.s)
         sta     0x2005          ; Y (t only)
         lda     _rd_TX,y
         sta     0x2005          ; X: fine X now (hblank)
@@ -303,36 +277,34 @@ _rdk_band::
         bit     *_rd_dummy     ; 3
         jsr     rd_sled_end-24  ; 60
         ; ---- line 14 beam 84 NES 77 row Y 113 (113 cycles)
-        lda     #113
-        sta     *_rd_ytmp
         nop
         nop
         bit     *_rd_dummy
+        bit     *_rd_dummy
         ldy     _rd_jk+0          ; 4 abs
         lda     _rd_TC,y
-        ora     #0xC0
+        ora     _rd_lc+1      ; 4: coarse-Y bits (road row or skyline row)
         tax
         lda     _rd_TN,y
         sta     0x2006          ; NT bit (t only)
-        lda     *_rd_ytmp
+        lda     *_rd_ly+1      ; 3: Y (city.s)
         sta     0x2005          ; Y (t only)
         lda     _rd_TX,y
         sta     0x2005          ; X: fine X now (hblank)
         stx     0x2006          ; v <- t
         jsr     rd_sled_end-25  ; 62
         ; ---- line 15 beam 85 NES 78 row Y 114 (114 cycles)
-        lda     #114
-        sta     *_rd_ytmp
         nop
         nop
         bit     *_rd_dummy
+        bit     *_rd_dummy
         ldy     _rd_jk+1          ; 4 abs
         lda     _rd_TC,y
-        ora     #0xC0
+        ora     _rd_lc+2      ; 4: coarse-Y bits (road row or skyline row)
         tax
         lda     _rd_TN,y
         sta     0x2006          ; NT bit (t only)
-        lda     *_rd_ytmp
+        lda     *_rd_ly+2      ; 3: Y (city.s)
         sta     0x2005          ; Y (t only)
         lda     _rd_TX,y
         sta     0x2005          ; X: fine X now (hblank)
@@ -340,18 +312,17 @@ _rdk_band::
         bit     *_rd_dummy     ; 3
         jsr     rd_sled_end-24  ; 60
         ; ---- line 16 beam 86 NES 79 row Y 115 (114 cycles)
-        lda     #115
-        sta     *_rd_ytmp
         nop
         nop
         bit     *_rd_dummy
+        bit     *_rd_dummy
         ldy     _rd_jk+1          ; 4 abs
         lda     _rd_TC,y
-        ora     #0xC0
+        ora     _rd_lc+3      ; 4: coarse-Y bits (road row or skyline row)
         tax
         lda     _rd_TN,y
         sta     0x2006          ; NT bit (t only)
-        lda     *_rd_ytmp
+        lda     *_rd_ly+3      ; 3: Y (city.s)
         sta     0x2005          ; Y (t only)
         lda     _rd_TX,y
         sta     0x2005          ; X: fine X now (hblank)
@@ -359,36 +330,34 @@ _rdk_band::
         bit     *_rd_dummy     ; 3
         jsr     rd_sled_end-24  ; 60
         ; ---- line 17 beam 87 NES 80 row Y 116 (113 cycles)
-        lda     #116
-        sta     *_rd_ytmp
         nop
         nop
         bit     *_rd_dummy
+        bit     *_rd_dummy
         ldy     _rd_jk+2          ; 4 abs
         lda     _rd_TC,y
-        ora     #0xC0
+        ora     _rd_lc+4      ; 4: coarse-Y bits (road row or skyline row)
         tax
         lda     _rd_TN,y
         sta     0x2006          ; NT bit (t only)
-        lda     *_rd_ytmp
+        lda     *_rd_ly+4      ; 3: Y (city.s)
         sta     0x2005          ; Y (t only)
         lda     _rd_TX,y
         sta     0x2005          ; X: fine X now (hblank)
         stx     0x2006          ; v <- t
         jsr     rd_sled_end-25  ; 62
         ; ---- line 18 beam 88 NES 81 row Y 117 (114 cycles)
-        lda     #117
-        sta     *_rd_ytmp
         nop
         nop
         bit     *_rd_dummy
+        bit     *_rd_dummy
         ldy     _rd_jk+2          ; 4 abs
         lda     _rd_TC,y
-        ora     #0xC0
+        ora     _rd_lc+5      ; 4: coarse-Y bits (road row or skyline row)
         tax
         lda     _rd_TN,y
         sta     0x2006          ; NT bit (t only)
-        lda     *_rd_ytmp
+        lda     *_rd_ly+5      ; 3: Y (city.s)
         sta     0x2005          ; Y (t only)
         lda     _rd_TX,y
         sta     0x2005          ; X: fine X now (hblank)

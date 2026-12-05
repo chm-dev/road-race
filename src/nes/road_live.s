@@ -14,25 +14,27 @@
 ;   $7B19-$7B46 band_tables (band ends + band colour base); horizon/road colours as the VBI/DLI pick them
 ;   (tools/road_model.py vbi_state/decode).
 ; NES-only (replacing Atari display code): jk build (gen/road_kernel.s, replaces $B5F9), marking-variant
-; pointer vp (replaces the 47-step bitmap loop), horizon a0 jh, palette, zone colours (ZoneColours:
-; reference line per attribute zone + 5-frame hold + contrast rule, tools/spike_a_layout.py).
+; pointer vp (replaces the 47-step bitmap loop), palette, zone colours (ZoneColours: reference line per
+; attribute zone + 5-frame hold + contrast rule, tools/spike_a_layout.py).  City approach / skyline (D20):
+; city.s ($A9D7-$AACE, VBI colours $BE70-$BECB, horizon jh / YTAB rows, lines 83-88), sky_up.s (set upload).
 ;
 ; NOT carried over yet (Stage 5): road objects/traffic ($AD21-$AED0, $B07F), speed_update/gears/engine
 ; (the speed below is a PLACEHOLDER), hour_update/tod ($79 is a placeholder set with SELECT+left/right),
-; off-road ($A306), police, tunes, city approach/skyline, dusk sky ramp, horizon objects.
+; off-road ($A306), police, tunes (arrival WELCOME), gas sign, dusk sky ramp, horizon objects.
 ;
         .module road_live
 
         .globl  _rd_frame, _rd_reset, _rd_wait, _rd_wait_exit
         .globl  _rd_jk, _rd_jh, _rd_vp, _rd_ytmp, _rd_dummy, _rd_road_z
         .globl  _ds_every, _ds_tail, _ds_render, _ds_msgcol, _ds_msg_want
-        .globl  _rd_pad, _rd_test_ctl, _rd_test_pad, _rd_overruns, _rd_nbegin, _rd_nend
+        .globl  _rd_pad, _rd_test_ctl, _rd_test_pad, _rd_overruns, _rd_nbegin, _rd_nend, _rd_leg_req
+        .globl  _rd_city, _rd_sky, _rd_city_col, _rd_skip_state, _rd_sky_init
         .globl  _rd_zwant, _rd_zcur, _rd_bandbase
         .globl  _rd_frame_begin, _rd_frame_end, _rd_pal_end, _rd_geo_begin, _rd_geo_end, _rd_jk_end
         .globl  _rd_steer_begin, _rd_steer_end, _rd_zone_begin, _rd_zone_end
         .globl  _rd_jk_build, _atari_geometry, _atari_accumulate, _rd_state_init
         .globl  __crt0_paletteShadow, _sys_time
-        .globl  _rd_var, _rd_a2n, _rd_ref_t, _rd_kh, _T1400, _T9273, _T90E1, _T91E1
+        .globl  _rd_var, _rd_a2n, _rd_a2n_sky, _rd_ref_t, _rd_kh, _T1400, _T9273, _T90E1, _T91E1
         .globl  g_5E, g_60, g_6D, g_26, g_28, g_5F, g_2F, g_09, g_0A
         .globl  g_00, g_02, g_07, g_0B, g_27, g_29, g_2B, g_30, g_31, g_32, g_34, g_3F, g_42
         .globl  g_5A, g_5B, g_5C, g_5D, g_61, g_69, g_6A, g_76, g_77, g_79, g_FC, g_hzlo, g_hzhi, g_17, g_19, g_23
@@ -43,6 +45,7 @@
 PAD_A     = 0x80
 PAD_B     = 0x40
 PAD_SEL   = 0x20
+PAD_START = 0x10
 PAD_UP    = 0x08
 PAD_DOWN  = 0x04
 PAD_LEFT  = 0x02
@@ -68,7 +71,8 @@ _rd_pad::       .ds 1                   ; NES pad: A B Sel Start Up Down Left Ri
 _rd_pad_prev::  .ds 1
 _rd_test_ctl::  .ds 1                   ; tests: bit 0 -> the pad reads _rd_test_pad, bit 1 -> freeze
 _rd_test_pad::  .ds 1
-_rd_porta::     .ds 1                   ; emulated Atari PORTA (stick 0 = low nibble, active low)
+_rd_leg_req::   .ds 1                   ; PLACEHOLDER: SELECT+A asked for the next city (src/main.c)
+_rd_porta::     .ds 1                  ; emulated Atari PORTA (stick 0 = low nibble, active low)
 _rd_t0::        .ds 1                   ; sys_time low byte when this frame's logic started
 _rd_overruns::  .ds 1                   ; logic still running at the NMI (count)
 _rd_nbegin::    .ds 2                   ; logic frames started / finished (tests: consistent state if equal)
@@ -96,8 +100,10 @@ _rd_reset::
         lda     #0
         sta     _rd_zvalid
         sta     _rd_test_ctl
+        sta     _rd_leg_req
         sta     _rd_overruns
         sta     _rd_pad
+        jsr     _rd_sky_init            ; city.s: lines 83-88 rows written by the first _rd_sky
         jmp     rd_vp_set
 
 ; wait for the NMI that follows this frame's logic.  Overrun guard: if it already came while the logic
@@ -145,6 +151,7 @@ _rd_frame_begin::
         ldx     g_5A
         sta     g_5A
         stx     g_5B
+        jsr     _rd_city                ; A9C1/A9D7-AACE city approach + distance (city.s, bank 0)
 _rd_steer_begin::
         jsr     steer_input
 _rd_steer_end::
@@ -154,8 +161,7 @@ _rd_steer_end::
         dec     *g_09
 1$:     jsr     rd_colours              ; band ends, colours, palette shadow (before the slow part)
 _rd_pal_end::
-        jsr     rd_horizon
-        jsr     _ds_every               ; dashboard inputs, every frame (dash.s)
+        jsr     _ds_every              ; dashboard inputs, every frame (dash.s)
         bit     *g_2F
         bmi     rdf_odd
 _rd_geo_begin::
@@ -168,7 +174,8 @@ _rd_jk_end::
 rdf_odd:
         jsr     rd_markings             ; odd frames
 rdf_end:
-        jsr     _ds_tail                ; dashboard frame on its parity (dash.s DS_PARITY)
+        jsr     _rd_sky                 ; horizon jh / YTAB index / lines 83-88 for the next band (city.s, D20)
+        jsr     _ds_tail               ; dashboard frame on its parity (dash.s DS_PARITY)
         inc     _rd_nend
         bne     _rd_frame_end
         inc     _rd_nend+1
@@ -243,8 +250,19 @@ rd_placeholder:
         lda     g_17
         eor     #0x80
         sta     g_17
-44$:    jmp     6$
-5$:     lda     _rd_pad                 ; left -> PORTA bit 2 low, right -> bit 3 low
+44$:    txa                             ; city test helpers (PLACEHOLDER, D20; city.s):
+        and     #PAD_A                  ;   SELECT+A: next destination city, leg start at 131.0 miles (src/main.c
+        beq     45$                     ;   restarts the leg with the display off: mesa set upload)
+        lda     #1
+        sta     _rd_leg_req
+45$:    jmp     6$
+5$:     lda     _rd_pad_prev            ;   START: jump to the end of the drift (skyline switch next frame)
+        eor     #0xFF
+        and     _rd_pad
+        and     #PAD_START
+        beq     52$
+        jsr     _rd_skip_state
+52$:    lda     _rd_pad                 ; left -> PORTA bit 2 low, right -> bit 3 low
         and     #PAD_LEFT
         beq     51$
         lda     #0xFB
@@ -668,9 +686,7 @@ rd_colours:
 3$:     sty     _rd_bandbase
         ; ---- sky = COLBK $00 (VBI; the dusk ramp of beam 73-78 is not ported: one backdrop)
         lda     g_00
-        lsr     a
-        tax
-        lda     _rd_a2n,x
+        jsr     rd_sky_n                ; sky + horizon use the grey ladder (_rd_a2n_sky)
         sta     __crt0_paletteShadow+0
         ; ---- horizon PF0 ($13) / PF1 / PF2: snow at night 4/6/8, else tables by ($42 ? terrain : hour)
         lda     g_42
@@ -692,21 +708,16 @@ rd_colours:
         sta     *0xA7
         lda     _T91E1+0x10,x                ; PF0 ($13)
         ldx     *0xA7
-6$:     ; A = PF0, X = PF1, Y = PF2 (Atari)
-        lsr     a
+6$:     jsr     _rd_city_col            ; VBI $BE72-$BECB: the city's colours while $33 != 8 (city.s)
+        ; A = PF0, X = PF1, Y = PF2 (Atari)
         sty     *0xA7
-        tay
-        lda     _rd_a2n,y
+        jsr     rd_sky_n                ; (keeps X)
         sta     __crt0_paletteShadow+1
         txa
-        lsr     a
-        tay
-        lda     _rd_a2n,y
+        jsr     rd_sky_n
         sta     __crt0_paletteShadow+2
         lda     *0xA7
-        lsr     a
-        tay
-        lda     _rd_a2n,y
+        jsr     rd_sky_n
         sta     __crt0_paletteShadow+3
         ; ---- ground COLBK = $42; road COLPF2 = tab_90E1[$42 ? terrain : hour], snow at night 2
         lda     g_42
@@ -831,18 +842,16 @@ rd_contrast_r:
 2$:     pla
         rts
 
-; ---- horizon a0 = 4*($0A0F - $63) - $07 + KH
-rd_horizon:
-        lda     g_hzlo
-        sec
-        sbc     #0x63
-        asl     a
-        asl     a
-        sec
-        sbc     g_07
-        clc
-        adc     _rd_kh
-        sta     _rd_jh
+; sky + horizon colour: in A = Atari colour; out A = NES. Greys ($00-$0E: index < 8) through the ladder
+; _rd_a2n_sky (night art stays visible on the dark-grey night sky; user 2026-12-05), else _rd_a2n. Uses Y, keeps X.
+rd_sky_n:
+        lsr     a
+        tay
+        cpy     #8
+        bcs     1$
+        lda     _rd_a2n_sky,y
+        rts
+1$:     lda     _rd_a2n,y
         rts
 
 ; ---- road_markings $B412-$B429 (odd frames; the 47-step bitmap loop is replaced by the pointer vp)

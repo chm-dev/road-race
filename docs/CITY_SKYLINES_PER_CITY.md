@@ -1,7 +1,9 @@
 # Per-city skylines (follow-up to `docs/CITY_SKYLINE.md`, decision D20 = option A)
 
 2026-12-04. Static RE from the listing and the entry image, then checked against the bitmaps of all 7 recorded road
-traces (live Altirra data already in `tests/data/`). No new Altirra or Mesen run. Tool: `tools/atari_skyline.py`.
+traces (live Altirra data already in `tests/data/`). Tool: `tools/atari_skyline.py`. **Later the same day: live
+Altirra captures of every destination, night/fog colours, pan range and rise completion (sections 4-5,
+`tools/atari_skyline_capture.py`, `tests/data/re_skyline_*.json*`): all static facts confirmed, no discrepancy.**
 
 ```powershell
 python -I tools/atari_skyline.py      # ~20 s: rebuild check, assets, budget, sweep -> tests/data/city_skylines_per_city.json
@@ -65,30 +67,30 @@ rows)**, up to **90 CHR tiles** and up to **1,616 B** per swap.
 | id | city | skyline (`skyline_*.bin`) | src L / R | art rows (h) | A rows | tile rows | tiles | swap B | <= 12 | <= 16 | day PF0 PF1 PF2 | night PF0 PF1 PF2 | status |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0 | SEATTLE | `c00_seattle` | `$4628`/`$4724` | 43-58 (16) | 19 | 3 | 72 | - | no | no | $20 $52 $1A | $0C $00 $0C | static; **no leg ends here** (atari_legs) |
-| 1 | BILLINGS | `c14_albuquerque` (shared) | `$5FC1`/`$60BD` | 50-58 (9) | 12 | 2 | 70 | 1248 | yes | yes | $14 $02 $12 | $04 $00 $08 | static (ABQ pointers) |
-| 2 | MINNEAPOLIS | `c02_minneapolis` | `$4820`/`$491C` | 41-58 (18) | 20 | 3 | 81 | 1488 | **no** | **no** | $00 $04 $08 | $04 $00 $0C | static |
-| 3 | CHICAGO | `c03_chicago` | `$4A18`/`$4B14` | 41-58 (18) | **21** | 3 | 68 | 1264 | **no** | **no** | $00 $F2 $7C | $04 $00 $08 | static |
-| 4 | DETROIT | `c04_detroit` | `$4C10`/`$4D0D` | 42-58 (17) | 19 | 3 | 80 | 1456 | **no** | **no** | $00 $F2 $08 | $04 $00 $0C | static |
-| 5 | PORTLAND | `c05_portland` | `$4E09`/`$4F05` | 41-58 (18) | 20 | 3 | 88 | 1584 | **no** | **no** | $20 $42 $1A | $04 $00 $08 | static |
-| 6 | SAN FRANCISCO | `c06_san_francisco` | `$5001`/`$50FD` | 43-58 (16) | 19 | 3 | 79 | 1456 | **no** | **no** | $60 $62 $7A | $04 $00 $0C | static |
-| 7 | SALT LAKE | `c07_salt_lake` | `$51F9`/`$52F5` | 44-58 (15) | 18 | 3 | 56 | 1088 | **no** | **no** | $02 $E4 $EA | $04 $00 $08 | static |
-| 8 | DENVER | `c08_denver` | `$53F1`/`$54ED` | 42-58 (17) | 20 | 3 | 77 | 1424 | **no** | **no** | $02 $80 $88 | $04 $00 $08 | live bmp (`snow`) |
-| 9 | ST. LOUIS | `c09_st_louis` | `$55E9`/`$56E5` | 44-58 (15) | 17 | 3 | 52 | 1008 | **no** | **no** | $00 $72 $7C | $0C $00 $0C | static |
-| 10 | CINCINNATI | `c10_cincinnati` | `$57E1`/`$58DD` | 41-58 (18) | **21** | 3 | 72 | 1328 | **no** | **no** | $00 $92 $7C | $04 $00 $08 | static |
-| 11 | NEW YORK | `c11_new_york` | `$59D9`/`$5AD5` | 41-58 (18) | **21** | 3 | 84 | 1520 | **no** | **no** | $72 $02 $7A | $0C $00 $0C | static |
-| 12 | LOS ANGELES | `c12_los_angeles` | `$5BD1`/`$5CCD` | 43-58 (16) | 18 | 3 | 55 | 1072 | **no** | **no** | $60 $F2 $1C | $04 $00 $08 | static |
-| 13 | LAS VEGAS | `c13_las_vegas` | `$5DC9`/`$5EC5` | 50-58 (9) | 12 | 2 | 68 | 1216 | yes | yes | $10 $42 $7C | $04 $00 $0C | static |
-| 14 | ALBUQUERQUE | `c14_albuquerque` | `$5FC1`/`$60BD` | 50-58 (9) | 12 | 2 | 70 | 1248 | yes | yes | $32 $E4 $EA | $04 $00 $08 | **live screen** (`city`, `city_skyline`) |
-| 15 | DALLAS | `c15_dallas` | `$61B9`/`$62B5` | 43-58 (16) | 19 | 3 | 80 | 1472 | **no** | **no** | $00 $42 $7A | $04 $00 $0C | static |
-| 16 | NASHVILLE | `c16_nashville` | `$63B1`/`$64AD` | 45-58 (14) | 17 | 3 | 58 | 1104 | **no** | **no** | $10 $42 $08 | $04 $00 $08 | live bmp (`fog`) |
-| 17 | WASHINGTON | `c17_washington` | `$65A9`/`$66A5` | 41-58 (18) | **21** | 3 | 72 | 1328 | **no** | **no** | $00 $04 $7A | $04 $00 $0C | static |
-| 18 | PHOENIX | `c18_phoenix` | `$67A1`/`$689D` | 46-58 (13) | 16 | 2 | 63 | 1136 | **no** | yes | $32 $E4 $EA | $04 $00 $08 | static |
-| 19 | EL PASO | `c14_albuquerque` (shared) | `$5FC1`/`$60BD` | 50-58 (9) | 12 | 2 | 70 | 1248 | yes | yes | $32 $12 $E4 | $04 $00 $0C | static (ABQ pointers) |
-| 20 | HOUSTON | `c20_houston` | `$6999`/`$6A95` | 42-58 (17) | 19 | 3 | 75 | 1376 | **no** | **no** | $00 $42 $28 | $04 $00 $08 | live bmp (`steering`) |
-| 21 | NEW ORLEANS | `c21_new_orleans` | `$6B91`/`$6C8D` | 47-58 (12) | 15 | 2 | 71 | 1248 | **no** | yes | $00 $42 $28 | $04 $00 $0C | static |
-| 22 | ATLANTA | `c22_atlanta` | `$6D89`/`$6E85` | 43-58 (16) | 19 | 3 | **90** | **1616** | **no** | **no** | $30 $F2 $1C | $04 $00 $08 | static |
-| 23 | CHARLOTTE | `c14_albuquerque` (shared) | `$5FC1`/`$60BD` | 50-58 (9) | 12 | 2 | 70 | 1248 | yes | yes | $32 $10 $20 | $04 $00 $0C | static (ABQ pointers) |
-| 24 | MIAMI | `c24_miami` | `$75D8`/`$76D4` | 42-58 (17) | 20 | 3 | 79 | 1440 | **no** | **no** | $04 $70 $88 | $04 $00 $08 | static |
+| 1 | BILLINGS | `c14_albuquerque` (shared) | `$5FC1`/`$60BD` | 50-58 (9) | 12 | 2 | 70 | 1248 | yes | yes | $14 $02 $12 | $04 $00 $08 | **live**: art + day colours; shared c14 art confirmed |
+| 2 | MINNEAPOLIS | `c02_minneapolis` | `$4820`/`$491C` | 41-58 (18) | 20 | 3 | 81 | 1488 | **no** | **no** | $00 $04 $08 | $04 $00 $0C | **live**: art + day colours |
+| 3 | CHICAGO | `c03_chicago` | `$4A18`/`$4B14` | 41-58 (18) | **21** | 3 | 68 | 1264 | **no** | **no** | $00 $F2 $7C | $04 $00 $08 | **live**: art + day colours; night; natural approach (pan) |
+| 4 | DETROIT | `c04_detroit` | `$4C10`/`$4D0D` | 42-58 (17) | 19 | 3 | 80 | 1456 | **no** | **no** | $00 $F2 $08 | $04 $00 $0C | **live**: art + day colours |
+| 5 | PORTLAND | `c05_portland` | `$4E09`/`$4F05` | 41-58 (18) | 20 | 3 | 88 | 1584 | **no** | **no** | $20 $42 $1A | $04 $00 $08 | **live**: art + day colours |
+| 6 | SAN FRANCISCO | `c06_san_francisco` | `$5001`/`$50FD` | 43-58 (16) | 19 | 3 | 79 | 1456 | **no** | **no** | $60 $62 $7A | $04 $00 $0C | **live**: art + day colours |
+| 7 | SALT LAKE | `c07_salt_lake` | `$51F9`/`$52F5` | 44-58 (15) | 18 | 3 | 56 | 1088 | **no** | **no** | $02 $E4 $EA | $04 $00 $08 | **live**: art + day colours |
+| 8 | DENVER | `c08_denver` | `$53F1`/`$54ED` | 42-58 (17) | 20 | 3 | 77 | 1424 | **no** | **no** | $02 $80 $88 | $04 $00 $08 | **live**: art + day colours; snow night (`$42`=6); natural approach |
+| 9 | ST. LOUIS | `c09_st_louis` | `$55E9`/`$56E5` | 44-58 (15) | 17 | 3 | 52 | 1008 | **no** | **no** | $00 $72 $7C | $0C $00 $0C | **live**: art + day colours |
+| 10 | CINCINNATI | `c10_cincinnati` | `$57E1`/`$58DD` | 41-58 (18) | **21** | 3 | 72 | 1328 | **no** | **no** | $00 $92 $7C | $04 $00 $08 | **live**: art + day colours |
+| 11 | NEW YORK | `c11_new_york` | `$59D9`/`$5AD5` | 41-58 (18) | **21** | 3 | 84 | 1520 | **no** | **no** | $72 $02 $7A | $0C $00 $0C | **live**: art + day colours; night |
+| 12 | LOS ANGELES | `c12_los_angeles` | `$5BD1`/`$5CCD` | 43-58 (16) | 18 | 3 | 55 | 1072 | **no** | **no** | $60 $F2 $1C | $04 $00 $08 | **live**: art + day colours |
+| 13 | LAS VEGAS | `c13_las_vegas` | `$5DC9`/`$5EC5` | 50-58 (9) | 12 | 2 | 68 | 1216 | yes | yes | $10 $42 $7C | $04 $00 $0C | **live**: art + day colours; night |
+| 14 | ALBUQUERQUE | `c14_albuquerque` | `$5FC1`/`$60BD` | 50-58 (9) | 12 | 2 | 70 | 1248 | yes | yes | $32 $E4 $EA | $04 $00 $08 | **live**: art + day colours; natural approach |
+| 15 | DALLAS | `c15_dallas` | `$61B9`/`$62B5` | 43-58 (16) | 19 | 3 | 80 | 1472 | **no** | **no** | $00 $42 $7A | $04 $00 $0C | **live**: art + day colours |
+| 16 | NASHVILLE | `c16_nashville` | `$63B1`/`$64AD` | 45-58 (14) | 17 | 3 | 58 | 1104 | **no** | **no** | $10 $42 $08 | $04 $00 $08 | **live**: art + day colours; fog `$04` x3 (by poke and natural approach) |
+| 17 | WASHINGTON | `c17_washington` | `$65A9`/`$66A5` | 41-58 (18) | **21** | 3 | 72 | 1328 | **no** | **no** | $00 $04 $7A | $04 $00 $0C | **live**: art + day colours |
+| 18 | PHOENIX | `c18_phoenix` | `$67A1`/`$689D` | 46-58 (13) | 16 | 2 | 63 | 1136 | **no** | yes | $32 $E4 $EA | $04 $00 $08 | **live**: art + day colours |
+| 19 | EL PASO | `c14_albuquerque` (shared) | `$5FC1`/`$60BD` | 50-58 (9) | 12 | 2 | 70 | 1248 | yes | yes | $32 $12 $E4 | $04 $00 $0C | **live**: art + day colours; shared c14 art confirmed |
+| 20 | HOUSTON | `c20_houston` | `$6999`/`$6A95` | 42-58 (17) | 19 | 3 | 75 | 1376 | **no** | **no** | $00 $42 $28 | $04 $00 $08 | **live**: art + day colours |
+| 21 | NEW ORLEANS | `c21_new_orleans` | `$6B91`/`$6C8D` | 47-58 (12) | 15 | 2 | 71 | 1248 | **no** | yes | $00 $42 $28 | $04 $00 $0C | **live**: art + day colours |
+| 22 | ATLANTA | `c22_atlanta` | `$6D89`/`$6E85` | 43-58 (16) | 19 | 3 | **90** | **1616** | **no** | **no** | $30 $F2 $1C | $04 $00 $08 | **live**: art + day colours |
+| 23 | CHARLOTTE | `c14_albuquerque` (shared) | `$5FC1`/`$60BD` | 50-58 (9) | 12 | 2 | 70 | 1248 | yes | yes | $32 $10 $20 | $04 $00 $0C | **live**: art + day colours; shared c14 art confirmed |
+| 24 | MIAMI | `c24_miami` | `$75D8`/`$76D4` | 42-58 (17) | 20 | 3 | 79 | 1440 | **no** | **no** | $04 $70 $88 | $04 $00 $08 | **live**: art + day colours |
 
 **What the layout implies:**
 - The sources lie in city order, 504 bytes apart (`$4628` + 504 × c). The three shared cities have no slot of their
@@ -119,7 +121,7 @@ one: in A's 16-row area it needs 16 rows, not 12.
 | nametable tile rows | 2 | **3** (+1 tile row = +8 px rows) | 14 of 21 destinations |
 | unique CHR tiles | 70 | **90** | Atlanta (Portland 88, New York 84) |
 | swap VRAM once per leg | 1,248 B | **1,616 B** (~8-11 vblanks at 150-200 B) | Atlanta |
-| layout error (all w0 the skyline phase can reach, 19 lines) | max 107 px, gap only | max **326 px**/frame (Denver), always only in the gap d 174-191, 0 errors outside it | all |
+| layout error (superset: every w0 `$250F`-`$2785`, 19 lines) | max 107 px, gap only | max **326 px**/frame (Denver), always only in the gap d 174-191, 0 errors outside it. Real play reaches only x 143..198 = d 60..115: **0** (section 5) | all |
 
 **Rows by threshold:**
 - **Fit 12 rows:** Albuquerque (and the 3 cities that share it) and Las Vegas: 5 of 21 destinations.
@@ -141,69 +143,74 @@ out option B under the current dashboard layout (`CITY_SKYLINE.md` §3, FEASIBIL
 - (c) clip the top art rows (not faithful);
 - (d) a CHR-bank or four-screen route (`CITY_SKYLINE.md` §4).
 
-**Pan:** the first rise step sets LMS lo = `$4E - ($7C >> 2)` (`$AA9B-$AAAC`). The skyline's x therefore depends on
-the road position at that moment: start LMS `$250F-$254E` is 256 px of possible offset. That makes the gap exposure
-depend on play for every city, not only on steering.
+**Pan:** the first rise step sets LMS lo = `$4E - ($7C >> 2)` (`$AA9B-$AAAC`). Live (section 5, capture 4): at that
+step `$7C = $59 + view_x $6D` (signed), so the step cancels the current view offset and the skyline lands at a nearly
+fixed column, x ~ 168 - `$6D`. Steering then pans it only between the road edges. The gap is never reached.
 
 ## 4. Confidence
 
-- **Static and confirmed live (bitmap bytes):**
-  - the copy mechanism and pointer tables;
-  - the Albuquerque, Denver, Nashville and Houston skylines;
-  - the 4 mesa sources (via `$0A`, `$0B`, `$0D`, `$0E`).
-- **Live on screen:** Albuquerque only, day colours (spec 7d render check).
-- **Static only:**
-  - the other 17 skyline images (same routine and table, so high confidence);
-  - all night and fog skyline colours;
-  - the colours of every city except Albuquerque by day;
-  - whether every art row really shows in play (rise to LMS >= `$2756` seen once, `city_skyline` trace: `$2779`);
-  - the pan range.
-- **Two spec text errors** were found from the traces' `$3C`/`$3D` (spec 7d and the scenario comments in
-  `tools/atari_road_trace.py`):
+- **Live, byte-exact (Altirra, NTSC, real play; section 5):**
+  - the copy mechanism, pointer tables and all **24 destination skylines** (incl. the 3 that share Albuquerque's art);
+  - all 4 mesa sources on all 6 leg terrains `$09`-`$0E` (`$09` and `$0C` were untraced before);
+  - day colours of all 24 destinations, night colours (3 cities + snow night), fog `$04` x3;
+  - pan range and rise completion (4 natural approaches).
+- **Still static only:** Seattle (no leg ends there). Night colours of the other 20 cities (same `$BE9B` path, 4 of 4
+  checked).
+- **Two spec text errors** were found from the traces' `$3C`/`$3D` (spec 7d; the scenario comments in
+  `tools/atari_road_trace.py` are correct, the misplaced `city` comment is fixed):
   - the `fog` trace is **St. Louis -> Nashville** (not Cincinnati);
   - the `steering` trace is **Dallas -> Houston** (not Detroit -> Cincinnati).
 
-## 5. Live captures still needed (when Altirra is free)
+## 5. Live captures (done 2026-12-04, `tools/atari_skyline_capture.py`)
 
-**Leg by poke on the map** (the `snow`/`fog` recipe of `tools/atari_road_trace.py`):
-`start:5,wait:420,poke:3C:<from>,poke:B3:<8*from>,joy:<dir>:10,wait:60,fire:5,wait:240`.
-Check `$3D` before fire. Stick: `$E` up, `$D` down, `$B` left, `$7` right, `$5` downright, `$9` downleft, `$6` upright,
-`$A` upleft.
+**Method.** One server per run. The title->map path is saved once per palette (day, or night = OPTION x8). Each leg is
+chosen **by poke** on the map (`$3C`/`$B3` + stick, `$3D` asserted before fire). Driving uses the `atari_road_trace.py`
+autopilot. Events come from PC breakpoints:
+- `$8D34`: the displayed state;
+- `$BED4`: just after `STX $13`, with A = COLPF1, X = `$13`, Y = COLPF2;
+- `$BE78`: Y = the fog test value;
+- `$AAAC`: the first rise step.
 
-| to | from (`$3C`, `$B3`) | dir | to | from | dir |
-|---|---|---|---|---|---|
-| 2 MINNEAPOLIS | 3 (`$18`) | up | 13 LAS VEGAS | 7 (`$38`) | downleft |
-| 3 CHICAGO | 2 (`$10`) | downright | 15 DALLAS | 9 (`$48`) | down |
-| 4 DETROIT | 3 (`$18`) | right | 17 WASHINGTON | 11 (`$58`) | downleft |
-| 5 PORTLAND | 4 (`$20`) | up | 18 PHOENIX | 12 (`$60`) | down |
-| 6 SAN FRANCISCO | 0 (`$00`) | upleft | 19 EL PASO | 14 (`$70`) | down |
-| 7 SALT LAKE | 0 (`$00`) | downright | 21 NEW ORLEANS | 20 (`$A0`) | down |
-| 9 ST. LOUIS | 3 (`$18`) | downleft | 22 ATLANTA | 16 (`$80`) | down |
-| 10 CINCINNATI | 4 (`$20`) | downleft | 23 CHARLOTTE | 17 (`$88`) | down |
-| 11 NEW YORK | 4 (`$20`) | downright | 24 MIAMI | 21 (`$A8`) | down |
-| 12 LOS ANGELES | 6 (`$30`) | downleft | 1 BILLINGS | 0 (`$00`) | up |
+Map notes:
+- A leg **from New York** (the default trip's destination) does not start: fire leaves the map up.
+- Seattle -> San Francisco needed stick **downleft** with the poke recipe. The `atari_legs.json` sticks `$A`/`$B` gave
+  `$3D` = Billings/Albuquerque. Unexplained, probably a quirk of the poke recipe; not a reason to change `atari_legs.json`.
+- The tool tries every candidate stick until `$3D` matches.
 
-**Fast route to the skyline:**
-- **Natural:** poke `3A:13;39:50` (135.0 miles), then autopilot ~2,000-3,000 frames until `$0A10` = `$27` and lo >=
-  `$56`. This is the `city_skyline` recipe.
-- **Quick, for art and colour only:** after the distance poke and once `$34` bit 7 is set, poke `$0A10=$27`,
-  `$0A0F=$56`, `$33=2` (the final rise state; label it "by poke").
+| # | capture | data | result |
+|---|---|---|---|
+| 1 | art + day colours, 24 destinations | `re_skyline_art_day.json`, `shots/city/live/day_*.png` | Bitmap at the leg start = static rebuild: **0 bytes differ, 24/24**. Rows 41-58 = `skyline_c*.bin`: 0 bytes, at the start and after 120 frames at the full rise. VBI colours = `tab_4592/45AB/45C4`: **24/24**, constant over 120 frames. GTIA COLPF0-2 on beam line 77 (horizon) = the same values, so COLPF0 comes from `$13`. Rise: distance 129.0 + `$0A10=$27 $0A0F=$56 $33=2` **by poke**, car braked to 0. |
+| 2 | night colours | `re_skyline_art_night.json` (Chicago, New York, Las Vegas, `$42`=0), `re_skyline_art_snow_night.json` (Billings -> Denver, tod poke `75:14;74:2`, `$42`=6) | = `tab_45DD/45F6/460F`, **COLPF1 = `$00`** in all 4; snow night uses the night table (`$04 $00 $08`). With `$33`=8 the snow-night horizon path `$BEB7` gives `$04 $06 $08`. |
+| 3 | fog | Nashville row of capture 1 (by poke), `re_skyline_approach_fog_nashville.json.gz` (natural) | `$04 $04 $04` on every skyline-phase frame. At `$BE78`, Y = terrain (`$0E`; `$0B`/`$0C` on other legs). |
+| 4 | pan range | `re_skyline_pan_chicago.json.gz` (edge push both sides, 5+5), fog approach (same), Albuquerque/Denver (autopilot) | See below: **the skyline never reaches the option A gap** (0 frames with layout error in 4 approaches). |
+| 5 | rise completion | the 4 approaches + `re_skyline_approach_new_york_v58.json.gz` (Detroit -> New York, autopilot vmax `$58`) | **The rise completed in all 5.** Each took 15 steps; 2-4 mile changes were skipped by `$5E & $F8`. LMS reached `$2756+` (final `$2779-$277E`) with **30-34 miles to spare** before arrival. The road RNG starts from the same saved map state, so the runs at vmax `$40` are not independent; the vmax `$58` run is. |
 
-**Captures:**
-1. **Art + day colours per city (priority: all 17 static-only destinations).** At the full rise, take a screenshot and
-   dump `$2000-$3FFF`, plus `$30 $33 $34 $3C $3D $7C $07 $0A0F $0A10` and the VBI COLPF0-2 / `$13` writes. Compare
-   rows 41-58 with `skyline_c*.bin` and the colours with the table. At minimum: Chicago, New York, Washington,
-   Cincinnati (21 rows), Atlanta (90 tiles), Miami (out-of-run source), and Billings or El Paso or Charlotte (shared
-   art, own colours).
-2. **Night colours:** one or two cities at night (OPTION x8 = start hour 7, or poke tod `$75`). Confirms
-   `tab_45DD/45F6/460F`, including COLPF1 = 0. Also one snow-night leg to Denver (`ground_colour` 6 path).
-3. **Fog:** the `fog` leg (St. Louis -> Nashville) with the distance poke, to confirm skyline colour `$04` on all three
-   registers.
-4. **Pan range (natural driving, no LMS poke, steering in the skyline phase below 52 miles):** log `$7C` at the
-   `$33` 8 -> 6 step, and every frame `$0A0F $0A10 $07 $6D $28`. This gives the real reachable window columns,
-   which set the gap exposure. One tall city (Chicago or New York) is enough: the code is per-city independent.
-5. **Completion:** log `$33`/`$0A0F`/`$0A10` up to the arrival on 2-3 curvy legs. This confirms the rise always
-   reaches LMS >= `$2756`, so all art rows show; each step needs `$5E & $F8 = 0` at a mile change.
+**Pan (capture 4), derived from the logs and checked against every step:**
+- At the first rise step, `$7C = $59 + $6D` (signed view_x). This holds on 96 % of skyline frames; the rest are curve frames.
+- So the step puts the skyline at column `x = w0 mod 192 = C - $6D`, with `C = 171 + ($7C & 3) - $07` (mod 192).
+  `C` is in **164..174**. Observed: 168, 173, 173, 166, 169, all as predicted.
+- Afterwards `x + $6D` stays constant: 892-1,423 frames per approach, no exception.
+- `$6D` is stopped at the road edges (`$AB5D/$AB8E`, `$28` bit 6/7): **-24..+21** with hard pushes, and no ratchet
+  (holding against the edge does not creep).
+- Reachable columns: x = 143..198 (mod 192: 143..191, 0..6), **56 Atari px = 84 NES px** in total. One approach spans
+  at most 46 Atari px = **69 NES px** (D15 x1.5).
+- With the study's skyline S0 = 83: d = 60..115. The gap (d 174-191) is **58-59 columns away on both sides**. Any
+  S0 in about 25..143 would also be gap-free.
+- `w0 = 4*(LMS-$2000) - $07 + 12` was checked against `city_skyline.py` on 1,148 traced frames: 0 mismatches.
+
+**What this means for D20 (gap exposure).** The skyline phase is gap-free in real play. The option A artefact comes only
+from the **mesa drift** before the switch (CITY LIMITS, LMS falling to `$2016`). In the logged approaches (autopilot,
+vmax `$40`) it shows **8-11 times per approach**:
+- 3-19 frames each, ~85-95 frames apart (a 192-px drift cycle);
+- max 119-149 wrong px per frame (`mesa_drift_optionA` in the approach files);
+- each time the right <= 27 NES px wrap.
+
+This matches the study's "9 frames per drift cycle", but **not D20's "1-2 times per city approach"**.
+- **The count is set by the drift distance, not by the autopilot.** In all 5 runs w0 falls from 2470 to 95: 12.4
+  cycles, almost monotonic (+2/+3 px back on 43-51 frames). Each cycle crosses the gap once, and 8-11 of them have mesa
+  content there.
+- **The duration depends on speed.** In the vmax `$58` run the car dropped to speed `$01` in the gap. The drift slowed
+  to ~1 px per 3 frames, and that run lasted **35 frames (0.6 s)**. A full stop at speed 0 was not captured.
 
 ## 6. Proposed labels / spec text (not applied; owner: orchestrator)
 

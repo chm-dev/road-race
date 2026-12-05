@@ -2,67 +2,77 @@
 
 Short, current, rewritten every session. Rules are in `AGENTS.md`; history is `PROGRESS.md` (append-only; once it is long, grep it, do not read it whole).
 
-**Last updated:** 2026-12-04 (end of session) · **Branch:** `main` · **Phase:** 1 (NES). **Stage 4 mostly done: live road, layout L1, D26 dashboard and message line in the main ROM, all play-tested (passed). Decisions D20-D26 taken.**
+**Last updated:** 2026-12-05 (end of session) · **Branch:** `main` · **Phase:** 1 (NES). **Stage 4 complete except the rest of
+G3: D20 city approach / per-city skylines and D27 sky grey ladder accepted by the user as built (128 KB ROM). Next: Stage 5.**
 
 ## Where we are
 
-- **Main ROM `roms/road_race.nes`** (`.\build.ps1 -Gen` = generate + layout check + build): 32,784 B, mapper 30, vertical.
-  - Road: prototype A kernel (13,540 cycles const) + Atari road logic carried over as asm (`src/nes/road_live.s`,
-    `atari_road.s`: `$A566`..`$B412`, `$7B19`), driven live; runtime zone colours; D15 geometry from `src/config.h`.
-  - Layout L1 (`docs/NES_SCREEN_LAYOUT.md`): double-duty NT1 cells (ground copies in `$0000`, art in `$1000`);
-    sprite-0 hit line 59 with message-colour restore (line 60 blank); dashboard palettes written on blank line 178.
-  - Dashboard **D26** (`src/nes/dash.s`, `assets/nes/dashboard/M1_user/`, `tools/dash_relayout.py --runtime`): user's
-    layout, 1 hi-res px = 1 NES px; Atari logic `$A8CA-$AA55`, `$BA5A-$BBF8` carried over (BCD without decimal mode);
-    needles 15 Hz; fuel marker + radar light sprites; marker red at fuel <= 10 of `$2A`; on odd frames (`DS_PARITY`).
-  - Message line in the sky, lines 30-37, frame-counter colour; message change = CHR rewrite spread over frames.
-  - Budgets: fixed bank **823 B free** below `_ROADTAB` (+1,530 after); bank 0 2,598 free; RAM 537 B free
-    (`$0300-$05FF`; queue `$0600-$06EF`, test mailbox `$0700-$07FF`); ZP 43; **`$0000` CHR: 2 free tiles (31, 255)**.
-  - Cycles: free at peak ~7.1k; even logic 7.4-8.2k, odd 2.9-5.9k; NMI 0.87-2.08k. ~232 of 3,023 frames overrun into the next (guarded, none lost).
-  - Placeholders (Stage 5 replaces): speed ramp from A/B, rpm/gear from speed, traffic speed `$76=$45`, start state =
-    day trace frame 0; test helpers SELECT+left/right hour, SELECT+up message, SELECT+down fuel -4, SELECT+B radar.
-  - Checks: `node tests/nes_smoke.mjs` ALL PASS; `python -I tools/nes_layout_check.py` PASS;
-    `python -I tools/dash_relayout.py --runtime` (574 states x 128 cells, 0 differ) and `--check-target` (user images, 0 px after quantisation).
-- **Budget outlook** (`docs/FEASIBILITY.md` sections "extras budget", "Atari odd/even credits (measured)", "dashboard + L1", "M1 dashboard (D26)"):
-  measured Atari credits even 3.5-3.7k / odd 5.8-6.0k. After porting + extras the odd frame is projected ~2k short in
-  the worst case: recover in Stage 5 (fewer message stripes per build, smaller queue). Odd logic will cross the NMI:
-  **256 B OAM double buffer likely** (or sprites one frame late). OAM, collisions, dashboard must be asm (C 4-7x slower).
-- **City skylines** (D20 option A, `docs/CITY_SKYLINES_PER_CITY.md`, `tools/atari_skyline.py`): 22 per-city skylines
-  copied by `horizon_blit $80FC` at leg start; worst 21 rows / 90 tiles; L1 fits all untrimmed. **Not built yet.**
+- **Main ROM `roms/road_race.nes`** (`.\build.ps1 -Gen` = generate + layout check + build): **131,088 B (128 KB)**, mapper 30, vertical.
+  - Road: prototype A kernel (13,540 cycles const) + Atari road logic as asm (`road_live.s`, `atari_road.s`), live.
+  - Layout L1 (`docs/NES_SCREEN_LAYOUT.md`), dashboard D26 (`src/nes/dash.s`), message line in the sky (lines 30-37).
+  - **D27** sky + horizon grey ladder: Atari `$00 $02 $04 $06 $08` -> NES `$0F $2D $10 $20 $20` for the backdrop and
+    horizon PF0-2 only (`_rd_a2n_sky`, `rd_sky_n` in `road_live.s`, `spike_a_layout.SKY_GREYS`); rest = `palette_map.json`.
+  - **D20 skyline** (`src/nes/city.s`, `sky_up.s`, `tools/nes_skyline_gen.py` -> `gen/sky_data.s`, `sky_tab.s`):
+    22 skylines + 6 mesa sets precomputed in PRG banks 1-3 (34.8 KB; worst Atlanta 88 tiles / 1,600 B), uploaded by the
+    NMI into the `$0000` pool 32-121 + rows T12-T13/T28 while the horizon is forced blank (T11); per-line YTAB;
+    rise rule `$AA9B-$AAAC` (+`$30`/mile to `$2779`); per-city day/night/fog colours (VBI `$BE70-$BED4`);
+    arrival `$AAD1` carried over (road stops at 0 miles). `_sky_copy` is the only bank switch (NMI or display off).
+  - Budgets: fixed bank **507 B** free below `_ROADTAB` (+1,274 after `_SKYTAB $FA00`); bank 0 **1,704** free;
+    bank 1 240 / **bank 2 16** / bank 3 14,096 free, banks 4-6 empty; RAM **511 B** (`$0401-$05FF`); ZP 32;
+    `$0000` CHR: road 0-31, pool 32-121 (leg's set), **1 free slot (255)**.
+  - Cycles: even logic 7.8-8.5k, odd 3.2-6.3k; NMI 0.88-2.15k (set upload 1.89-2.15k, ends by scanline 260 = the limit;
+    `SKY_UNITS` 9, 11 overran). 152 of 4,398 logic frames overrun into the next (guarded).
+  - Placeholders (Stage 5 replaces): speed from A/B, rpm/gear from speed, traffic speed `$76=$45`, start = day trace
+    frame 0, boot leg 834 miles. Test helpers: SELECT+left/right hour, SELECT+up message, SELECT+down fuel -4,
+    SELECT+B radar, **SELECT+A next city/leg (131.0 miles left)**, **START jump to the drift end (44.0 miles)**.
+  - Checks: `node tests/nes_smoke.mjs` ALL PASS (now incl. 25-city sets/colours, per-terrain mesa day/night/snow/fog vs
+    Atari model); `python -I tools/nes_layout_check.py` PASS (still reads the study JSON, not the as-built rows);
+    `tests/host_skyline.ps1` PASS; `python -I tools/dash_relayout.py --runtime`.
+- **Live Altirra captures done** (`docs/CITY_SKYLINES_PER_CITY.md` §4-5, `tools/atari_skyline_capture.py`,
+  `tests/data/re_skyline_*`): art 24/24 cities = static, day colours 23 live (Nashville only via fog leg; Seattle static),
+  night 4 cities (all table variants),
+  snow-night, fog `$04`x3; all 6 mesa terrains live; rise completes 5/5. **Pan:** reachable skyline x spans 84 NES px
+  (69 within one approach); with S0 = 83 the skyline stays ~87 NES px from the gap: **skyline wrap unreachable in play**.
+- **Stage 5 memo** `docs/STAGE5_ORDER.md`: options (a) 256 B OAM double buffer (recommended), (b) sprites one frame
+  late, (c) reorder the odd frame; proposed subsystem order (speed/gear first). Odd-frame shortfall re-estimated
+  ~1.5k (D26), not ~2k.
+
+## Waiting for the user
+
+- **Stage 5 OAM scheme** (a/b/c, `docs/STAGE5_ORDER.md` section 4; explained to the user 2026-12-05, recommendation (a),
+  not decided). Needed before Stage 5 step 3 (OAM build), not before steps 1-2.
+- **Rest of G3**: day/fog/snow colours, road zone colours, timer box vs mph needle (`docs/DASHBOARD_G4.md` section 6).
+  Night/dusk greys are settled (D27).
 
 ## Next steps
 
-1. **Build the city approach / skyline (D20, L1)**: per-line `YTAB` Y in the horizon kernel lines, skyline mode for
-   road lines 83-88, per-leg skyline + mesa upload while the band is blank, per-city day/night/fog colours (spec 5c).
-   Watch the `$0000` CHR budget (2 free) and the fixed bank (823 B): new code goes to bank 0.
-2. **Live Altirra captures** listed in `docs/CITY_SKYLINES_PER_CITY.md` section 5 (17 static-only cities, night/fog
-   colours, skyline pan range with steering, rise completion). Poke recipes are there.
-3. **G3 colour review** with the user (screenshots: day/night/fog/snow, zone colours, timer box/mph needle clash in `docs/DASHBOARD_G4.md` section 6).
-4. Fold the 4 credit facts into `docs/ATARI_RE_SPEC.md` (`dash_digits` on the dl_build frame; odd-frame `$AF85`
-   geometry + `$B07F` projection; shape copy `$B55B` constant 3.2k; `$B508-$B553` every frame).
-5. **Stage 5 (driving core)** per subsystem: RE -> Python model on Altirra trace -> asm port -> host check -> Mesen -> playtest.
-   Decide the odd-frame work order (OAM double buffer) first.
-
+1. **Stage 5 (driving core)** in the memo's order (`docs/STAGE5_ORDER.md` section 3): RE -> Python model on an Altirra
+   trace -> asm port -> host check -> Mesen -> playtest. Step 1 = speed / throttle / coast / brake / gear / off road
+   (spec 5e, `$A827-$A8A1`, `auto_gear $83A0`; manual upshift = stick up with fire released, 42-frame lock `$12`;
+   D17: A throttle, B brake, Up shift). Removes the A/B speed and rpm/gear placeholders.
+2. Step 2 = traffic objects + projection `$B07F-$B170` + odd geometry pass + spawn (D16 LFSR): answers whether OAM
+   option (c) can fit.
+3. Housekeeping: `nes_layout_check.py` should read the as-built D20 rows (224-227, T11 blank), not the study JSON;
+   bank 2 has 16 B free (the generator packs banks 1-3); FEASIBILITY "1,138 B free" lines are historical.
 ## Open questions
 
-- `road_validate.py`: `r_curve_step` 298/299 on the steering trace (frame 18, 1 byte, pre-existing); every other layer
-  on all 7 traces byte-exact. Likely the sample-after-frame-gate caveat; unexplained.
+- `road_validate.py`: `r_curve_step` 298/299 on the steering trace (frame 18, 1 byte, pre-existing).
 - 8x16 sprites assumed (traffic cars <= 16 lines tall): Stage 5 must confirm.
-- Collision rules from the listing only (player outline vs traffic, missiles 0/3 vs body, 13 player rows): verify live.
-- Steering model gaps: left curve with `$5E` bit7 clear, speeds > `$58`. Unknown: police-stop sounds, place-line maths, PMG multiplexing.
-- Mid-frame rendering off/on (lines 59-60, 177-178) and kernel dot timing are verified in Mesen only, not on hardware.
-- 1-line colour streak on line 178 (palette write) accepted by the user in the D25/D26 playtests.
-- `tests/nes_measure.mjs` and `frameProbeLua` in `tests/nes_probe.mjs` are obsolete (smoke uses only `startMesen`/`loadRom`).
+- Collision rules from the listing only: verify live. Steering model gaps: left curve with `$5E` bit7 clear, speeds > `$58`.
+- `$6D` road-edge pan bound (-24..+21) measured at vmax <= `$58` only. Seattle colours static only (no leg ends there).
+- Map quirks seen by poke: a leg from New York does not start; Seattle -> San Francisco only with stick downleft.
+- Mid-frame rendering off/on (lines 59-60, 177-178) and kernel timing verified in Mesen only, not on hardware.
+- `tests/nes_measure.mjs` and `frameProbeLua` in `tests/nes_probe.mjs` are obsolete.
 
 ## Decisions not to reopen (details: `PORTING_PLAN.md` section 1)
 
 - Phase 1 = NES, phase 2 = GBC + DMG. One shared NES+GB tree behind `src/platform.h`.
 - G0 = go: hot logic as carried-over 6502 asm (D8), checked against Python models; no 30 Hz logic.
-- **D14** own NMI/`crt0`. **D15** 168 Atari px -> 252 NES px, `x_nes = (((clock-$2C)*3)>>1)+2` (play area).
-  **D16** software LFSR with the Atari's odds. **D17** pad map. **D19** road = prototype A.
-- **D20** city skyline option A (gap artefact accepted). **D21** needles 15 Hz. **D22** cars fixed sprite priority,
-  everything else may flicker. **D23 no saving** (supersedes D18): standings one game only, current route (250 B).
-  **D25** L1, dashboard 1 line lower. **D26** dashboard = M1 square pixels in the user's layout (supersedes D24):
-  no labels, vertical fuel gauge, radar light only, no low-fuel glyph, marker red at fuel <= 10.
+- **D14** own NMI/`crt0`. **D15** 168 Atari px -> 252 NES px, `x_nes = (((clock-$2C)*3)>>1)+2`.
+  **D16** software LFSR with the Atari's odds. **D17** pad map (A throttle, B brake, up shift up). **D19** road = prototype A.
+- **D20** city skyline option A, accepted as built 2026-12-05 (mesa wraps 8-11 per approach, blank horizon during
+  the set upload, arrival stops the road, ROM 128 KB). **D21** needles 15 Hz.
+  **D22** cars fixed sprite priority. **D23 no saving**. **D25** L1. **D26** dashboard M1 square pixels. **D27** sky/horizon grey ladder (`_rd_a2n_sky`, accepted).
 - User rules: skyline trimming (if ever) only from the **bottom**; the message line lives in the sky.
 - Default mapper 30; MMC3 is a sub-project. NTSC for all Atari captures. RE per subsystem before porting it.
 - **The user runs the playtests.** **No commits** by the agent. **Work on `main`.**
@@ -70,28 +80,26 @@ Short, current, rewritten every session. Rules are in `AGENTS.md`; history is `P
 ## Facts worth remembering
 
 - Game entry `$A010`; frame: DLI `$8D34` at beam 69, main waits `$A26E` on `$0E`, logic `$A272`, VBI `$BD24`. Beam line = DL line + 8.
+- `$2F` bit7 clear = the `road_dl_build` frame, which also runs `dash_digits` (`$B5F1`, `$B7D0`); the label name `odd_frame` misleads.
+- Horizon colours: night (`$42`=0) indexed by the **hour** `$79` (`$BE70`, `$BEC0`), day by terrain; skyline phase per city.
 - Atari band pointer high byte `$14` lands in NES mirrored RAM: point it at the NES copy of page `$1400` (`rd_reset`).
-- Atari fuel tank max `$2A` (`$A25E`), pump refills to `$29` (`$A9B1`). The Atari "fuel bar" is a sliding marker (missile 1).
-- Rain "slippery" = longer skid only (`$69`, 17-24 frames).
-- Random: software `$5A/$5B` drives road curves (bit-exact); POKEY `RANDOM` drives traffic/scenery.
-- Original bug: road markings write past the bitmap to `$4024-$40B4` (avg-mph table).
-- Altirra: tools start their own server on `--port` and kill it; one trace at a time; pipe long traces to a file.
-- Mesen: port 9100 (main ROM), 9101 (spikes). **Never run two smoke tests at once**: they share `shots/stage4/` and
-  give large false pixel failures.
-- Orchestrated sessions: subagents get disjoint file ownership and separate emulator ports; the orchestrator rebuilds
-  and re-runs checks before reporting, and checks any "user request" a worker cites against what the user actually said.
+- Fuel max `$2A`, pump refills to `$29`. Rain "slippery" = longer skid only. Road curves: software `$5A/$5B` (bit-exact);
+  POKEY `RANDOM` drives traffic/scenery. Original bug: road markings write past the bitmap to `$4024-$40B4`.
+- Altirra: tools start their own server on `--port` and kill it; one trace at a time. `tools/atari_skyline.py`
+  rewrites the extracted skyline assets: do not run it casually.
+- Mesen: port 9100 (main ROM), 9101 (spikes). **Never run two smoke tests at once** (shared `shots/stage4/`).
 
 ## Where to look
 
 | Topic | Where |
 |---|---|
-| Atari RE spec | `docs/ATARI_RE_SPEC.md` (5 code map, 5a-5k subsystems, 6 inventory, 7 road rendering) |
-| Disassembly, hand labels | `docs/atari_disasm_*.txt`, `docs/atari_disasm_index.txt`; names in `docs/atari_labels.json` |
+| Atari RE spec | `docs/ATARI_RE_SPEC.md` (5 code map + frame parity, 5a-5k subsystems, 6 inventory, 7 road rendering) |
+| Disassembly, hand labels | `docs/atari_disasm_*.txt`, `docs/atari_disasm_index.txt`; names in `docs/atari_labels.json` (`tools/disasm_trace.py`) |
 | Measurements, budgets | `docs/FEASIBILITY.md` |
-| Screen layout (nametables, CHR, palettes) | `docs/NES_SCREEN_LAYOUT.md` |
-| Dashboard | `docs/DASHBOARD_SQUARE.md` (D26, as built); `docs/DASHBOARD_G4.md` (extraction, G3 findings) |
-| City skylines | `docs/CITY_SKYLINE.md` (layout options), `docs/CITY_SKYLINES_PER_CITY.md` (per city, captures needed) |
-| NES RAM map | `docs/NES_RAM_MAP.md` |
+| Screen layout, RAM | `docs/NES_SCREEN_LAYOUT.md` (§6 skyline), `docs/NES_RAM_MAP.md` ("D20 additions") |
+| Dashboard | `docs/DASHBOARD_SQUARE.md` (D26), `docs/DASHBOARD_G4.md` |
+| City skylines | `docs/CITY_SKYLINE.md`, `docs/CITY_SKYLINES_PER_CITY.md` (per city, live captures) |
+| Stage 5 order / OAM options | `docs/STAGE5_ORDER.md` |
 | Plan, decisions D1-D26, gates | `PORTING_PLAN.md` |
 | Bugs / features | `BUGS&FEATS.md` |
 | Rules, toolchain, emulators | `AGENTS.md`; `info/LESSONS.md`, `info/ALTIRRA_BRIDGE_NOTES.md`, `info/MESEN_MCP_NOTES.md` |
@@ -100,7 +108,7 @@ Short, current, rewritten every session. Rules are in `AGENTS.md`; history is `P
 
 ## End of session (keep this cheap)
 
-1. **Rewrite and trim this file.** Update the date, move finished items out, correct the budgets. Delete what is no longer true. Check the size first: `(Get-Content HANDOFF.md).Count` (target ~100; past ~150 trim before adding).
+1. **Rewrite and trim this file.** Update the date, move finished items out, correct the budgets. Check the size first: `(Get-Content HANDOFF.md).Count` (target ~100; past ~150 trim before adding).
 2. **Append one entry to `PROGRESS.md` without reading it.** The closing `'@` must stay at column 0:
 
 ```powershell

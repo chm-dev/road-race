@@ -4,7 +4,7 @@
 ; band ends $F5-$FB are used at their own addresses).  Start values: day trace frame 0 (leg start).
 ;
         .module road_state
-        .globl  g_5E, g_60, g_6D, g_26, g_28, g_5F, g_2F, g_09, g_0A, g_00, g_02, g_07, g_0B, g_27, g_29, g_2B, g_30, g_31, g_32, g_34, g_3F, g_42, g_5A, g_5B, g_5C, g_5D, g_61, g_69, g_6A, g_76, g_77, g_79, g_FC, g_hzlo, g_hzhi, g_17, g_19, g_1B, g_1D, g_1F, g_20, g_23, g_37, g_38, g_39, g_3A, g_3E, g_6C, g_BB22, g_BB4F, g_BBAB
+        .globl  g_5E, g_60, g_6D, g_26, g_28, g_5F, g_2F, g_09, g_0A, g_00, g_02, g_07, g_0B, g_27, g_29, g_2B, g_30, g_31, g_32, g_34, g_3F, g_42, g_5A, g_5B, g_5C, g_5D, g_61, g_69, g_6A, g_76, g_77, g_79, g_FC, g_hzlo, g_hzhi, g_17, g_19, g_1B, g_1D, g_1F, g_20, g_23, g_37, g_38, g_39, g_3A, g_3E, g_6C, g_BB22, g_BB4F, g_BBAB, g_33, g_3D
         .globl  _rd_state_zp, _rd_state_bss, _rd_init_zp, _rd_init_bss, _rd_state_init
         .area   _ZP
 _rd_state_zp::
@@ -61,13 +61,15 @@ g_6C::   .ds 1           ; Atari $6C
 g_BB22::   .ds 1           ; Atari $BB22
 g_BB4F::   .ds 1           ; Atari $BB4F
 g_BBAB::   .ds 1           ; Atari $BBAB
+g_33::   .ds 1           ; Atari $33
+g_3D::   .ds 1           ; Atari $3D
         .area   _RODATA
 _rd_init_zp::          ; 9 bytes
         .db 0xF0,0x00,0x00,0x79,0x00,0x00,0x80,0x74,0x14
-_rd_init_bss::         ; 42 bytes
+_rd_init_bss::         ; 44 bytes
         .db 0x86,0x0E,0x03,0x85,0xFF,0x00,0x38,0x0A,0x0A,0x00,0x00,0x73,0x14,0x49,0xA9,0xFF
         .db 0x00,0x32,0x00,0x00,0x45,0xA0,0x0F,0x00,0x67,0x22,0x00,0x00,0x00,0x60,0x00,0x00
-        .db 0x29,0x12,0x08,0x40,0x83,0x40,0x90,0x00,0x00,0x1A
+        .db 0x29,0x12,0x08,0x40,0x83,0x40,0x90,0x00,0x00,0x1A,0x08,0x0E
         .area   _CODE
 _rd_state_init::       ; copy the start values
         ldx     #8
@@ -75,7 +77,7 @@ _rd_state_init::       ; copy the start values
         sta     *_rd_state_zp,x
         dex
         bpl     1$
-        ldx     #41
+        ldx     #43
 2$:     lda     _rd_init_bss,x
         sta     _rd_state_bss,x
         dex

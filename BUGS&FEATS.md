@@ -5,6 +5,30 @@ Each entry: who reported it and when, what happens, the cause once known, and wh
 
 # BUGS
 
+- [x] **Night/dusk: black skyline and mesa art disappears into the sky** (user, 2026-12-05). The Atari night sky is
+  dark grey (`$03` #161517, sky table `$9211` by hour; dusk hour 3 `$04`), but nearest-colour mapped Atari `$00` and `$02`
+  both to NES `$0F`, so black art (mesa fill PF2 `$00`, city night PF1 `$00`) merged with the sky. My earlier
+  "invisible as on the Atari" was wrong. Fix (D27, user's choice): sky + horizon grey ladder `$00 $02 $04 $06 $08` ->
+  `$0F $2D $10 $20 $20` (revised for dusk/night contrast; `_rd_a2n_sky` from `tools/nes_road_gen.py`, `rd_sky_n` in `src/nes/road_live.s`; models in
+  `spike_a_layout.sky_a2n`, `nes_skyline_gen.py`, `tests/nes_smoke.mjs`). Smoke ALL PASS. Revised ladder confirmed by the user (2026-12-05).
+
+- [-] **Night: some mesa horizons (not city skylines) visible and garbled** (user, 2026-12-04, D20 skyline ROM;
+  superseded by the entry above: the real cause was the black/sky merge).
+  Only parts of the shapes stay white (round borders/outlines), like a palette problem. **Finding: no colour bug.**
+  At night (`ground_colour $42` = 0) the VBI picks horizon colours by the hour, not the terrain (`$BE70 LDX $79`,
+  `$BEA9` -> `$BEC0` `tab_91E1/9201/91F1,X`): hour 8 = PF0 `$04`, PF1 `$06`, PF2 `$00`, so the mesa fill is black and
+  only the grey outlines show, as on the Atari (`shots/spike_a_flicker/atari_night/night_00010.png`). NES = Atari
+  model 0 px on all 6 terrains day/night/snow-night/fog (new smoke check, `tools/nes_skyline_gen.py shots`). The
+  "garbled" parts are most likely the D20 drift wraps at the right edge (8-11 per approach, decision open). Waiting
+  for the user: confirm, and whether NES `$00` grey for Atari `$06` is too bright (G3 colour review).
+
+- [x] **Stage 4: D20 city approach / per-city skylines** (agent, 2026-12-04, `roms/road_race.nes` 128 KB; accepted
+  by the user 2026-12-05 as built: mesa wraps 8-11, blank horizon during upload, arrival stop, 128 KB all kept). 22 skylines + 6 mesa sets precomputed in banks 1-3 (`tools/nes_skyline_gen.py`, `src/nes/city.s`,
+  `sky_up.s`); per-line YTAB; upload while the horizon is blank; per-city day/night/fog colours. Test helpers
+  SELECT+A (next city/leg), START (jump to the drift end). Open user decisions: mesa wraps 8-11 per approach
+  (D20 said 1-2), blank horizon during upload, arrival stops the road, ROM 128 KB. Skyline gap while steering:
+  unreachable in play (live Altirra pan 69 NES px per approach, gap ~87 px away).
+
 - [x] **Dashboard with square, integer pixels instead of the 1.5x Atari look** (user, 2026-12-04). Mockups first
   (`docs/DASHBOARD_SQUARE.md`, `shots/dashboard/square/`), implement only after the user picks one.
   User picked M1 (1 hi-res px = 1 NES px) with a re-layout: no "fuel"/"radar" labels, vertical fuel gauge, radar

@@ -1,5 +1,24 @@
 # NES screen layout for the main ROM: nametables, CHR and palettes
 
+## As built, D20 update (2026-12-04): city approach / skyline (section 6)
+
+`tools/nes_skyline_gen.py gen` (build.ps1 -Gen) -> `src/nes/gen/sky_data.s` (banks 1-3), `sky_tab.s`; logic in
+`src/nes/city.s` (bank 0), upload `src/nes/sky_up.s`; numbers in `docs/FEASIBILITY.md` "city approach / skyline".
+
+- **Sets.** Mesa per leg terrain `$09-$0E` (circles kmin..kmin+15, S0 2447 = prototype A's horizon alignment, KH 9)
+  in rows Y 96-111 (T12-T13); skyline per city (circles 39-58, S0 83) in Y 96-111 + **224-227** (T28; 20 rows, the
+  blank row is separate). A set = its non-blank tiles in the `$0000` pool slots 32.. (mesa <= 62, skyline <= 88;
+  blank cells use the road sky tile 16) + its nametable rows. Road tiles are 0-31 now (the boot horizon rows are gone).
+- **Blank row Y 88 (T11)**, sky tile in all 64 cells, never rewritten: every circle outside the set, and every
+  horizon line while a set uploads.
+- **Kernel lines 0-12:** Y = `_sky_YT[hx + j]`, coarse-Y bits `_sky_YC[hx + j]` (`_SKYTAB` page `$FA00`: mesa region
+  0-53, skyline region 54-112); lines 13-18 (road lines 83-88): Y from ZP `_rd_ly`, bits `_rd_lc` (road rows, or the
+  skyline rows of the Atari `skyline_rows $7AF8` pairs, with jk[pair] = jh). Same cycles and write dots per line.
+- **Per frame** (`_rd_sky`): w0 = 4 (LMS - $2000) - fine + 12, q = w0 >> 6, q div 3 / mod 3 by table -> k0, d;
+  jh = d (TX/TC/TN as before), hx = clamp(k0 - kmin + 19) + region.
+- **Upload:** mesa at boot / leg start with the display off; skyline at the switch (LMS hi >= $24) by the NMI.
+- **Colours:** BG0 slots 1-3 = the city's COLPF0-2 while `$33 != 8` (day / night / fog, static tables).
+
 ## As built, D26 update (2026-12-04): M1 dashboard in the user's layout
 
 Supersedes the CHR and sprite lines of the D24 list below (`docs/DASHBOARD_SQUARE.md` "As built in the main ROM"):

@@ -95,7 +95,7 @@
   141
  ],
  "KH": 9,
- "chr0_tiles": 54,
+ "chr0_tiles": 32,
  "init": {
   "g_5E": 240,
   "g_60": 0,
@@ -147,7 +147,9 @@
   "g_6C": 144,
   "g_BB22": 0,
   "g_BB4F": 0,
-  "g_BBAB": 26
+  "g_BBAB": 26,
+  "g_33": 8,
+  "g_3D": 14
  },
  "persist": 5,
  "contrast": {
@@ -455,162 +457,162 @@
     "index": 0
    },
    "32,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 0
    },
    "33,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 143
    },
    "34,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 0
    },
    "35,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 144
    },
    "36,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 197
    },
    "37,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 198
    },
    "38,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 194
    },
    "39,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 194
    },
    "40,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 145
    },
    "41,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 199
    },
    "42,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 200
    },
    "43,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 201
    },
    "44,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 202
    },
    "45,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 146
    },
    "46,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 203
    },
    "47,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 204
    },
    "48,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 147
    },
    "49,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 205
    },
    "50,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 206
    },
    "51,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 148
    },
    "52,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 207
    },
    "53,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 208
    },
    "54,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 209
    },
    "55,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 210
    },
    "56,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 149
    },
    "57,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 211
    },
    "58,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 212
    },
    "59,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 213
    },
    "60,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 150
    },
    "61,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 151
    },
    "62,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 152
    },
    "63,15": {
-    "road_tile": 42,
+    "road_tile": 20,
     "what": "dash1",
     "index": 153
    },

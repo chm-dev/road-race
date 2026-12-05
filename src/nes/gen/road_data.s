@@ -4,7 +4,7 @@
         .module road_data
         .globl  _rd_TX, _rd_TC, _rd_TN, _rd_var, _T0800, _T1400, _T9377
         .globl  _T10B9, _T9072, _T9273, _T90E1, _T91E1, _T8C26, _T8C58, _T8C62, _T9173, _T9283
-        .globl  _rd_a2n, _rd_ref_t, _rd_kh
+        .globl  _rd_a2n, _rd_a2n_sky, _rd_ref_t, _rd_kh
 ; ---- page-aligned (build places _ROADTAB on a page): kernel tables TX/TC/TN, VAR rows (64-byte stride,
 ;      lda [vp],y never crosses), Atari pages $0800 (pos_delta_tab), $1400 (band ends, curve_entry_tab
 ;      $1463 = _T1400+$63), $9377 (seg_end_tab $9378, curve_inc_tab $9380)
@@ -220,6 +220,8 @@ _rd_a2n::            ; Atari colour >> 1 -> NES colour (tests/data/palette_map.j
         .db 0x0F,0x01,0x0C,0x1C,0x1C,0x2C,0x2C,0x3C,0x0F,0x09,0x0B,0x1B,0x1B,0x2C,0x3B,0x3C
         .db 0x0F,0x09,0x0A,0x1B,0x1B,0x2B,0x2B,0x3B,0x0F,0x09,0x0A,0x19,0x1A,0x2A,0x2A,0x3A
         .db 0x0F,0x09,0x0A,0x19,0x19,0x28,0x29,0x39,0x0F,0x07,0x08,0x18,0x18,0x28,0x37,0x38
+_rd_a2n_sky::        ; sky + horizon greys $00-$0E (spike_a_layout.SKY_GREYS; rd_sky_n in road_live.s)
+        .db 0x0F,0x2D,0x10,0x20,0x20,0x10,0x3D,0x20
 _rd_ref_t::          ; band-walk thresholds of the zone reference lines [102, 137, 172] (fitted on 4178 frames: day,night,snow,fog,city,steering)
         .db 0x54,0x31,0x0E
 _rd_kh::              ; horizon a0 = 4*($0A0F-$63) - $07 + KH

@@ -141,3 +141,57 @@ History and rationale log. `HANDOFF.md` is the current state. Do not rewrite or 
 ### 2026-12-04 - D26 dashboard play-tested; session close (branch `main`)
 
 - User: D26 M1 dashboard ROM playtest passed (`BUGS&FEATS.md` `[x]`). HANDOFF rewritten for a fresh orchestrator session: next = city skyline build (D20/L1), live skyline captures, G3 review, credit facts into the spec, then Stage 5.
+
+### 2026-12-04 - D20 city approach / per-city skylines built; skyline captures; RE spec credits; Stage 5 memo (branch `main`)
+
+- Orchestrated session, 4 parallel workers (disjoint files; Mesen 9100 for the build only, Altirra for captures only).
+- Baseline before work: 32,784 B, smoke ALL PASS, layout PASS; fixed 823 / bank0 2,598 / RAM 537 / ZP 43 free.
+- D20 skyline in the main ROM: `src/nes/city.s`, `sky_up.s`, `tools/nes_skyline_gen.py` (-> `gen/sky_data.s` banks 1-3,
+  `sky_tab.s` `$FA00`), per-line YTAB, forced-blank horizon (T11) during the NMI set upload (`SKY_UNITS` 9), rise
+  rule `$AA9B-$AAAC`, per-city colours `$BE70-$BED4`, arrival `$AAD1`. Precomputed (34.8 KB) chosen over run-time
+  conversion (11.4 KB sources + ~500 B RAM dedup). ROM 131,088 B (8 x 16 KB, banks 4-6 empty); fixed 521 free
+  (+1,274 after `_SKYTAB`), bank 0 1,704, bank 2 16 free, RAM 511, ZP 32. Even 7.8-8.5k, odd 3.2-6.3k, NMI to 2.15k.
+  Test helpers SELECT+A (next city/leg), START (drift end). Host check `tests/host_skyline.ps1`: 4 live-bitmap cities
+  0 px. Smoke extended (25 city sets/colours, mesa per terrain day/night/snow/fog vs Atari model, 12 shots 0 px).
+- Measured vs D20: mesa drift wraps 8-11 per approach (D20 said 1-2), 3-19 frames each, <= 27 px; skyline gap
+  unreachable in play (pan 69 NES px per approach, gap ~87 px away). Open for the user, with blank-during-upload,
+  arrival stop, ROM 128 KB.
+- User playtest report: night mesas "garbled, only round borders white". Diagnosis: Atari night colours are indexed by
+  the hour (`$BE70 LDX $79`, `$BEA9`->`$BEC0`), fill PF2 `$00` = black sky, outlines grey; NES = Atari model 0 px on
+  all terrains; matches Atari frame `shots/spike_a_flicker/atari_night/night_00010.png`. Likely the drift wraps
+  were the "garbled" part. Awaiting user confirmation; NES `$00` brightness to G3.
+- Altirra captures (`tools/atari_skyline_capture.py`, `tests/data/re_skyline_*`, `shots/city/live/`): art 24/24 and
+  day colours 23 live (Nashville via fog leg only) = static; night 4 cities + snow-night; fog `$04`x3; mesa `$09`/`$0C` now live; pan rule
+  `$7C = $59 + $6D`, `$6D` -24..+21; rise completes 5/5 (LMS `$2779-$277E`). `CITY_SKYLINES_PER_CITY.md` updated.
+- RE spec: credit facts folded into `ATARI_RE_SPEC.md` (§5 frame parity, §5j, §7a, §7c); `dash_digits` runs on the
+  `$2F` bit7-clear (`road_dl_build`) frame, verified at `$B5F1`/`$B7D0`; two label comments fixed, listings regenerated.
+- `docs/STAGE5_ORDER.md`: OAM double buffer (a, recommended) vs one frame late (b) vs reorder (c); subsystem order.
+- Harness: smoke "115 writes per band" was flaky (Lua hook attached mid-band) -> counts only bands whose entry was seen.
+- Final checks (orchestrator): build -Gen OK, smoke ALL PASS (2 runs after the fix; 1 flaky FAIL before it), layout PASS, host_skyline PASS.
+
+### 2026-12-05 - D27 sky + horizon grey ladder (night skyline fix) (branch `main`)
+
+- User playtest: at night (and dusk) black skyline/mesa art vanished; the Atari sky is dark grey (`$9211` sky table by
+  hour: `$03` hours 4-8, `$04` hour 3), NES showed black. Cause: `palette_map.json` nearest colour maps Atari `$00` and
+  `$02` both to NES `$0F`. Earlier diagnosis ("as on the Atari") was wrong.
+- D27 (user's choice of 3 options): sky backdrop + horizon PF0-2 use `$00 $02 $04 $06 $08` -> `$0F $2D $00 $10 $10`;
+  road, ground, dashboard, message unchanged. `spike_a_layout.SKY_GREYS`/`sky_a2n`, `nes_road_gen.py` emits
+  `_rd_a2n_sky` (8 B) and checks with it, `rd_sky_n` in `road_live.s` (4 call sites), `nes_skyline_gen.py shots` and
+  `nes_smoke.mjs` city colours use the ladder.
+- Build: 131,088 B; fixed bank 507 free below `_ROADTAB` (was 521); bank 0 1,704; RAM 511. Smoke ALL PASS (after the
+  city-colour check update), layout PASS, host_skyline PASS. Not play-tested.
+
+### 2026-12-05 - D27 revised: dusk sky light grey (branch `main`)
+
+- User: dusk and night skies too close (#666666 vs #4F4F4F). Ladder changed (user's choice) to `$00 $02 $04 $06 $08`
+  -> `$0F $2D $10 $20 $20` (`spike_a_layout.SKY_GREYS`). Known: bright outlines at night; night city `$08` white >
+  `$0C` #B8B8B8. Build 131,088 B, fixed 507 free; smoke ALL PASS, layout PASS, host_skyline PASS. Not play-tested.
+
+### 2026-12-05 - Stage 4 wrap-up: D20 ROM accepted as built (branch `main`)
+
+- User accepted the current ROM with no changes: D20 mesa wraps 8-11 per approach, blank horizon during the set
+  upload, arrival stops the road, ROM 128 KB; D27 grey ladder ($0F $2D $10 $20 $20) confirmed. Stage 4 done except
+  the rest of G3. Stage 5 OAM options explained (recommendation (a) double buffer); not decided, needed before
+  Stage 5 step 3. Docs: HANDOFF rewritten, PORTING_PLAN (D20 note, D27, Stage 4 status), BUGS&FEATS updated.
+- Final state: `roms/road_race.nes` 131,088 B; fixed 507 free, bank 0 1,704, RAM 511, ZP 32; smoke ALL PASS,
+  layout PASS, host_skyline PASS (last run after the D27 revision).
