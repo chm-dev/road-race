@@ -65,6 +65,25 @@ void road_init(void)
     vram_copy(0x1000u + (uint16_t)RD_SPR1_FIRST * 16u, rd_spr1, RD_SPR1_BYTES);   /* sprite tiles (pool indices) */
     vram_copy(0x2000, rd_nt0, 1024u);
     vram_copy(0x2400, rd_nt1, 1024u);
+#if CHR_BAND_BANK
+    /* Stage 5 step 3 (CHR option 1): CHR-RAM bank 1 is the road band's bank (the kernel maps it on line 60 and maps
+     * bank 0 back in the line-177 hblank).  $0000 = the band BG (road tiles + solid-ground copies; the mesa/skyline
+     * pool is uploaded by sky_up.s into bank 1), $1000 = blank (lines 61-62 show T8/T9 with BG $1000) + the per-leg
+     * sprite set (sprites.s _spr_upload).  Bank 1 RAM is undefined at power-on: cleared first. */
+    chr_bank1();
+    vram_fill(0x0000, 0, 0x2000);
+    vram_copy(0x0000, rd_chr0, RD_CHR0_BYTES);
+    for (i = RD_GROUND_FIRST; ; i++) {
+        vram_copy((uint16_t)i * 16u, rd_chr0, 16u);
+        if (i == RD_GROUND_LAST) break;
+    }
+    chr_bank0();
+    /* red fuel marker (user 2026-12-05: the dashboard keeps sprite palette 0 only, restored on line 178): copies of
+     * the marker tiles with colour 3 (plane 1 = plane 0) at bank 0 $1000 pairs 20/21 (pool indices, OAM tiles 41/43) */
+    PPUADDR_R = (uint8_t)((0x1000u + 40u * 16u) >> 8);
+    PPUADDR_R = (uint8_t)(0x1000u + 40u * 16u);
+    for (i = 0; i < 64u; i++) PPUDATA_R = rd_spr1[32u + (uint8_t)(i & 0xF7u)];
+#endif
 
     /* sprite 0 (8x16, tiles RD_SPR_HIT-1/RD_SPR_HIT of $1000): one opaque pixel in row RD_HIT_ROW, behind the BG,
      * over the BG hit pixel at (RD_HIT_X, BAND_HIT_LINE); all other sprites hidden (dash.s places 1-3) */
@@ -80,5 +99,6 @@ void road_init(void)
 
     rd_reset();
     sky_load_mesa();                        /* D20: the leg terrain's mesa set into the $0000 pool / T12-T13 */
+    spr_upload();                           /* the leg's sprite set -> CHR bank 1 $1000 (-ChrBank 0: wheel state only) */
     ds_boot();
 }

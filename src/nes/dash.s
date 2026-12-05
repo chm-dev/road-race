@@ -27,6 +27,7 @@
 ;
         .module dash
         .include    "global.s"
+        .include    "chr_cfg.inc"
 
         .globl  _ds_every, _ds_tail, _ds_render, _ds_boot, _ds_drain, _ds_msgcol, _ds_distance
         .globl  _ds_every_end, _ds_dash_begin, _ds_dash_end, _ds_parity
@@ -52,6 +53,8 @@ DS_CAP    = 12                          ; stripes per NMI (12 x 102 cycles; see 
 _ds_q     == 0x0600                     ; stripe queue $0600-$06EF (build.ps1: C/asm RAM must end below)
 
 PAD_A     = 0x80
+DSC_SPR_MARK_RL = 41                    ; -ChrBank 1: red fuel marker (colour 3) = $1000 pairs 20/21 (bank 0, road.c)
+DSC_SPR_MARK_RR = 43
 OAM       = 0x0200                      ; shadow OAM
 OAM_MARK_L = OAM + 4                    ; entries 1-2: fuel marker (left 8 px, right 4 px), 3: radar light
 OAM_MARK_R = OAM + 8
@@ -225,6 +228,23 @@ _ds_every::
         sbc     *ds_t0
         sta     OAM_MARK_L+0
         sta     OAM_MARK_R+0
+.if CHR_BAND_BANK
+        ; Stage 5 step 3 (user 2026-12-05: the band owns all 4 sprite palettes): palette 0 only (restored on line 178 by
+        ; the kernel tail); red = colour 3 of palette 0 through red copies of the marker tiles (road.c: $1000 pairs
+        ; 20/21 of bank 0, pool indices)
+        ldx     #0
+        stx     OAM_MARK_L+2
+        stx     OAM_MARK_R+2
+        lda     #DSC_SPR_MARK_L
+        ldx     #DSC_SPR_MARK_R
+        ldy     g_23
+        cpy     #DSC_MARK_RED
+        bcs     70$
+        lda     #DSC_SPR_MARK_RL
+        ldx     #DSC_SPR_MARK_RR
+70$:    sta     OAM_MARK_L+1
+        stx     OAM_MARK_R+1
+.else
         ldx     #0
         lda     g_23
         cmp     #DSC_MARK_RED
@@ -236,6 +256,7 @@ _ds_every::
         sta     OAM_MARK_L+1
         lda     #DSC_SPR_MARK_R
         sta     OAM_MARK_R+1
+.endif
         lda     #DSC_MARK_X
         sta     OAM_MARK_L+3
         lda     #DSC_MARK_X + 8
@@ -776,7 +797,11 @@ _ds_boot::
         sta     __crt0_paletteShadow+13
         lda     #DSC_SPR_PAL02
         sta     __crt0_paletteShadow+14
+.if CHR_BAND_BANK
+        lda     #DSC_SPR_PAL11          ; palette 0 colour 3 = the red marker (the kernel tail writes the same on line 178)
+.else
         lda     #DSC_SPR_PAL03
+.endif
         sta     __crt0_paletteShadow+15
         lda     #DSC_SPR_PAL11
         sta     __crt0_paletteShadow+16

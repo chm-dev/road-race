@@ -118,8 +118,24 @@ STATE = [
     ("g_25", 0x25, False),  # off-road flag ($FF off road)
     ("g_2A", 0x2A, False),  # offroad_frac (offroad_gate pacing)
     ("g_1C", 0x1C, False),  # trig_latch (push: trigger press edge)
-    ("g_15", 0x15, False),  # police_stop (bit7: brake path; police stage, 0 until then)
-]
+    ("g_15", 0x15, False),  # police_stop (bit7: brake path; police_hold / police_alongside, step 2)
+    # Stage 5 step 2 road objects / traffic (src/nes/traffic.s, docs/STAGE5_TRAFFIC_RE.md); appended for the same reason
+    ("g_11", 0x11, False),  # input_hold (police release 5, leg start #$10; read by collisions, later)
+    ("g_16", 0x16, False),  # radar_timer
+    ("g_24", 0x24, False),  # hazard table index (counts down)
+    ("g_75", 0x75, False),  # tod: PLACEHOLDER (clock not ported; only the $AE3C gate reads it), start value of the trace
+    ("g_2C", 0x2C, False),  # roadside distance
+    ("g_6B", 0x6B, False),  # roadside step counter
+    ("g_21", 0x21, False),  # roadside object type
+    ("g_22", 0x22, False),  # roadside object colour
+    ("g_BDB6", 0xBDB6, False),  # SMC: VBI JMP operand lo ($C2, police lights $B8; read by the VBI port, later)
+    ("g_ADD3", 0xADD3, False),  # SMC: hazard table address lo (Atari address, $95xx)
+    ("g_ADD4", 0xADD4, False),  # SMC: hazard table address hi
+    ("g_9F58", 0x9F58, False),  # SIZEM table ($9F58 = $9F59) of the new roadside object
+] + [(f"g_{a:02X}", a, False) for a in
+     list(range(0x43, 0x4A)) + list(range(0x4C, 0x53)) + list(range(0x53, 0x5A)) + list(range(0x62, 0x69))]
+# ^ per-band object arrays, contiguous in this order: $43-$49 car x (projection), $4C-$52 attribute, $53-$59 shape
+#   offset (projection), $62-$68 object type
 
 # Atari tables copied from the memory image (address, length, NES label)
 ATARI_SMALL = [
@@ -133,6 +149,19 @@ ATARI_SMALL = [
     (0x8C62, 10, "_T8C62"),        # odometer roll of the next digit [tenths]
     (0x9173, 24, "_T9173"),        # distance step per speed / 4 (BCD hundredths)
     (0x9283, 8, "_T9283"),         # auto_gear table [speed >> 4] (PLACEHOLDER gear source)
+]
+# Stage 5 step 2 tables (src/nes/traffic.s), in bank 0 (_ROADINIT, mapped at all times in the main thread)
+ATARI_BANK0 = [
+    (0x93B7, 18, "_T93B7"),        # hazard table addresses: lo $93B7+X / tab_93BE, hi tab_93BE+X / $93C5; switch lo
+                                   # tab_93BB+Y, hi tab_93C2+Y ($93B7-$93B9 are code bytes, never read)
+    (0x9548, 84, "_T9548"),        # construction hazard tables $9573-$958A ($957C at a leg start; index lo - $48 + Y;
+                                   # 84 bytes: exact for $24 up to $13 on every table address, not only <= 4)
+    (0x9748, 20, "_T9748"),        # steering hazard table $9748 (20 entries; $93BA/$93C1 = $48/$97, not $9548)
+    (0x9643, 25, "_T9643"),        # city_limit_class [city_to]
+    (0x9673, 24, "_T9673"),        # limit_sub [class] $9673, hour_limit_adj [$79] $967B = _T9673 + 8
+    (0x9116, 21, "_T9116"),        # roadside colour $9116 [type], tab_911F $911F = +9 (shape), tab_9127 $9127 = +$11
+    (0x10F6, 9, "_T10F6"),         # roadside SIZEM [type]
+    (0x91C5, 6, "_T91C5"),         # hazard-leg object attribute [$32] ($B55B sub_9227: $4C-$52 on odd frames)
 ]
 
 # --------------------------------------------------------------------------- layout L1 (docs/NES_SCREEN_LAYOUT.md)
@@ -298,7 +327,7 @@ def nametables_l1(lay, rows, zones, rt: dict):
 # --------------------------------------------------------------------------- outputs
 def rename(asm: str) -> str:
     asm = asm.replace("tools/spike_a_gen.py", "tools/spike_a_gen.py kernel_asm via tools/nes_road_gen.py")
-    asm = asm.replace("spk_kernel.s", "road_kernel.s").replace(".module spk_kernel", ".module road_kernel")
+    asm = asm.replace("spk_kernel.s", "road_kernel.s").replace(".module spk_kernel", ".module road_kernel\n        .include    \"chr_cfg.inc\"     ; CHR_BAND_BANK (build.ps1 -ChrBank)")
     asm = asm.replace("_spk_", "_rd_").replace("spk_sled_end", "rd_sled_end").replace("_kxa_", "_rdk_")
     if "spk" in asm:
         raise SystemExit("kernel rename left a spk symbol")
@@ -314,7 +343,19 @@ def delay_rd(n: int) -> list[str]:
     return [s.replace("_spk_", "_rd_").replace("spk_sled_end", "rd_sled_end") for s in out + S.delay(n)]
 
 
-def kernel_l1(asm: str, hit_x: int, x_top: int, pal: list[int]) -> tuple[str, dict]:
+def CHR_BANK_WRITE(v: int, why: str) -> list[str]:
+    """Stage 5 step 3 (CHR option 1): 6 cycles in both builds; -ChrBank 1 (chr_cfg.inc CHR_BAND_BANK) writes the mapper-30
+    register through .identity (PRG bank 0 | CHR bank << 5), -ChrBank 0 reads the same address instead (same cycles)."""
+    return [".if CHR_BAND_BANK",
+            f"        lda     #0x{v:02X}",
+            f"        sta     0x{0xC000 + v:04X}          ; {why}",
+            ".else",
+            f"        lda     #0x{v:02X}",
+            f"        bit     0x{0xC000 + v:04X}          ; (-ChrBank 0: same 6 cycles, no write)",
+            ".endif"]
+
+
+def kernel_l1(asm: str, hit_x: int, x_top: int, pal: list[int], spr_pal0: list[int]) -> tuple[str, dict]:
     """L1 changes to the generated kernel: hit on line 59 + message-colour restore and blank line 60 (head),
     8x16 sprites, dashboard palette write on line 177/178 + scroll for line 179 (tail)."""
     head_old = ("_rd_kernel::\n        ldx     #0\n1$:     bit     0x2002          ; previous frame's hit flag clears\n"
@@ -357,7 +398,8 @@ def kernel_l1(asm: str, hit_x: int, x_top: int, pal: list[int]) -> tuple[str, di
          f"        sta     0x2005          ; X {x_top}",
          f"        lda     #0x{(((x_top >> 3) & 31) | ((y61 >> 3) & 7) << 5):02X}",
          "        sta     0x2006          ; 47: v <- t"]
-    h += delay_rd(t_on - 7 - 47)
+    h += CHR_BANK_WRITE(0x20, "CHR bank 1 for the road band (rendering off: lines 59-60; first fetch with it = line 61)")
+    h += delay_rd(t_on - 7 - 47 - 6)
     h += ["        lda     *_rd_mask_top           ; D30: PPUMASK + night emphasis (road_live.s rd_night_mask)",
           f"        sta     0x2001          ; {t_on}: rendering on (hblank 60)"]
     h += delay_rd(head_len - t_on)
@@ -371,48 +413,71 @@ def kernel_l1(asm: str, hit_x: int, x_top: int, pal: list[int]) -> tuple[str, di
     # tail, in the cycles of the 116th line block (X write would end at 47, v <- t at 51): BG $1000 + NT1 at 47,
     # off at 55 (hblank 177), $3F00-$3F0F (black backdrop + dashboard palettes P0-P2 -> BG1-BG3; v ends on $3F10 =
     # the black backdrop), v = T14 row 0 of NT1, fine X 0, on in hblank 178 (window 104-117 cycles after off).
-    vals = [pal[0]] * 5 + pal[1:4] + [None] + pal[5:8] + [None] + pal[9:12]
-    regs = {"x": None, "y": None, "a": None}
-    cnt = {}
-    for v in vals:
-        if v is not None and v != pal[0]:
-            cnt[v] = cnt.get(v, 0) + 1
-    common = sorted(cnt, key=lambda v: (-cnt[v], v))[:2]
-    t = ["_rdk_tail::"]
-    t += delay_rd(41)
-    t += [f"        ldy     #0x{CTRL_TOP:02X}", "        sty     0x2000          ; 47: BG $1000, NT1 (t only)",
-          "        lda     #0", "        ldx     #0x3F", "        sta     0x2001          ; 55: rendering off (hblank 177)",
-          "        stx     0x2006", "        sta     0x2006          ; v = $3F00"]
-    cyc = 63
-    t += [f"        ldx     #0x{common[0]:02X}", f"        ldy     #0x{common[1]:02X}", f"        lda     #0x{pal[0]:02X}"]
-    regs = {"x": common[0], "y": common[1], "a": pal[0]}
-    cyc += 6
-    for k, v in enumerate(vals):
-        if v is None:
-            t.append(f"        stx     0x2007          ; $3F{k:02X} (never shown)")
+    def pal_tail(start: int, vals: list, note: str, t_on_min: int) -> tuple[list[str], int, int]:
+        """after the off write (cycle 55, A = 0, Y = CTRL_TOP): v = $3F00 + start, the sequential palette writes, v for
+        line 179, fine X 0, on.  Returns (lines, cycles of the writes, t_on)."""
+        cnt = {}
+        for v in vals:
+            if v is not None and v != pal[0]:
+                cnt[v] = cnt.get(v, 0) + 1
+        common = sorted(cnt, key=lambda v: (-cnt[v], v))[:2]
+        t = ["        stx     0x2006"]
+        if start:
+            t += [f"        ldy     #0x{start:02X}", f"        sty     0x2006          ; v = $3F{start:02X}"]
+            cyc = 65
         else:
-            r = next((n for n in ("a", "x", "y") if regs[n] == v), None)
-            if r is None:
-                t.append(f"        lda     #0x{v:02X}")
-                regs["a"] = v
-                r = "a"
-                cyc += 2
-            t.append(f"        st{r}     0x2007          ; $3F{k:02X} = ${v:02X}")
+            t += ["        sta     0x2006          ; v = $3F00"]
+            cyc = 63
+        t += [f"        ldx     #0x{common[0]:02X}", f"        ldy     #0x{common[1]:02X}"]
+        regs = {"x": common[0], "y": common[1], "a": None}
         cyc += 4
-    vhi, vlo = 0x04 | ((DB_T0 >> 3) & 3), (DB_T0 & 7) << 5   # v: fine Y 0 (bits 12-14 clear), NT1, coarse Y DB_T0
-    t += [f"        lda     #0x{vhi:02X}", "        sta     0x2006", f"        lda     #0x{vlo:02X}",
-          f"        sta     0x2006          ; v = ${vhi:02X}{vlo:02X}: T{DB_T0} row 0 of NT1 (fine Y 0), x 0 (v was on $3F10 = black)",
-          "        lda     #0", "        sta     0x2005          ; fine X 0"]
-    cyc += 18
-    t_on = 55 + 111
-    if cyc + 7 > t_on:
-        raise SystemExit(f"dashboard palette tail too long: {cyc + 7} > {t_on}")
-    t += delay_rd(t_on - 7 - cyc)
-    t += ["        lda     *_shadow_PPUMASK", f"        sta     0x2001          ; {t_on}: rendering on (hblank 178)"]
+        if vals[0] == pal[0]:                                # (the -ChrBank 0 tail as before: A = the backdrop first)
+            t += [f"        lda     #0x{pal[0]:02X}"]
+            regs["a"] = pal[0]
+            cyc += 2
+        for k, v in enumerate(vals):
+            a = start + k
+            if v is None:
+                t.append(f"        stx     0x2007          ; $3F{a:02X} (never shown)")
+            else:
+                r = next((n for n in ("a", "x", "y") if regs[n] == v), None)
+                if r is None:
+                    t.append(f"        lda     #0x{v:02X}")
+                    regs["a"] = v
+                    r = "a"
+                    cyc += 2
+                t.append(f"        st{r}     0x2007          ; $3F{a:02X} = ${v:02X}")
+            cyc += 4
+        vhi, vlo = 0x04 | ((DB_T0 >> 3) & 3), (DB_T0 & 7) << 5   # v: fine Y 0 (bits 12-14 clear), NT1, coarse Y DB_T0
+        t += [f"        lda     #0x{vhi:02X}", "        sta     0x2006", f"        lda     #0x{vlo:02X}",
+              f"        sta     0x2006          ; v = ${vhi:02X}{vlo:02X}: T{DB_T0} row 0 of NT1 (fine Y 0), x 0 ({note})",
+              "        lda     #0", "        sta     0x2005          ; fine X 0"]
+        cyc += 18
+        t_on = max(t_on_min, cyc + 7)
+        if t_on > 55 + 117:
+            raise SystemExit(f"dashboard palette tail too long: {cyc + 7} > {55 + 117} (on-write window 104-117 after off)")
+        t += delay_rd(t_on - 7 - cyc)
+        t += ["        lda     *_shadow_PPUMASK", f"        sta     0x2001          ; {t_on}: rendering on (hblank 178)"]
+        return t, cyc - 55, t_on
+
+    vals = [pal[0]] * 5 + pal[1:4] + [None] + pal[5:8] + [None] + pal[9:12]
+    t = ["_rdk_tail::"]
+    t += delay_rd(35)
+    t += CHR_BANK_WRITE(0x00, "CHR bank 0 back: cycle 41 of the block = dot >= 246 of line 177 (the last visible-pixel fetch is dot 240)")
+    t += [f"        ldy     #0x{CTRL_TOP:02X}", "        sty     0x2000          ; 47: BG $1000, NT1 (t only)",
+          "        lda     #0", "        ldx     #0x3F", "        sta     0x2001          ; 55: rendering off (hblank 177)"]
+    t0, cyc0, on0 = pal_tail(0, vals, "v was on $3F10 = black", 55 + 111)
+    # -ChrBank 1 (user 2026-12-05: all 4 sprite palettes for the band): start at $3F05 ($3F00-$3F04 are not shown below
+    # line 178: BG0 and the never-shown $3F04), then $3F10 = the black backdrop through its mirror and sprite palette 0
+    # = the dashboard's (fuel marker yellow, radar light, marker red as colour 3)
+    sp0 = [pal[0]] + list(spr_pal0)
+    t1, cyc1, on1 = pal_tail(5, vals[5:] + sp0, "v was on $3F14", 55 + 111)
+    t += [".if CHR_BAND_BANK"] + t1 + [".else"] + t0 + [".endif"]
     asm = asm[:i0] + "\n".join(t) + "\n" + asm[i1:]
     asm = asm.replace(".globl  _rd_kernel, _rdk_hit, _rdk_done,", ".globl  _rd_kernel, _rdk_hit, _rdk_band, _rdk_tail, _rdk_done, _rd_road_z, _shadow_PPUMASK, _rd_mask_top,")
-    timing = {"head_cycles": head_len, "off59": t_off, "on60": head_on, "tail_off": 55, "tail_on": 55 + 111,
-              "palette_write_cycles": cyc - 55}
+    timing = {"head_cycles": head_len, "off59": t_off, "on60": head_on, "tail_off": 55, "tail_on": on0,
+              "palette_write_cycles": cyc0, "chrbank1_tail_on": on1, "chrbank1_palette_write_cycles": cyc1,
+              "chrbank1_sprite_palette0": list(spr_pal0)}
     return asm, timing
 
 
@@ -687,7 +752,7 @@ def generate(check_names: list[str]) -> None:
     d = [";", "; road_data.s - GENERATED by tools/nes_road_gen.py (do not edit)", ";",
          "        .module road_data",
          "        .globl  _rd_TX, _rd_TC, _rd_TN, _rd_var, _T0800, _T1400, _T9377",
-         "        .globl  " + ", ".join(n for _, _, n in ATARI_SMALL),
+         "        .globl  " + ", ".join(n for _, _, n in ATARI_SMALL + ATARI_BANK0),
          "        .globl  _rd_a2n, _rd_a2n_sky, _rd_ref_t, _rd_kh",
          "; ---- page-aligned (build places _ROADTAB on a page): kernel tables TX/TC/TN, VAR rows (64-byte stride,",
          ";      lda [vp],y never crosses), Atari pages $0800 (pos_delta_tab), $1400 (band ends, curve_entry_tab",
@@ -702,6 +767,10 @@ def generate(check_names: list[str]) -> None:
          "        .area   _RODATA"]
     for a, n_, name in ATARI_SMALL:
         d += [f"{name}::            ; Atari ${a:04X}, {n_} bytes", S.db(mem0[a:a + n_])]
+    d += ["        .area   _ROADINIT       ; bank 0 (Stage 5 step 2 tables, src/nes/traffic.s)"]
+    for a, n_, name in ATARI_BANK0:
+        d += [f"{name}::            ; Atari ${a:04X}, {n_} bytes", S.db(mem0[a:a + n_])]
+    d += ["        .area   _RODATA"]
     d += ["_rd_a2n::            ; Atari colour >> 1 -> NES colour (tests/data/palette_map.json)", S.db(a2n_lut),
           "_rd_a2n_sky::        ; sky + horizon greys $00-$0E (spike_a_layout.SKY_GREYS; rd_sky_n in road_live.s), "
           "road area in fog (D29, rd_road_n)",
@@ -727,7 +796,8 @@ def generate(check_names: list[str]) -> None:
          "_rd_nt0::", S.db(nts[0]), "_rd_nt1::", S.db(nts[1]), ""]
     (OUT / "road_init.s").write_text("\n".join(i), encoding="utf-8")
     pal = [int(s[1:], 16) for s in rt["palettes"]]
-    kern, ktiming = kernel_l1(rename(S.kernel_asm(lay)), l1["hit"]["screen_x"], l1["top_scroll_x"], pal)
+    kern, ktiming = kernel_l1(rename(S.kernel_asm(lay)), l1["hit"]["screen_x"], l1["top_scroll_x"], pal,
+                             [int(c[1:], 16) for c in rt["sprites"]["palette0"][:2]] + [int(rt["sprites"]["palette1"][0][1:], 16)])
     kern = kernel_sky(kern)
     (OUT / "road_kernel.s").write_text(kern, encoding="utf-8")
     dash_s, dinfo = dash_asm(rt)
@@ -807,6 +877,17 @@ def check(states_path: Path) -> int:
                 errs.append(f"jk differs at {[k for k in range(51) if jk[k] != st['jk'][k]][:6]}")
             if mm[0x28] != g["g_28"] or mm[0x26] != g["g_26"]:
                 errs.append(f"$26/$28 model {mm[0x26]:02X}/{mm[0x28]:02X} NES {g['g_26']:02X}/{g['g_28']:02X}")
+        # (1b) Stage 5 step 2 (D33): odd frames run road_geometry + the object projection ($B07F) before the DEC $09:
+        #      the Atari model (tools/atari_traffic_model.py odd_pass) on the frozen inputs ($09 + 1) must give the NES
+        #      projection outputs $43-$49 $53-$59 $62-$68 (the lights type rewrite is idempotent)
+        if g["g_2F"] & 0x80 and "g_43" in g:
+            import atari_traffic_model as TM
+            mo = bytearray(m)
+            mo[0x09] = (g["g_09"] + 1) & 0xFF
+            TM.odd_pass(mo)
+            bad_p = [a for a in TM.PROJ_OUT if mo[a] != g[f"g_{a:02X}"]]
+            if bad_p:
+                errs.append(f"projection model vs NES differs at {[f'${a:02X}' for a in bad_p[:6]]}")
         # (2) horizon: a0 (= d), YTAB index hx, rows of lines 83-88 (tools/nes_skyline_gen.py sky_state = city.s)
         sk = sky_model(st, g)
         for key in ("jh", "hx", "ly", "lc"):
@@ -831,13 +912,20 @@ def check(states_path: Path) -> int:
         pal = st["pal"]
         skn = L.sky_a2n(a2n)                    # sky + horizon: grey ladder (SKY_GREYS)
         fog = g["g_30"] == L.FOG_TERRAIN
-        rdn = L.road_a2n(a2n, fog)              # ground + road: the ladder in fog only (D29)
+        rdn = L.road_a2n(a2n, fog)              # road: the grey ladder in fog only (D29)
+        gnd = L.ground_n(a2n, nl[184]["COLBK"], fog)     # ground: D31 day ladder (exact byte), else as the road
         exp_base = [skn[nl[70]["COLBK"] >> 1], skn[nl[82]["COLPF0"] >> 1], skn[nl[82]["COLPF1"] >> 1],
-                    skn[nl[82]["COLPF2"] >> 1], rdn[nl[184]["COLBK"] >> 1], rdn[nl[184]["COLPF2"] >> 1]]
+                    skn[nl[82]["COLPF2"] >> 1], gnd, rdn[nl[184]["COLPF2"] >> 1]]
         got_base = [pal[0], pal[1], pal[2], pal[3], pal[4], pal[6]]
         if [int(v) for v in exp_base] != got_base:
             errs.append(f"base palette model {[int(v) for v in exp_base]} NES {got_base}")
-        zc = L.ZoneColours(a2n, meta["zones"], fog=fog)
+        if pal[7] != pal[4] or pal[10] != pal[4]:
+            errs.append(f"ground not in all three zone palettes: {pal[4]} {pal[7]} {pal[10]}")
+        # D30: emphasis above the dashboard from the Atari night test (tab $90FE of the Atari memory)
+        emph = L.night_emphasis(m, g["g_30"], g["g_79"])
+        if "mask_top" in st and st["mask_top"] != (st["shadow_mask"] | emph):
+            errs.append(f"_rd_mask_top ${st['mask_top']:02X}, model ${st['shadow_mask'] | emph:02X} (D30)")
+        zc = L.ZoneColours(a2n, meta["zones"], fog=fog, ground_ladder=True)
         nlz = {Lr: {"colpf0": nl[Lr]["COLPF0"]} for Lr in REF_LINES}
         nlz[184] = {"colbk": nl[184]["COLBK"], "colpf2": nl[184]["COLPF2"]}
         want = [zc.band(nlz, Lr) for Lr in REF_LINES]
@@ -849,13 +937,16 @@ def check(states_path: Path) -> int:
             if lay is None:
                 lay = L.Layout(LAYOUT_TRACES)
                 rows = L.build_rows(lay, L.BITMAP_BIN.read_bytes())
-            px = render_diff(lay, rows, meta, st, g, nes_rgb)
+            px = render_diff(lay, rows, meta, st, g, L.emphasis_rgb(nes_rgb, emph))   # lines 63-177: emphasis (D30)
             if px["bad"]:
                 errs.append(f"screenshot differs from the kernel emulation: {px}")
-        out.append({"frame": st.get("frame"), "even": not (g["g_2F"] & 0x80), "errors": errs, "px": px})
+        out.append({"frame": st.get("frame"), "even": not (g["g_2F"] & 0x80), "errors": errs, "px": px,
+                    "night": bool(emph), "ladder": nl[184]["COLBK"] in L.GROUND_LADDER})
         bad += bool(errs)
     print(json.dumps({"states": len(states), "bad": bad, "even_states": sum(o["even"] for o in out),
                       "screenshots": sum(1 for o in out if o["px"] is not None),
+                      "night_states": sum(o["night"] for o in out), "ladder_states": sum(o["ladder"] for o in out),
+                      "mask_checked": sum(1 for s in states if "mask_top" in s),
                       "results": [o for o in out if o["errors"]][:10]}, indent=1))
     return 1 if bad else 0
 

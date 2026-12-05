@@ -341,6 +341,51 @@ def road_a2n(a2n, fog: bool):
     return sky_a2n(a2n) if fog else a2n
 
 
+# D31 (user, 2026-12-05, PORTING_PLAN.md D31: day roadsides never black, hues vary as on the Atari, lighter allowed):
+# the ground colour (COLBK = $42) goes through a ladder keyed on the FULL Atari byte (day ground_colour_tab values:
+# $14 olive, terrain $0A; $E2 green, $0B; $C0 dark green, $0C; $E0 near-black brown, 9 / $0F); every other value through
+# road_a2n.  The ROM: rd_ground_n (rd_gnd_a / rd_gnd_n) in src/nes/road_live.s, applied at every hour and terrain
+# (night $00, snow night $06 and fog $02 never match the ladder).  Ground only: road COLPF2 and the zone band colours
+# keep road_a2n, but the zone contrast rule compares a band with this NES ground (the ROM's _rd_ground_n).
+GROUND_LADDER = {0x14: 0x18, 0xE2: 0x19, 0xC0: 0x0A, 0xE0: 0x07}
+
+
+def ground_n(a2n, colbk: int, fog: bool) -> int:
+    """NES ground colour of Atari COLBK as rd_ground_n: the D31 ladder (exact byte), else road_a2n(a2n, fog)."""
+    return GROUND_LADDER.get(colbk, int(road_a2n(a2n, fog)[colbk >> 1]))
+
+
+# D30 (user, 2026-12-05, PORTING_PLAN.md D30): at night the picture above the dashboard gets PPUMASK colour emphasis
+# R+G+B ($E0).  Night = the Atari's own test in scene_colours $AF4B: not fog ($30 != $0E; fog skips the hour) and
+# ground_colour_tab[$79] = 0 ($90FE = tab_90E1 + $1D; hours 3-8, snow nights included).  The ROM: rd_night_mask in
+# road_live.s -> _rd_mask_top (NMI write, line-60 on write; line-59 off write = mask & $E0); line 178 = plain.
+NIGHT_EMPHASIS = 0xE0
+GROUND_COLOUR_TAB = 0x90FE
+
+
+def night_emphasis(mem, g30: int, g79: int) -> int:
+    """PPUMASK emphasis bits above the dashboard for the Atari state (mem = Atari memory with tab $90FE)."""
+    return 0 if g30 == FOG_TERRAIN or mem[GROUND_COLOUR_TAB + g79] else NIGHT_EMPHASIS
+
+
+EMPH_JSON = ROOT / "tests" / "data" / "mesen_emphasis_rgb.json"
+
+
+def emphasis_rgb(nes_rgb, mask: int) -> np.ndarray:
+    """Mesen's RGB of the 64 NES colours under the PPUMASK emphasis bits of mask (NTSC).  No emphasis: nes_rgb.
+    $E0 (the only value the ROM uses, D30): measured in Mesen by tests/nes_emphasis_cal.mjs (palette RAM $3F00 = each
+    colour under the night mask, screenshots; the same sweep without emphasis reproduces palette_map.json).  Mesen's
+    emphasis colours are no simple scale of its 64-colour palette (greys x0.70), hence the measured table."""
+    e = mask & 0xE0
+    if not e:
+        return np.asarray(nes_rgb, dtype=np.uint8)
+    d = json.loads(EMPH_JSON.read_text(encoding="utf-8"))
+    key = f"{e:02X}"
+    if key not in d:
+        raise SystemExit(f"no Mesen emphasis table for ${key} in {EMPH_JSON.name}")
+    return np.array([[int(s[i:i + 2], 16) for i in (0, 2, 4)] for s in d[key]], dtype=np.uint8)
+
+
 ROAD_AREAS = [7, 0, 1, 2, 3, 4, 5]    # attribute areas (Y // 16) of the road rows, top to bottom
 AREA_LINES = {7: range(83, 97), 0: range(97, 113), 1: range(113, 129), 2: range(129, 145), 3: range(145, 161),
               4: range(161, 177), 5: range(177, 185)}
@@ -406,9 +451,12 @@ CONTRAST_FOG = {0x0F: 0x2D, 0x2D: 0x00}
 
 
 class ZoneColours:
-    def __init__(self, a2n, zones, rule: str = "ref", persist: int = PERSIST, contrast: bool = True, fog: bool = False):
-        """fog (D29): a2n becomes road_a2n(a2n, True) and the contrast map CONTRAST_FOG."""
+    def __init__(self, a2n, zones, rule: str = "ref", persist: int = PERSIST, contrast: bool = True, fog: bool = False,
+                 ground_ladder: bool = False):
+        """fog (D29): a2n becomes road_a2n(a2n, True) and the contrast map CONTRAST_FOG.  ground_ladder (D31, the ROM's
+        rule): the contrast test compares a band with the NES ground ground_n() (the ladder), not a2n[COLBK]."""
         self.a2n, self.zones, self.rule, self.persist, self.contrast = road_a2n(a2n, fog), zones, rule, persist, contrast
+        self.a2n0, self.fog, self.ground_ladder = a2n, fog, ground_ladder
         self.cmap = CONTRAST_FOG if fog else CONTRAST
         self.reset()
 
@@ -420,9 +468,10 @@ class ZoneColours:
         c = nl[L]["colpf0"]
         v = int(self.a2n[c >> 1])
         if self.contrast:
-            for reg in ("colbk", "colpf2"):
+            for reg in ("colbk", "colpf2"):     # the ROM: cmp _rd_ground_n, then cmp _rd_road_n (on the result)
                 o = nl[184][reg]
-                if v == int(self.a2n[o >> 1]) and (c >> 1) != (o >> 1):
+                ref = ground_n(self.a2n0, o, self.fog) if (reg == "colbk" and self.ground_ladder) else int(self.a2n[o >> 1])
+                if v == ref and (c >> 1) != (o >> 1):
                     v = self.cmap.get(v, v)
         return v
 

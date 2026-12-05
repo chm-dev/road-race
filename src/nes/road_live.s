@@ -19,8 +19,10 @@
 ; city.s ($A9D7-$AACE, VBI colours $BE70-$BECB, horizon jh / YTAB rows, lines 83-88), sky_up.s (set upload).
 ;
 ; Stage 5 step 1: speed / throttle / gears / engine in speed.s (_rd_speed, bank 0).
-; NOT carried over yet (Stage 5): road objects/traffic ($AD21-$AED0, $B07F), collisions, hour_update/tod ($79 is a placeholder set with SELECT+left/right),
-; off-road ($A306), police, tunes (arrival WELCOME), gas sign, dusk sky ramp, horizon objects.
+; Stage 5 step 2: road objects / police / roadside / projection in traffic.s (bank 0); D33 geometry once per frame
+; pair (odd frame + projection; even frame: $7C only, _rd_even_geo).
+; NOT carried over yet: collisions, hour_update/tod ($79 is a placeholder set with SELECT+left/right), tunes
+; (arrival WELCOME), gas sign, dusk sky ramp, horizon objects, the OAM build (step 3).
 ;
         .module road_live
 
@@ -33,7 +35,9 @@
         .globl  _rd_frame_begin, _rd_frame_end, _rd_pal_end, _rd_geo_begin, _rd_geo_end, _rd_jk_end
         .globl  _rd_steer_begin, _rd_steer_end, _rd_zone_begin, _rd_zone_end
         .globl  _rd_jk_build, _atari_geometry, _atari_accumulate, _rd_state_init
-        .globl  __crt0_paletteShadow, _sys_time
+        .globl  _rd_road_step, _rd_curve, _rd_curve_step, _rd_even_geo, _rd_ogeo_begin, _rd_ogeo_end
+        .globl  _tr_police_hold, _tr_objects, _tr_roadside, _tr_seed, _rd_top_x, _tr_hazard_attr, g_62, _rd_geo_ok, _rd_geo_5E, _rd_geo_60
+        .globl  __crt0_paletteShadow, _sys_time, _pc_wheels
         .globl  _rd_var, _rd_a2n, _rd_a2n_sky, _rd_ref_t, _rd_kh, _T1400, _T9273, _T90E1, _T91E1
         .globl  g_5E, g_60, g_6D, g_26, g_28, g_5F, g_2F, g_09, g_0A
         .globl  g_00, g_02, g_07, g_0B, g_27, g_29, g_2B, g_30, g_31, g_32, g_34, g_3F, g_42
@@ -67,7 +71,7 @@ _rd_jk::        .ds 51                  ; a0 per road pair (kernel)
 _rd_jh::        .ds 1                   ; a0 of the horizon (kernel)
 _rd_pad::       .ds 1                   ; NES pad: A B Sel Start Up Down Left Right = bit 7..0
 _rd_pad_prev::  .ds 1
-_rd_test_ctl::  .ds 1                   ; tests: bit 0 -> the pad reads _rd_test_pad, bit 1 -> freeze
+_rd_test_ctl::  .ds 1                   ; tests: bit 0 -> the pad reads _rd_test_pad, bit 1 -> freeze, bit 2 -> no car sprite
 _rd_test_pad::  .ds 1
 _rd_leg_req::   .ds 1                   ; PLACEHOLDER: SELECT+A asked for the next city (src/main.c)
 _rd_porta::     .ds 1                   ; emulated Atari PORTA (stick 0 = low nibble, active low; rd_placeholder)
@@ -86,6 +90,9 @@ _rd_zcur::      .ds 3                   ; zone colour shown
 _rd_zcand::     .ds 3                   ; candidate (Z_NONE = none)
 _rd_zage::      .ds 3                   ; frames the candidate has been wanted
 _rd_zvalid::    .ds 1
+_rd_geo_ok::    .ds 1                   ; D33: 1 = $7D-$96 / $A0:$A1 are the odd pass's for ($5E, $60) below
+_rd_geo_5E::    .ds 1
+_rd_geo_60::    .ds 1
 
         .area _CODE
 
@@ -93,11 +100,13 @@ _rd_zvalid::    .ds 1
 ; reset: start state (gen/road_state.s), zone colours unset, marking pointer
 _rd_reset::
         jsr     _rd_state_init
-        jsr     _rd_speed_leg           ; leg-start speed / gear / shift lock, idle rpm (speed.s)
+        jsr     _rd_speed_leg           ; leg-start speed / gear / shift lock, idle rpm, objects (speed.s, traffic.s)
+        jsr     _tr_seed                ; D34 RANDOM generator
         lda     #>_T1400               ; band_tab_ptr hi: Atari $14 -> the NES copy of page $1400
         sta     *g_0A
         lda     #0
         sta     _rd_zvalid
+        sta     _rd_geo_ok               ; D33: the first even frame runs the full pass
         sta     _rd_test_ctl
         sta     _rd_leg_req
         sta     _rd_overruns
@@ -153,29 +162,27 @@ _rd_frame_begin::
         jsr     _rd_speed              ; A306 off road, A578 car_dead_check, A72A-A8C8 rpm/speed/gears (speed.s, bank 0)
         jsr     _rd_city                ; A9C1/A9D7-AACE city approach + distance (city.s, bank 0)
 _rd_steer_begin::
-        jsr     steer_input
+        jsr     steer_input             ; AADC-AC74, then police_hold AC77 (traffic.s)
 _rd_steer_end::
-        jsr     rd_curve
-        jsr     _rd_car_x               ; B177-B1D8 car x $3F, steering mask $27 (speed.s, bank 0)
-        bit     *g_2F                   ; B1D9 BIT odd_frame / BPL / DEC band_tab_ptr
-        bpl     1$
-        dec     *g_09
-1$:     jsr     rd_colours              ; band ends, colours, palette shadow (before the slow part)
-        jsr     rd_night_mask           ; D30: night emphasis for the NMI / line-60 PPUMASK writes
+        jsr     _rd_road_step
 _rd_pal_end::
         jsr     _ds_every              ; dashboard inputs, every frame (dash.s)
         bit     *g_2F
         bmi     rdf_odd
 _rd_geo_begin::
-        jsr     _atari_geometry         ; even frames: AF85, B1E6
+        jsr     _rd_even_geo            ; D33: $7C from the odd pass's sum (or a full pass), then B1E6
         jsr     _atari_accumulate
+        lsr     _rd_geo_ok               ; the accumulate overwrote the slopes $7D-$96
 _rd_geo_end::
         jsr     _rd_jk_build            ; a0_k = D_k - p_k (replaces road_dl_build $B5F9)
 _rd_jk_end::
+        jsr     _tr_roadside            ; B280-B30E roadside step (traffic.s)
         jmp     rdf_end
 rdf_odd:
         jsr     rd_markings             ; odd frames
+        jsr     _tr_hazard_attr         ; B55B-B562 hazard legs: object attributes (traffic.s)
 rdf_end:
+        jsr     _pc_wheels              ; B508-B553 player wheels (sprites.s), after markings / roadside as the Atari
         jsr     _rd_sky                 ; horizon jh / YTAB index / lines 83-88 for the next band (city.s, D20)
         jsr     _ds_tail               ; dashboard frame on its parity (dash.s DS_PARITY)
         inc     _rd_nend
@@ -183,6 +190,48 @@ rdf_end:
         inc     _rd_nend+1
 _rd_frame_end::
         rts
+
+; ---- the Atari's order from $ACDD to $B1DD (docs/STAGE5_TRAFFIC_RE.md section 2): object count, curve_dist_step,
+;      objects, band pointer, curve_step, scene_colours; odd frames road_geometry + projection (D33: once per frame
+;      pair, reading ($09) before the DEC as the Atari); car x; odd DEC $09; then the NES colours (band ends read
+;      from ($09) after the DEC, as the Atari's band_tables).  tests/host_traffic.ps1 runs this routine against the
+;      original bytes $ACDD-$B1DF.
+_rd_road_step::
+        jsr     _rd_curve               ; ACDD-AF83
+        bit     *g_2F
+        bpl     rrs_even
+_rd_ogeo_begin::
+        jsr     _atari_geometry         ; odd: AF85-B175 with the projection B07F-B170 (traffic.s)
+        lda     *g_5E                   ; D33: the slopes / $A0:$A1 now belong to ($5E, $60)
+        sta     _rd_geo_5E
+        lda     *g_60
+        sta     _rd_geo_60
+        lda     #0x01
+        sta     _rd_geo_ok
+_rd_ogeo_end::
+rrs_even:
+        jsr     _rd_car_x               ; B177-B1D8 car x $3F, steering mask $27 (speed.s, bank 0)
+        bit     *g_2F                   ; B1D9 BIT odd_frame / BPL / DEC band_tab_ptr
+        bpl     2$
+        dec     *g_09
+2$:     jsr     rd_colours              ; band ends, colours, palette shadow (before the slow part)
+        jmp     rd_night_mask           ; D30: night emphasis for the NMI / line-60 PPUMASK writes
+
+; ---- D33 even frame: the slopes $7D-$96 and $A0:$A1 of the odd pass are exact while $5E/$60 are unchanged (they
+;      depend only on $5E, $60 and static tables; STAGE5_TRAFFIC_RE.md section 1: 2,469/2,469 pairs): only $7C is
+;      recomputed with this frame's $6D.  Otherwise ($5E/$60 set outside the odd path: boot, leg start, a poke, or
+;      no odd pass since the last accumulate) the full pass, which skips the projection on even frames.
+_rd_even_geo::
+        lda     _rd_geo_ok
+        beq     1$
+        lda     *g_5E
+        cmp     _rd_geo_5E
+        bne     1$
+        lda     *g_60
+        cmp     _rd_geo_60
+        bne     1$
+        jmp     _rd_top_x               ; B05D-B0FE, B173: $7C (traffic.s)
+1$:     jmp     _atari_geometry
 
 ; ---- NES pad (standard read, A first); tests may force it
 rd_pad_read:
@@ -323,7 +372,7 @@ L_AB0A: jsr     sub_93AD
         sty     *0xAB
         lda     *g_5F
         bne     L_AB1C
-        rts                             ; AB19 JMP police_hold
+        jmp     _tr_police_hold         ; AB19 JMP police_hold (traffic.s)
 L_AB1C: ldy     #0x01
         lda     g_69
         beq     L_AB28
@@ -507,7 +556,7 @@ L_AC6E: lda     #0x00
         beq     L_AC50
 L_AC72: lda     *0xAB
         jmp     L_AC50
-L_AC77: rts                             ; police_hold (Stage 5)
+L_AC77: jmp     _tr_police_hold         ; AC77 police_hold (traffic.s; then $ACDD = _rd_curve)
 
 ; ---- sub_93AD: Y = ((A >> 1) + tab_9273[X]) >> 4, A = A >> 1
 sub_93AD:
@@ -525,12 +574,19 @@ sub_93AD:
 
 ; =====================================================================================================
 ; $ACDD/$ACF7-$AD1F curve_dist_step, $AED2 band pointer, $AEE0 curve_step, $AF4B scene_colours
-rd_curve:
+_rd_curve::
         ldy     #0x00                   ; ACDD
         sty     g_FC
         sty     *0xA8
-        ; ACE3-ACF5: road-object count -> $C2, hour_update ($79 from tod): not carried over (Stage 5;
-        ; $79 is the placeholder hour)
+        ldx     #0x07                   ; ACE3 $C2 = number of objects in $62-$68
+1$:     lda     g_62-1,x
+        beq     2$
+        iny
+2$:     dex
+        bne     1$
+        ; ACED-ACF3 hour_update ($79 = (tod >> 2) & $0F): not carried over, $79 stays the PLACEHOLDER hour
+        ; (SELECT+left/right helper; the clock / tod is a later stage)
+        sty     *0xC2                   ; ACF5
         sec                             ; ACF7
         lda     g_5D
         beq     curve_dist_step
@@ -556,7 +612,7 @@ L_AD19: php
         sec
         sbc     *0xA8
         sta     g_61
-        ; AD21-AED0: road objects (traffic, roadside, police): Stage 5
+        jsr     _tr_objects             ; AD21-AED0 band shift / spawn / $76 / radar (traffic.s; C = $61 borrow)
 L_AED2: bit     *g_2F
         bpl     curve_step
         lda     g_61
@@ -565,6 +621,7 @@ L_AED2: bit     *g_2F
         clc
         adc     #0x5C
         sta     *g_09
+_rd_curve_step::
 curve_step:
         plp                             ; AEE0
         bcs     L_AF18

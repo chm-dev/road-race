@@ -4,7 +4,7 @@
 ; band ends $F5-$FB are used at their own addresses).  Start values: day trace frame 0 (leg start).
 ;
         .module road_state
-        .globl  g_5E, g_60, g_6D, g_26, g_28, g_5F, g_2F, g_09, g_0A, g_00, g_02, g_07, g_0B, g_27, g_29, g_2B, g_30, g_31, g_32, g_34, g_3F, g_42, g_5A, g_5B, g_5C, g_5D, g_61, g_69, g_6A, g_76, g_77, g_79, g_FC, g_hzlo, g_hzhi, g_17, g_19, g_1B, g_1D, g_1F, g_20, g_23, g_37, g_38, g_39, g_3A, g_3E, g_6C, g_BB22, g_BB4F, g_BBAB, g_33, g_3D, g_1E, g_12, g_25, g_2A, g_1C, g_15
+        .globl  g_5E, g_60, g_6D, g_26, g_28, g_5F, g_2F, g_09, g_0A, g_00, g_02, g_07, g_0B, g_27, g_29, g_2B, g_30, g_31, g_32, g_34, g_3F, g_42, g_5A, g_5B, g_5C, g_5D, g_61, g_69, g_6A, g_76, g_77, g_79, g_FC, g_hzlo, g_hzhi, g_17, g_19, g_1B, g_1D, g_1F, g_20, g_23, g_37, g_38, g_39, g_3A, g_3E, g_6C, g_BB22, g_BB4F, g_BBAB, g_33, g_3D, g_1E, g_12, g_25, g_2A, g_1C, g_15, g_11, g_16, g_24, g_75, g_2C, g_6B, g_21, g_22, g_BDB6, g_ADD3, g_ADD4, g_9F58, g_43, g_44, g_45, g_46, g_47, g_48, g_49, g_4C, g_4D, g_4E, g_4F, g_50, g_51, g_52, g_53, g_54, g_55, g_56, g_57, g_58, g_59, g_62, g_63, g_64, g_65, g_66, g_67, g_68
         .globl  _rd_state_zp, _rd_state_bss, _rd_init_zp, _rd_init_bss, _rd_state_init
         .area   _ZP
 _rd_state_zp::
@@ -69,14 +69,56 @@ g_25::   .ds 1           ; Atari $25
 g_2A::   .ds 1           ; Atari $2A
 g_1C::   .ds 1           ; Atari $1C
 g_15::   .ds 1           ; Atari $15
+g_11::   .ds 1           ; Atari $11
+g_16::   .ds 1           ; Atari $16
+g_24::   .ds 1           ; Atari $24
+g_75::   .ds 1           ; Atari $75
+g_2C::   .ds 1           ; Atari $2C
+g_6B::   .ds 1           ; Atari $6B
+g_21::   .ds 1           ; Atari $21
+g_22::   .ds 1           ; Atari $22
+g_BDB6::   .ds 1           ; Atari $BDB6
+g_ADD3::   .ds 1           ; Atari $ADD3
+g_ADD4::   .ds 1           ; Atari $ADD4
+g_9F58::   .ds 1           ; Atari $9F58
+g_43::   .ds 1           ; Atari $43
+g_44::   .ds 1           ; Atari $44
+g_45::   .ds 1           ; Atari $45
+g_46::   .ds 1           ; Atari $46
+g_47::   .ds 1           ; Atari $47
+g_48::   .ds 1           ; Atari $48
+g_49::   .ds 1           ; Atari $49
+g_4C::   .ds 1           ; Atari $4C
+g_4D::   .ds 1           ; Atari $4D
+g_4E::   .ds 1           ; Atari $4E
+g_4F::   .ds 1           ; Atari $4F
+g_50::   .ds 1           ; Atari $50
+g_51::   .ds 1           ; Atari $51
+g_52::   .ds 1           ; Atari $52
+g_53::   .ds 1           ; Atari $53
+g_54::   .ds 1           ; Atari $54
+g_55::   .ds 1           ; Atari $55
+g_56::   .ds 1           ; Atari $56
+g_57::   .ds 1           ; Atari $57
+g_58::   .ds 1           ; Atari $58
+g_59::   .ds 1           ; Atari $59
+g_62::   .ds 1           ; Atari $62
+g_63::   .ds 1           ; Atari $63
+g_64::   .ds 1           ; Atari $64
+g_65::   .ds 1           ; Atari $65
+g_66::   .ds 1           ; Atari $66
+g_67::   .ds 1           ; Atari $67
+g_68::   .ds 1           ; Atari $68
         .area   _RODATA
 _rd_init_zp::          ; 9 bytes
         .db 0xF0,0x00,0x00,0x79,0x00,0x00,0x80,0x74,0x14
-_rd_init_bss::         ; 50 bytes
+_rd_init_bss::         ; 90 bytes
         .db 0x86,0x0E,0x03,0x85,0xFF,0x00,0x38,0x0A,0x0A,0x00,0x00,0x73,0x14,0x49,0xA9,0xFF
         .db 0x00,0x32,0x00,0x00,0x45,0xA0,0x0F,0x00,0x67,0x22,0x00,0x00,0x00,0x60,0x00,0x00
         .db 0x29,0x12,0x08,0x40,0x83,0x40,0x90,0x00,0x00,0x1A,0x08,0x0E,0x00,0x10,0x00,0x00
-        .db 0x00,0x00
+        .db 0x00,0x00,0x00,0x00,0x00,0x3C,0x00,0x00,0x03,0xD8,0xC2,0x7C,0x95,0x55,0x00,0x00
+        .db 0x00,0x97,0x00,0xA0,0x00,0x9B,0x9B,0x9B,0x9B,0x9B,0x9B,0x9B,0x86,0x70,0x5D,0x6A
+        .db 0x45,0x84,0x2E,0x00,0x00,0x00,0x00,0x97,0x00,0x97
         .area   _CODE
 _rd_state_init::       ; copy the start values
         ldx     #8
@@ -84,7 +126,7 @@ _rd_state_init::       ; copy the start values
         sta     *_rd_state_zp,x
         dex
         bpl     1$
-        ldx     #49
+        ldx     #89
 2$:     lda     _rd_init_bss,x
         sta     _rd_state_bss,x
         dex

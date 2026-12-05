@@ -25,6 +25,10 @@
  *   Atari dashboard (0 px; fuel marker yellow / red below the bottom quarter, radar light), captures on both sides
  *   of the red threshold;
  *   message line (lines 30-37) vs the message tiles; lines 59-62 sky except the hit pixel.
+ * D30 / D31 (2026-12-05): every PPUMASK write vs _rd_mask_top (NMI, line 59 = mask & $E0, line 60, line 178 plain), the
+ * mask vs the Atari night test after rd_night_mask, night and day; the day ground ladder (rd_ground_n) on all 25
+ * destinations by poke.  Night screenshots are compared in Mesen's emphasis colours (tests/data/mesen_emphasis_rgb.json,
+ * tests/nes_emphasis_cal.mjs).
  * Output: tests/data/nes_stage4_probe.json, tests/data/nes_stage4_states.json, tests/data/nes_stage4_dash.json,
  * shots/stage4/*.png.
  */
@@ -35,7 +39,9 @@ import { callTool, readBytes, writeBytes, symbolsFromNoi, requireSymbol } from '
 import { ROOT, ROM, NOI, startMesen, stopMesen, loadRom } from './nes_probe.mjs';
 
 const SHOT_DIR = path.join(ROOT, 'shots', 'stage4');
-const MAILBOX = 0x0700;                 // free RAM (C/asm RAM ends below $0600, build.ps1)
+const MAILBOX = 0x0700;
+const NOCAR = 4;                        // Stage 5 step 3: test hook bit 2 = no player-car sprite (the band / dashboard / sky pixel checks
+                                        // compare with sprite-free models; the car has its own render check, tests/nes_oam_m1.mjs)                 // free RAM (C/asm RAM ends below $0600, build.ps1)
 const PAD = { A: 0x80, B: 0x40, SEL: 0x20, START: 0x10, UP: 0x08, DOWN: 0x04, LEFT: 0x02, RIGHT: 0x01 };
 
 let failures = 0;
@@ -48,6 +54,7 @@ const u16 = (b, o = 0) => b[o] | (b[o + 1] << 8);
 
 const SYM = symbolsFromNoi(NOI);
 const S = n => requireSymbol(SYM, n);
+const CHR_POOL = (SYM._spr_chr_band ?? 0) ? 0x2000 : 0;   // Stage 5 step 3: -ChrBank 1 puts the mesa / skyline pool in CHR bank 1
 const GEN = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'nes', 'gen', 'road_gen.json'), 'utf8'));
 
 const SKYGEN = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'nes', 'gen', 'sky_gen.json'), 'utf8'));
@@ -56,7 +63,7 @@ const ROMB = fs.existsSync(ROM) ? fs.readFileSync(ROM) : null;
 // D20: a set's record in the ROM (bank b at $8000) vs VRAM: tiles at $0200, NT0/NT1 T12-T13 [, T28]
 async function vramSet(s) {
     const rec = ROMB.subarray(16 + s.bank * 16384 + (s.addr - 0x8000), 16 + s.bank * 16384 + (s.addr - 0x8000) + s.bytes);
-    const parts = [[0x0200, 16 * s.tiles, 'NesChrRam'], [0x2180, 64, 'NesPpuMemory'], [0x2580, 64, 'NesPpuMemory']];
+    const parts = [[CHR_POOL + 0x0200, 16 * s.tiles, 'NesChrRam'], [0x2180, 64, 'NesPpuMemory'], [0x2580, 64, 'NesPpuMemory']];
     if (s.kind === 'sky') parts.push([0x2380, 32, 'NesPpuMemory'], [0x2780, 32, 'NesPpuMemory']);
     let off = 0, bad = 0;
     for (const [a, n, mt] of parts) {
@@ -66,6 +73,35 @@ async function vramSet(s) {
     }
     return { bad, bytes: off };
 }
+
+// D30 night emphasis / D31 day ground ladder (models: tools/spike_a_layout.py night_emphasis / GROUND_LADDER / ground_n)
+// D30: night = the Atari's test in scene_colours $AF4B: not fog ($30 != $0E) and ground_colour_tab[$79] = 0 (tab $90FE
+//      = _T90E1 + $1D, the Atari table the ROM carries); then PPUMASK above the dashboard = _shadow_PPUMASK | $E0.
+// D31: ground COLBK $42 by the full Atari byte through the ladder (PORTING_PLAN.md D31), else the road map (fog: the
+//      sky grey ladder, D29).  The ladder is also read back from src/nes/road_live.s (rd_gnd_a / rd_gnd_n) and must match.
+const NIGHT_EMPH = 0xE0;
+const GROUND_LADDER = new Map([[0x14, 0x18], [0xE2, 0x19], [0xC0, 0x0A], [0xE0, 0x07]]);
+let T90E1 = null, A2N_RAW = null, A2N_SKY = null;
+async function colourTables() {
+    if (!T90E1) {
+        T90E1 = Array.from(await readBytes(S('T90E1'), 45));
+        A2N_RAW = Array.from(await readBytes(S('rd_a2n'), 128));
+        A2N_SKY = A2N_RAW.slice();
+        const sky = await readBytes(S('rd_a2n_sky'), 8);
+        for (let i = 0; i < 8; i++) A2N_SKY[i] = sky[i];
+    }
+}
+const nightEmph = g => (g.g_30 !== 0x0E && T90E1[0x1D + g.g_79] === 0) ? NIGHT_EMPH : 0;
+const groundN = (c, fog) => GROUND_LADDER.has(c) ? GROUND_LADDER.get(c) : (fog ? A2N_SKY : A2N_RAW)[c >> 1];
+function ladderInSource() {
+    const src = fs.readFileSync(path.join(ROOT, 'src', 'nes', 'road_live.s'), 'utf8');
+    const db = n => (src.match(new RegExp(`^${n}:\\s*\\.db\\s+([^;\\n]+)`, 'm')) || [, ''])[1].split(',').map(s => parseInt(s.trim(), 16));
+    const a = db('rd_gnd_a'), n = db('rd_gnd_n');
+    return { a, n, ok: a.length === 4 && a.every((v, i) => GROUND_LADDER.get(v) === n[i]) && GROUND_LADDER.size === 4 };
+}
+const ENDBOX = 0x05F0;                  // Stage 5 step 2: logic end scanline per parity, u16 x 8 ($05F0-$05FF)
+const RING = 0x0580;                    // Stage 5 step 2: snapshot ring, 4 x SNAP + count ($0580-$05E8)
+const MASKBOX = 0x06F6;                 // D30 probe counters: $06F6-$06FF (free: dash queue ends $06EF, snapshot $06F0-$06F5)
 
 // D20: horizon colours BG0 slots 1-3 the NES must show (VBI $BE72-$BECB), or null while $33 = 8
 let A2N = null;
@@ -81,6 +117,23 @@ async function cityColours(g) {
     else if (g.g_42 === 0 || g.g_42 === 6) v = SKYGEN.colours.night[g.g_3D];
     else v = SKYGEN.colours.day[g.g_3D];
     return v.map(x => A2N[x >> 1]);
+}
+
+const statusFrame = async () => { const m = /frame=(\d+)/.exec(await callTool('mesen_get_status')); return m ? +m[1] : -1; };
+const msleep = ms => new Promise(r => setTimeout(r, ms));
+async function hardResetPaused() {
+    const f0 = await statusFrame();
+    await callTool('mesen_reset', { type: 'hard' });
+    const t0 = Date.now();
+    let f = await statusFrame();
+    while (!(f >= 0 && f < f0) && Date.now() - t0 < 5000) { await msleep(50); f = await statusFrame(); }   // counter restarted
+    if (!(f >= 0 && f < f0)) throw new Error(`hard reset: frame counter did not restart (${f0} -> ${f})`);
+    for (let k = 0; k < 20; k++) {
+        await callTool('mesen_playback', { action: 'pause' });
+        const a = await statusFrame(); await msleep(200); const b = await statusFrame();
+        if (a === b) return;
+    }
+    throw new Error('hard reset: Mesen does not stay paused');
 }
 
 async function step(n) {
@@ -110,7 +163,11 @@ const snapSym = n => n === 'nb' ? S('rd_nbegin') : n === 'AC' ? S('ds_ac') : n =
 
 function probeLua() {
     const dp = GEN.dash_palettes;
-    const dashPal = [dp[0], dp[0], dp[0], dp[0], dp[0], dp[1], dp[2], dp[3], -1, dp[5], dp[6], dp[7], -1, dp[9], dp[10], dp[11]];
+    // -ChrBank 1 (Stage 5 step 3): the tail skips $3F01-$3F04 (not shown below line 178) and restores sprite palette 0
+    // ($3F10 = backdrop, $3F11-$3F13 = the dashboard sprites' colours) for the bottom region
+    const sp0 = (GEN.kernel_timing || {}).chrbank1_sprite_palette0;
+    const dashPal = CHR_POOL ? [dp[0], -1, -1, -1, -1, dp[1], dp[2], dp[3], -1, dp[5], dp[6], dp[7], -1, dp[9], dp[10], dp[11], dp[0], ...sp0]
+        : [dp[0], dp[0], dp[0], dp[0], dp[0], dp[1], dp[2], dp[3], -1, dp[5], dp[6], dp[7], -1, dp[9], dp[10], dp[11]];
     return `
 local function rd(a) return emu.read(a, emu.memType.nesMemory) end
 local function rd16(a) return rd(a) + 256 * rd(a + 1) end
@@ -128,7 +185,13 @@ local G5F = ${S('g_5F')}
 local V = {qh=${S('ds_qh')}, sh=${S('_crt0_paletteShadow')}, road=${S('rd_road_z')}, a2n=${S('rd_a2n')}, g02=${S('g_02')},
   mnext=${S('ds_msg_next')}, bb4f=${S('g_BB4F')}, bbab=${S('g_BBAB')}, isp=${S('ds_in_speed')}, ibb=${S('ds_in_bb22')},
   g1b=${S('g_1B')}, nb=${S('ds_nbuilds')}, turn=${S('ds_turn')}, srpm=${S('ds_shown_rpm')}, smph=${S('ds_shown_mph')},
-  vrpm=${S('ds_v_rpm')}, vmph=${S('ds_v_mph')}, nbeg=${S('rd_nbegin')}, built=${S('ds_built')}, ctl=${S('rd_test_ctl')}, p3=${S('ds_hposp3')}, skyj=${S('sky_jobs')}}
+  vrpm=${S('ds_v_rpm')}, vmph=${S('ds_v_mph')}, nbeg=${S('rd_nbegin')}, built=${S('ds_built')}, ctl=${S('rd_test_ctl')}, p3=${S('ds_hposp3')}, skyj=${S('sky_jobs')},
+  skyp=${S('rd_skyp')}, hx=${S('rd_hx')}, mask=${S('rd_mask_top')}, shm=${S('shadow_PPUMASK')}, doff=${S('_oam_valid_display_on')}, t90=${S('T90E1')}, g30=${S('g_30')}, g79=${S('g_79')}}
+-- D30 PPUMASK counters (mailbox $06F6): u8 nmi/59/60/177/178/model mismatches (saturating), u16 line-60 writes night / day
+local mk = {nmi=0, w59=0, w60=0, w177=0, w178=0, model=0, night=0, day=0}
+local ri = 0
+local pe = {0, 0, 0, 0, 0, 0, 0, 0}   -- even: A max, B max, A count, -; odd: same
+local function mb(n) mk[n] = mk[n] + 1 end
 local DP = {${dashPal.join(',')}}
 local names = {${NAMES.map(n => `'${n}'`).join(',')}}
 local cnames = {${COUNTERS.map(n => `'${n}'`).join(',')}}
@@ -205,12 +268,19 @@ on(A.zb, function() t.zb = now() end)
 on(A.ze, function() local c = now(); if t.zb then upd('zone', c - t.zb) end end)
 on(A.pe, function() local c = now(); if t.se then upd('colours', c - t.se) end; t.se = nil
   t.mnext = rd(V.mnext); t.g02 = rd(V.g02)   -- what _ds_msgcol used for this frame's palette
+  -- D30: rd_night_mask just ran (before _rd_pal_end): _rd_mask_top = shadow | $E0 at night (not fog, tab $90FE[$79] = 0)
+  local want = rd(V.shm)
+  if rd(V.g30) ~= 0x0E and rd(V.t90 + 0x1D + rd(V.g79)) == 0 then want = want | 0xE0 end
+  if rd(V.mask) ~= want then mb('model') end
   if t.fb then upd('pre_geo', c - t.fb) end end)
 on(A.eb, function() t.eb = now(); t.est = t.stolen or 0 end)
 on(A.ee, function() local c = now(); if t.eb and (t.stolen or 0) == t.est then upd('ds_every', c - t.eb) end
   local p3 = rd(V.p3)
   if p3 == 0 then inc('blink_off'); if (rd(V.g02) & 2) ~= 0 then inc('blink_bad') end end
-  for i = 1, #SNS do emu.write(SND[i], rd(SNS[i]), emu.memType.nesMemory) end end)
+  for i = 1, #SNS do emu.write(SND[i], rd(SNS[i]), emu.memType.nesMemory) end
+  local rb = ${RING} + (ri % 4) * ${SNAP.length}            -- Stage 5 step 2: ring of the last 4 snapshots
+  for i = 1, #SNS do emu.write(rb + i - 1, rd(SNS[i]), emu.memType.nesMemory) end
+  ri = ri + 1; emu.write(${RING + 4 * SNAP.length}, ri & 255, emu.memType.nesMemory) end)
 on(A.sp, function() t.sp = now(); t.spst = t.stolen or 0; t.s78 = (rd(G5F) >= 0x78) end)
 on(A.spe, function() local c = now(); if t.sp and (t.stolen or 0) == t.spst then upd('speed', c - t.sp) end; t.sp = nil end)
 on(A.db, function() t.db = now(); t.dst = t.stolen or 0; t.r0 = rd(V.bb4f); t.m0 = rd(V.bbab); t.nb0 = rd16(V.nb) end)
@@ -246,6 +316,12 @@ on(A.fe, function() local c, sl = now()
     else upd('logic_odd', d); sum_odd = sum_odd + d; odd_n = odd_n + 1 end
     if t.s78 then inc('frames_78'); if t.even then upd('logic_even_78', d) else upd('logic_odd_78', d) end end
     upd('logic_end_sl', sl); if sl < 178 then upd('logic_end_a', sl) else upd('logic_end_b', sl) end
+    -- per parity: max end line in window A (after the NMI) / in window B, and frames that ended in A
+    local o = t.even and 0 or 4
+    if sl < 178 then pe[o + 1] = math.max(pe[o + 1], sl); pe[o + 3] = pe[o + 3] + 1 else pe[o + 2] = math.max(pe[o + 2], sl) end
+    -- D20 at every logic frame's end (not at a step boundary: D33 frames can still run there): set upload pending ->
+    -- the horizon YTAB index must be 0 (blank rows)
+    if rd(V.skyp) ~= 0 then pe[4] = pe[4] + 1; if rd(V.hx) ~= 0 then pe[8] = pe[8] + 1 end end
   end
   if t.done then t.fe = c else t.fe = nil end; t.fb = nil end)
 emu.addMemoryCallback(function()
@@ -262,10 +338,21 @@ emu.addMemoryCallback(function()
   if not inband then return end
   local c, sl, dot = now(); cc = cc + 1; upd('c2000_dot', dot)
 end, WR, 0x2000)
-emu.addMemoryCallback(function()
+emu.addMemoryCallback(function(addr, val)
   local c, sl, dot = now()
-  if sl >= 240 then return end
+  local m = rd(V.mask)
+  if sl >= 240 then
+    -- the NMI's PPUMASK write (nmi.s): _rd_mask_top; display off (bit 6 of _oam_valid_display_on): 0
+    if (rd(V.doff) & 0x40) ~= 0 then if val ~= 0 then mb('nmi') end
+    elseif val ~= m then mb('nmi') end
+    return
+  end
   w1 = w1 + 1
+  -- D30 values: line 59 off = mask & $E0 (emphasis kept), 60 on = mask, 177 off = 0, 178 on = plain _shadow_PPUMASK
+  if sl == 59 and val ~= (m & 0xE0) then mb('w59') end
+  if sl == 60 then if val ~= m then mb('w60') end; if (m & 0xE0) ~= 0 then mb('night') else mb('day') end end
+  if sl == 177 and val ~= 0 then mb('w177') end
+  if sl == 178 and val ~= rd(V.shm) then mb('w178') end
   if sl == 59 then upd('off59_dot', dot)
     -- before the restore: BG2 slot 3 = the message colour = Atari COLPF0 (frame counter), or the sky while writing
     local want = pr(0)
@@ -277,7 +364,7 @@ emu.addMemoryCallback(function()
   elseif sl == 177 then upd('off177_dot', dot)
   elseif sl == 178 then upd('on178_dot', dot)
     local bad = 0
-    for i = 0, 15 do if DP[i + 1] >= 0 and pr(i) ~= DP[i + 1] then bad = bad + 1 end end
+    for i = 0, #DP - 1 do if DP[i + 1] >= 0 and pr(i) ~= DP[i + 1] then bad = bad + 1 end end
     if bad > 0 then inc('pal179_bad') end
   else inc('w2001_other') end
 end, WR, 0x2001)
@@ -290,6 +377,11 @@ emu.addEventCallback(function()
   for i, n in ipairs(cnames) do w16(base, cn[n]); base = base + 2 end
   w16(${MAILBOX + 0xE0}, frames); w16(${MAILBOX + 0xE2}, even_n); w16(${MAILBOX + 0xE4}, odd_n)
   w16(${MAILBOX + 0xE6}, sum_even // 1024); w16(${MAILBOX + 0xE8}, sum_odd // 1024); w16(${MAILBOX + 0xEA}, nmis)
+  local mbx = ${MASKBOX}
+  for i, n in ipairs({'nmi', 'w59', 'w60', 'w177', 'w178', 'model'}) do
+    emu.write(mbx + i - 1, math.min(mk[n], 255), emu.memType.nesMemory) end
+  w16(mbx + 6, mk.night); w16(mbx + 8, mk.day)
+  for i = 1, 8 do w16(${ENDBOX} + 2 * (i - 1), pe[i]) end
 end, emu.eventType.endFrame)
 emu.log("probe armed")
 `;
@@ -311,7 +403,11 @@ const STATE_NAMES = ['g_5E', 'g_60', 'g_6D', 'g_26', 'g_28', 'g_5F', 'g_2F', 'g_
     'g_0B', 'g_27', 'g_29', 'g_2B', 'g_30', 'g_31', 'g_32', 'g_34', 'g_3F', 'g_42', 'g_5A', 'g_5B', 'g_5C', 'g_5D',
     'g_61', 'g_69', 'g_6A', 'g_76', 'g_77', 'g_79', 'g_FC', 'g_hzlo', 'g_hzhi',
     'g_17', 'g_19', 'g_1B', 'g_1D', 'g_1F', 'g_20', 'g_23', 'g_37', 'g_38', 'g_39', 'g_3A', 'g_3E', 'g_6C',
-    'g_BB22', 'g_BB4F', 'g_BBAB', 'g_33', 'g_3D', 'g_1E', 'g_12', 'g_25', 'g_2A', 'g_1C', 'g_15'];
+    'g_BB22', 'g_BB4F', 'g_BBAB', 'g_33', 'g_3D', 'g_1E', 'g_12', 'g_25', 'g_2A', 'g_1C', 'g_15',
+    // Stage 5 step 2 (tools/nes_road_gen.py STATE, same order)
+    'g_11', 'g_16', 'g_24', 'g_75', 'g_2C', 'g_6B', 'g_21', 'g_22', 'g_BDB6', 'g_ADD3', 'g_ADD4', 'g_9F58',
+    ...[0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4C, 0x4D, 0x4E, 0x4F, 0x50, 0x51, 0x52, 0x53, 0x54, 0x55, 0x56,
+        0x57, 0x58, 0x59, 0x62, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68].map(a => `g_${a.toString(16).toUpperCase()}`)];
 const DS_VARS = ['rpm', 'mph', 'blink', 'lowfuel', 'rpm0', 'rpm1', 'timer0', 'timer1', 'timer2', 'timer3',
     'mph0', 'mph1', 'mph2', 'odo0', 'odo1', 'odo2', 'odo3'];
 
@@ -366,7 +462,7 @@ function pyJson(args) {
 
 // freeze the logic, let the frozen state show (the dashboard queue drains, deferred cells draw), read it + screenshot
 async function capture(tag, pad, states, dashStates) {
-    await writeBytes(S('rd_test_ctl'), [3]);
+    await writeBytes(S('rd_test_ctl'), [3 | NOCAR]);
     await step(8);
     const nb = u16(await readBytes(S('rd_nbegin'), 2)), ne = u16(await readBytes(S('rd_nend'), 2));
     const st = {
@@ -376,15 +472,19 @@ async function capture(tag, pad, states, dashStates) {
         zone_want: await readBytes(S('rd_zwant'), 3), zone_cur: await readBytes(S('rd_zcur'), 3),
         hx: (await readBytes(S('rd_hx'), 1))[0], ly: await readBytes(S('rd_ly'), 6), lc: await readBytes(S('rd_lc'), 6),
         sky_cur: (await readBytes(S('sky_cur'), 1))[0], sky_jobs: (await readBytes(S('rd_skyp'), 1))[0],
+        mask_top: (await readBytes(S('rd_mask_top'), 1))[0], shadow_mask: (await readBytes(S('shadow_PPUMASK'), 1))[0],
     };
+    await colourTables();
+    st.emph = nightEmph(st.g);          // D30 model (checked against mask_top in main and in nes_road_gen.py check)
     st.shot = path.join(SHOT_DIR, `s${String(tag).padStart(4, '0')}.png`);
     await callTool('mesen_take_screenshot', { outputFile: st.shot });
     states.push(st);
     const q = await readBytes(S('ds_qn'), 2);
     const msg = await readBytes(S('ds_msg_want'), 3);
     dashStates.push({ frame: tag, shot: st.shot, dash: await readDash(), model: await dashModel(st.g), idle: q[0] === q[1],
-        g2F: st.g.g_2F, msg: { want: msg[0], cur: msg[1], next: msg[2] }, sky: st.pal[0], msgcol: st.pal[9], hit: GEN.l1.hit });
-    await writeBytes(S('rd_test_ctl'), [1]);
+        g2F: st.g.g_2F, msg: { want: msg[0], cur: msg[1], next: msg[2] }, sky: st.pal[0], msgcol: st.pal[9], hit: GEN.l1.hit,
+        emph: st.emph });
+    await writeBytes(S('rd_test_ctl'), [1 | NOCAR]);
     return st;
 }
 
@@ -403,6 +503,25 @@ function drivePad(pad, g) {
         if (d > 3) p |= PAD.LEFT; else if (d < -3) p |= PAD.RIGHT;
     }
     return { pad: p, n: g.g_1F < 3 && g.g_5F >= GEAR_CAP[g.g_1F] - 2 ? 1 : p !== pad ? 2 : null };
+}
+
+// Stage 5 step 2 (D33): odd frames now run geometry + projection before _ds_every, so a logic frame's snapshot can
+// land after the PPU-frame step boundary: steps return 0, 1 or 2 logic frames.  The probe keeps the last 4 in a ring.
+let ringSeen = null;
+async function readSnaps() {
+    const raw = await readBytes(RING, 4 * SNAP.length + 1);
+    const cnt = raw[4 * SNAP.length];
+    if (ringSeen === null) { ringSeen = cnt; return []; }
+    const d = (cnt - ringSeen) & 0xFF;
+    if (d > 4) { ringSeen = cnt; return null; }                      // lost frames: break the segment
+    const out = [];
+    for (let k = 0; k < d; k++) {
+        const slot = (ringSeen + k) % 4, o = {};
+        SNAP.forEach((n, i) => { o[n] = raw[slot * SNAP.length + i]; });
+        out.push(o);
+    }
+    ringSeen = cnt;
+    return out;
 }
 
 async function readSnap() {
@@ -427,26 +546,37 @@ async function speedRules() {
     const sa = l => (l ? drivePad(PAD.A, { g_1F: 3, g_12: 1, g_5F: 0, g_3F: l['3F'], g_26: l['26'] }).pad : PAD.A);   // A + autopilot steering, no shift
     let prev3F = null;
     const brk = () => { if (segs[segs.length - 1].length) segs.push([]); last = null; };
-    async function run(n, padFn, until) {
-        for (let k = 0; k < n; k++) {
+    async function run(n, padFn, until) {                // n logic frames (a PPU-frame step gives 0, 1 or 2)
+        let k = 0, guard = 0;
+        while (k < n && guard++ < 3 * n + 10) {
             const pad = typeof padFn === 'function' ? padFn(last) : padFn;
             if (pad !== curPad) { await writeBytes(S('rd_test_pad'), [pad]); curPad = pad; }
             await step(1); f++;
-            const s = await readSnap();
-            if (last && s.nb !== ((last.nb + 1) & 0xFF)) brk();                       // a logic frame not sampled
-            const nib = s.porta & 0x0F;
-            if (!(nib in PORTA_NAME)) { brk(); last = s; prev3F = s['3F']; continue; }
-            // $3F as the speed code saw it = before this frame's _rd_car_x ($B177 runs after $A306): the previous snapshot's
-            segs[segs.length - 1].push({ f, in: PORTA_NAME[nib] + ((s.pad & PAD.A) ? '+F' : ''),
-                v: WATCH.map(w => (w === '3F' && prev3F !== null ? prev3F : s[w] ?? 0)) });
-            ev.max_speed = Math.max(ev.max_speed, s['5F']);
-            if (last && s['1F'] === last['1F'] + 1 && s['12'] === 0x2A) ev.shift.push([last['1F'], s['1F']]);
-            last = s; prev3F = s['3F'];
-            if (until && until(s)) return s;
+            const ss = await readSnaps();
+            if (ss === null) { brk(); continue; }
+            for (const s of ss) {
+                k++;
+                if (last && s.nb !== ((last.nb + 1) & 0xFF)) brk();                   // a logic frame not sampled
+                const nib = s.porta & 0x0F;
+                if (!(nib in PORTA_NAME)) { brk(); last = s; prev3F = s['3F']; continue; }
+                // $3F as the speed code saw it = before this frame's _rd_car_x ($B177 runs after $A306): the previous snapshot's
+                segs[segs.length - 1].push({ f, in: PORTA_NAME[nib] + ((s.pad & PAD.A) ? '+F' : ''),
+                    v: WATCH.map(w => (w === '3F' && prev3F !== null ? prev3F : s[w] ?? 0)) });
+                ev.max_speed = Math.max(ev.max_speed, s['5F']);
+                if (last && s['1F'] === last['1F'] + 1 && s['12'] === 0x2A) ev.shift.push([last['1F'], s['1F']]);
+                last = s; prev3F = s['3F'];
+                if (until && until(s)) return s;
+            }
         }
         return last;
     }
     await writeBytes(S('g_23'), [0x29]);                    // full tank (fuel burn follows the real rpm now)
+    // Stage 5 step 2: the radar / police are live (traffic.s): a radar triggered in the main drive pulls the car over
+    // (police_hold: speed and gear 0 for ~1,000 frames), which would block these scripted speed events.  Police off,
+    // radar "done for this leg" ($17 = 1, as after a release $ACA5), so none starts here (host_traffic.ps1 covers them)
+    await writeBytes(S('g_15'), [0]); await writeBytes(S('g_16'), [0]); await writeBytes(S('g_17'), [1]);
+    if ((SYM.s__HEAP ?? 0) > RING) throw new Error(`RAM end $${SYM.s__HEAP.toString(16)} reaches the snapshot ring $0580`);
+    await readSnaps();                                      // ring position now
     brk();
     // brake to 0 (B = stick down, fire released), stay stopped
     await run(400, PAD.B, s => s['5F'] === 0);
@@ -474,6 +604,27 @@ async function speedRules() {
     ev.blown = (last['19'] & 0x80) !== 0;
     await run(40, sa);
     ev.dead = (last['1B'] & 0x40) !== 0;
+    // dead, fire released, stick centred ON the road: coast_dead ($A860).  Revving in place the car can drift off a
+    // curve (then the off-road rule turns the stick into "down": brake path), as it does since the step 2 traffic
+    // changed the drive: put it back on the road by poke (car_lateral $29 whose car x $3F, _rd_car_x / $B177, is
+    // nearest road x $26), outside the one-step traces (segment break), then 6 frames released.
+    {
+        const carX = x => {                                  // $B177-$B1CD (tools/atari_traffic_model._car_x)
+            const a8 = ((x + 0x81) & 0xFF) >> 4;
+            let s = (((x + 0x80) & 0xFF) >> 1) + a8;
+            s = ((s & 0xFF) ^ 0xFF) + 0x5D + (s >> 8);
+            const a = ((s & 0xFF) + 0x5F) & 0xFF;
+            return a < 0x38 ? 0x38 : a >= 0xB8 ? 0xB8 : a;
+        };
+        const r26 = (await readBytes(S('g_26'), 1))[0];
+        let best = 0;
+        for (let x = 0; x < 256; x++) if (Math.abs(carX(x) - r26) < Math.abs(carX(best) - r26)) best = x;
+        brk();
+        await writeBytes(S('g_29'), [best]);
+        await run(2, 0);
+        brk();
+        await run(6, 0);
+    }
     await run(200, PAD.B, s => (s['1B'] & 0x80) !== 0);
     ev.push = (last['1B'] & 0x80) !== 0;
     const sp0 = last['5F'];
@@ -543,7 +694,15 @@ async function main() {
     let probe = null;
     try {
         await loadRom();
-        await step(3);
+        // deterministic start: loadRom lets the ROM run freely for its reset window (83-84 frames, wall-clock), and since
+        // Stage 5 step 2 the boot frames already move traffic / RANDOM / rng, so runs differed.  A hard reset, then paused,
+        // and a fixed number of stepped frames (the few frames Mesen runs between the reset and the pause still vary).
+        // The reset is asynchronous and leaves Mesen RUNNING in real time (the `pause` sent by loadRom is lost), so the
+        // boot frames before the first step varied with wall-clock time.  Wait until the reset has happened (frame
+        // counter restarted), pause, and confirm the frame counter stands still.  (The 2026-12-05 run-to-run failures
+        // were not this but Mesen's rewind hotkey on a game pad: see tests/nes_probe.mjs --preferences.enableRewind.)
+        await hardResetPaused();
+        await step(90);
         // ---- boot state
         const disp = (await readBytes(S('_oam_valid_display_on'), 1))[0];
         check('display on after init', (disp & 0x40) === 0, `flags=0x${disp.toString(16)}`);
@@ -594,7 +753,7 @@ async function main() {
         check('no label rows: T28-T29 hold the sky tile', nt0.every(v => v === gen.l1.sky_tile));
 
         // ---- drive under the probe
-        await writeBytes(S('rd_test_ctl'), [1]);
+        await writeBytes(S('rd_test_ctl'), [1 | NOCAR]);
         await writeBytes(S('rd_test_pad'), [0]);
         const log = await callTool('mesen_run_lua_script', { code: probeLua(), waitMs: 500, persistent: true });
         if (!/probe armed/.test(log)) throw new Error(`Lua: ${String(log).slice(0, 300)}`);
@@ -649,14 +808,14 @@ async function main() {
         frame += spd.res.steps + 6;
         // ---- D20 city approach, natural (under the probe: NMI timing with the set upload): 131.0 miles to go, leg-start
         //      horizon (as SELECT+A sets it, without the display-off restart), throttle only (no steering)
-        await writeBytes(S('rd_test_ctl'), [3]);
+        await writeBytes(S('rd_test_ctl'), [3 | NOCAR]);
         await step(2);
         await writeBytes(S('g_3A'), [0x13]); await writeBytes(S('g_39'), [0x10]);
         await writeBytes(S('g_34'), [0]); await writeBytes(S('g_hzhi'), [0x22]); await writeBytes(S('g_hzlo'), [0x67]);
         await writeBytes(S('g_33'), [8]); await writeBytes(S('g_5D'), [0]);
         await writeBytes(S('g_23'), [0x29]);                                 // full tank for the approach (Stage 5)
         await writeBytes(S('rd_test_pad'), [PAD.A]);
-        await writeBytes(S('rd_test_ctl'), [1]);
+        await writeBytes(S('rd_test_ctl'), [1 | NOCAR]);
         let apad = PAD.A;
         const ev = { near: null, switch: null, upload_done: null, rise: {}, top: null, arrival: null };
         const apr = { colours_bad: 0, colours_checked: 0, blank_bad: 0, hz_log: [] };
@@ -700,6 +859,13 @@ async function main() {
         await writeBytes(S('rd_test_pad'), [0]);
         await step(4); frame += 4;
         probe = await readProbe();
+        {
+            if ((SYM.s__HEAP ?? 0) > ENDBOX) throw new Error(`RAM end $${SYM.s__HEAP.toString(16)} reaches the probe box $05F0`);
+            const b = await readBytes(ENDBOX, 16), w = k => u16(b, 2 * k);
+            probe.logic_end_parity = { even: { end_a_max: w(0), end_b_max: w(1), frames_ending_in_a: w(2) },
+                odd: { end_a_max: w(4), end_b_max: w(5), frames_ending_in_a: w(6) } };
+            probe.sky_pending = { frames: w(3), not_blank: w(7) };
+        }
         console.log(`INFO  longest NMI above 2,153 cycles: ${JSON.stringify(probe.nmi_long)}`);
         probe.overruns = ((await readBytes(S('rd_overruns'), 1))[0] - ov0) & 0xff;
         probe.skipped_builds = (await readBytes(S('ds_skipped'), 1))[0];
@@ -794,8 +960,10 @@ async function main() {
             ev.near !== null && ev.switch !== null && ev.upload_done !== null && ev.rise[6] && ev.rise[4] && ev.rise[2] && ev.top !== null,
             JSON.stringify(ev));
         check(`D20 approach: skyline set in VRAM = ROM record (${vA.bytes} bytes)`, vA.bad === 0, `${vA.bad} differ`);
-        check(`D20 approach: every horizon line blank while the set uploads (hx = 0 whenever _rd_sky saw it pending; ${apr.blank_checked || 0} frames)`,
-            apr.blank_bad === 0 && (apr.blank_checked || 0) > 5, `${apr.blank_bad} frames not blank`);
+        // (Stage 5 step 2: counted by the probe at every logic frame's end; the old sample after a PPU-frame step needed the
+        //  logic idle there, which D33 frames rarely are)
+        check(`D20 approach: every horizon line blank while the set uploads (hx = 0 on every logic frame that ended with the set pending; ${p.sky_pending.frames} frames up to the approach end)`,
+            p.sky_pending.not_blank === 0 && p.sky_pending.frames > 5, `${p.sky_pending.not_blank} frames not blank; old step-boundary samples ${apr.blank_checked || 0}`);
         check(`D20 approach: horizon colours = the city's (VBI $BE72) on every frame with $33 != 8 (${apr.colours_checked} frames)`,
             apr.colours_checked > 20 && apr.colours_bad === 0, `${apr.colours_bad} bad`);
         if (ev.switch !== null && ev.upload_done !== null)
@@ -805,7 +973,7 @@ async function main() {
 
         // ---- D20 every destination: SELECT+A (next city, leg restart: mesa set with the display off), START (jump to the
         //      end of the drift), upload through the NMI; VRAM = ROM record; colours day / night / fog by poke ($33 = 2)
-        const perCity = [], fogCaps = [];
+        const perCity = [], fogCaps = [], groundCaps = [], groundBad = [];
         let mesaBad = 0, colBad = 0, upMax = 0, upBad = 0, legStart = null;
         for (let k = 0; k < 25; k++) {
             await writeBytes(S('rd_test_pad'), [PAD.SEL]); await step(2);
@@ -850,7 +1018,7 @@ async function main() {
                     for (let p = 0; p < 2; p++) {
                         const st = await capture(9000 + hour * 2 + p, cpad, states, dashStates);
                         fogCaps.push({ hour, g42: st.g.g_42, ground: st.pal[4], road: st.pal[6], road2: st.pal[12],
-                            zones: [st.pal[5], st.pal[8], st.pal[11]] });
+                            zones: [st.pal[5], st.pal[8], st.pal[11]], mask: st.mask_top, shadow_mask: st.shadow_mask });
                         await step(1);
                     }
                 }
@@ -860,15 +1028,24 @@ async function main() {
             await writeBytes(S('rd_test_pad'), [0]);
             const h0 = (await readState());
             const cols = [];
-            for (const [hour, terr] of [[0x0F, h0.g_30], [0x08, h0.g_30], [0x0F, 0x0E]]) {
+            // (+ fog at night hour 8: D30 fog skips the hour, no emphasis)
+            for (const [hour, terr] of [[0x0F, h0.g_30], [0x08, h0.g_30], [0x0F, 0x0E], [0x08, 0x0E]]) {
                 await writeBytes(S('g_33'), [2]); await writeBytes(S('g_79'), [hour]); await writeBytes(S('g_30'), [terr]);
                 await step(2);
                 const gg = await readState();
                 const w = await cityColours(gg);
-                const pal = await readBytes(S('_crt0_paletteShadow'), 4);
+                const pal = await readBytes(S('_crt0_paletteShadow'), 13);
                 const ok = w && pal[1] === w[0] && pal[2] === w[1] && pal[3] === w[2];
                 if (!ok) colBad++;
                 cols.push({ hour, terr, g42: gg.g_42, want: w, got: [pal[1], pal[2], pal[3]] });
+                // D31 ground (BG1-BG3 slot 1) and D30 mask on the same poked state
+                await colourTables();
+                const fog = gg.g_30 === 0x0E, gw = groundN(gg.g_42, fog), emph = nightEmph(gg);
+                const mt = (await readBytes(S('rd_mask_top'), 1))[0], sm = (await readBytes(S('shadow_PPUMASK'), 1))[0];
+                const gc = { city: g.g_3D, hour, terr: gg.g_30, g42: gg.g_42, want: gw, got: [pal[4], pal[7], pal[10]],
+                    mask: mt, mask_want: sm | emph, emph };
+                groundCaps.push(gc);
+                if (gc.got.some(v => v !== gw) || mt !== (sm | emph)) groundBad.push(gc);
             }
             await writeBytes(S('g_30'), [h0.g_30]); await writeBytes(S('g_79'), [h0.g_79]); await writeBytes(S('g_33'), [8]);
             perCity.push({ city: g.g_3D, name: s.name, terrain: g.g_30, upload_frames: upAt - swAt, rise_frames: riseAt - swAt, hidden, vram_bad: vs.bad, cols });
@@ -883,6 +1060,28 @@ async function main() {
             JSON.stringify(fogCaps));
         console.log(`INFO  D29 fog zone colours (zones far/mid/near): ${fogCaps.map(c => `h${c.hour} ${c.zones.map(x => '$' + x.toString(16).padStart(2, '0')).join('/')}`).join(', ')}`);
         probe.fog_d29 = fogCaps;
+        // ---- D30 / D31 on the poked per-city states (day $0F / night 8 / fog $0F / fog 8 on all 25 destinations)
+        {
+            const src = ladderInSource();
+            check('D31 ladder in src/nes/road_live.s (rd_gnd_a / rd_gnd_n) = the D31 decision ($14->$18 $E2->$19 $C0->$0A $E0->$07)',
+                src.ok, JSON.stringify(src));
+            const day = groundCaps.filter(c => c.terr !== 0x0E && !c.emph);
+            const hit = new Set(day.filter(c => GROUND_LADDER.has(c.g42)).map(c => c.g42));
+            check(`D31 ground colour (BG1-BG3 slot 1) = ladder / road map on ${groundCaps.length} poked states (all 25 destinations x day, night, fog day, fog night); all 4 ladder entries hit by day, day ground never black`,
+                groundBad.length === 0 && groundCaps.length === 100 && hit.size === 4 && day.every(c => c.got[0] !== 0x0F),
+                `${groundBad.length} bad ${groundBad.length ? JSON.stringify(groundBad[0]) : ''}; ladder by day: ${[...hit].map(v => '$' + v.toString(16)).join(' ')}; ` +
+                `day grounds ${[...new Set(day.map(c => c.got[0]))].map(v => '$' + v.toString(16).padStart(2, '0')).join(' ')}`);
+            const nN = groundCaps.filter(c => c.emph).length;
+            check(`D30 _rd_mask_top = _shadow_PPUMASK | $E0 exactly at night (not fog, tab $90FE[$79] = 0) on the poked states (${nN} night = every hour-8 non-fog case, ${groundCaps.length - nN} day / fog)`,
+                groundCaps.every(c => c.mask === c.mask_want) && nN > 0 && nN === groundCaps.filter(c => c.hour === 0x08 && c.terr !== 0x0E).length && groundCaps.length - nN > 0,
+                JSON.stringify(groundCaps.find(c => c.mask !== c.mask_want) || {}));
+            check('D30 fog leg driving at night hour 8: no emphasis (fog skips the hour)', fogCaps.length === 4 &&
+                fogCaps.every(c => c.mask === c.shadow_mask && (c.mask & NIGHT_EMPH) === 0), JSON.stringify(fogCaps.map(c => [c.hour, c.mask])));
+            const sN = states.filter(s => s.emph).length;
+            check(`D30 frozen captures: _rd_mask_top = model on all ${states.length} (${sN} night, ${states.length - sN} day)`,
+                states.every(s => s.mask_top === (s.shadow_mask | s.emph)) && sN > 10 && states.length - sN > 10,
+                JSON.stringify(states.filter(s => s.mask_top !== (s.shadow_mask | s.emph)).map(s => [s.frame, s.mask_top, s.shadow_mask, s.emph]).slice(0, 5)));
+        }
         const terrs = new Set(perCity.map(c => c.terrain));
         check(`D20 SELECT+A reaches every leg terrain ($09-$0E: mesa sets checked above): ${[...terrs].map(t => '$' + t.toString(16)).join(' ')}`, terrs.size === 6);
         const hid = perCity.filter(c => c.hidden).map(c => `${c.name} ${c.hidden}`);
@@ -904,12 +1103,27 @@ async function main() {
             seenT.add(t);
             for (const hour of [0x0F, 0x08]) {
                 await writeBytes(S('g_79'), [hour]); await step(8);
-                await writeBytes(S('rd_test_ctl'), [3]); await step(4);
+                await writeBytes(S('rd_test_ctl'), [3 | NOCAR]); await step(4);
                 const shot = path.join(SHOT_DIR, `mesa_t${t.toString(16)}_h${hour}.png`);
                 await callTool('mesen_take_screenshot', { outputFile: shot });
                 mesaCaps.push({ shot, g: await readState() });
-                await writeBytes(S('rd_test_ctl'), [1]);
+                await writeBytes(S('rd_test_ctl'), [1 | NOCAR]);
             }
+        }
+        // ---- D30 PPUMASK writes over the whole run (Lua probe, every write compared with _rd_mask_top at write time)
+        {
+            const b = await readBytes(MASKBOX, 10);
+            const mw = { nmi: b[0], w59: b[1], w60: b[2], w177: b[3], w178: b[4], model: b[5], night: u16(b, 6), day: u16(b, 8) };
+            check('D30 PPUMASK writes on every frame: NMI = _rd_mask_top (0 with the display off), line 59 off = mask & $E0, line 60 on = mask, ' +
+                'line 177 off = 0, line 178 on = plain _shadow_PPUMASK; mask = model after rd_night_mask (_rd_pal_end); night and day frames both seen',
+                mw.nmi + mw.w59 + mw.w60 + mw.w177 + mw.w178 + mw.model === 0 && mw.night > 100 && mw.day > 100, JSON.stringify(mw));
+            p.ppumask_d30 = mw;
+        }
+        {
+            const e = p.logic_end_parity;      // read with the probe (before the per-city leg restarts, display off)
+            console.log(`INFO  logic end per parity (scanline; window A = after the NMI, deadline hit line ${hit.line}): ` + JSON.stringify(e));
+            check('logic ends before the sprite-0 line on both parities (main drive, speed rules, approach)',
+                e.even.end_a_max < hit.line && e.odd.end_a_max < hit.line, JSON.stringify(e));
         }
         console.log('probe', JSON.stringify(p));
     } finally {

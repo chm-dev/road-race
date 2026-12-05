@@ -230,3 +230,32 @@ History and rationale log. `HANDOFF.md` is the current state. Do not rewrite or 
 - D30/D31 built WITHOUT tests at the user's request: test debt (road model + smoke expectations) logged in HANDOFF/BUGS&FEATS.
 - `tools/nes_nmi_worst.py` added (from the D28 scratch script; any unit count): 9 units 183 cases past line 260, 8 units 0.
 - Build: ROM 131,088 B; fixed 510 B free; bank 0 1,049; RAM 505; ZP 31.
+
+### 2026-12-05 (2) - Test debt D30/D31, Stage 5 step 2 traffic port, D32-D34 (branch `main`)
+
+- User decisions: D32 OAM scheme (b) sprites one frame late; D33 geometry once per frame pair (odd); D34 one shared LFSR.
+- Test debt paid (ROM byte-identical): `spike_a_layout.ground_n` / `night_emphasis`, `nes_road_gen.py check()` ladder +
+  mask, smoke checks every `$2001` write per frame against `_rd_mask_top`, ground ladder on 25 destinations x day/night/
+  fog; Mesen emphasis colours measured (`tests/nes_emphasis_cal.mjs`, `tests/data/mesen_emphasis_rgb.json`: greys ~x0.70).
+  `dash_g4.py` / `nes_skyline_gen.py` compare night shots in emphasis RGB. Baseline D30/D31: even 8,106-8,976, odd 3,647-6,841.
+- Live traffic captures (Altirra): 5 runs `tests/data/re_traffic_*.json.gz` (snow fast, police full sequence, construction,
+  dense 5/6 objects by poke); `tools/atari_traffic_capture.py` 0 mismatches on 15,000 frames; found `$B55B` hazard attr
+  overwrite, `$AA56` gas-due bit, `$15` previous-frame rule. `atari_re_drive.py --avoid`. Report `docs/STAGE5_TRAFFIC_LIVE.md`.
+- Step 2 port `src/nes/traffic.s` (+ `road_live.s`, `atari_road.s`, `speed.s`, `nes_road_gen.py`, `build.ps1` `_FIXHI`
+  area at `$FB00`): police_hold, object count, `$AD21-$AED0`, projection, roadside step + pick, `$B55B`, leg start; D33
+  `_rd_even_geo` with `$5E/$60` guard; D34 Galois LFSR. `$9748` (not `$9548`) steering table: RE doc + labels fixed.
+- `tools/host_traffic.py` / `tests/host_traffic.ps1`: ROM vs original Atari bytes, same RANDOM, 7 traces + 5 captures +
+  20k fuzz: 0 mismatches on 12 checks; LFSR odds within 1.5e-5. D20 `$7C` = Atari 952/952 (was 944/951).
+- Build: 131,088 B; fixed 374 free below `_ROADTAB`, `_FIXHI` 844 free, bank 0 107, RAM 459, ZP 31, CHR 1 slot.
+  Orchestrator re-run: smoke ALL PASS, layout, host_skyline, host_speed, host_traffic PASS; NMI worst 2,205, 0 past 260.
+  Cycles: even 6,396-7,468, odd 6,707-10,609, odd ends by window-A line 18 (deadline 59).
+- Playtest checklist (regression; traffic invisible until step 3): boot + drive a leg day/night/fog/snow (SELECT+A 12x,
+  21x): road, curves, colours, dashboard as before, no flicker/tearing, no lost speed; approach a city: skyline rise
+  smooth; SELECT+B: radar light on, after a while the car is pulled over (slows/stops) and released; leg start resets.
+- Addendum (same session): two more smoke runs (ALL PASS) gave different probes: odd peak 10,609 / 11,104, window-A end
+  line 18 / 22; dashboard packets skipped 31 / 37 (HEAD 0). The smoke start is not deterministic; HANDOFF uses ranges.
+- User playtest 2026-12-05: step 2 ROM and D33 passed; the ~1 % 6-frame needle gaps are fine as is (no change).
+- User report 2026-12-05: at 120-140 mph the car brakes and shifting stops, recovers later. Analysis: matches the
+  faithful police pull-over (Atari capture `re_traffic_police`: stop f1032, brake with fire held, gears 3->0, speed 0
+  f1140, release f1665) with the police car still invisible; one mismatch (user saw recovery before a full stop).
+  Postponed by the user until step 3 sprites; logged in BUGS&FEATS with the user's fuel-drain item. Next: step 3.

@@ -696,6 +696,8 @@ def shots(path: Path) -> int:
         k0, d = divmod(w0 - S0_M, 192)
         kmin, _ = mesa_k(bv)
         shot = np.asarray(Image.open(c["shot"]).convert("RGB")).astype(int)
+        emph = SL.night_emphasis(m, g["g_30"], g["g_79"])       # D30: lines 63-75 under the night emphasis
+        rgb = SL.emphasis_rgb(nes_rgb, emph)
         bad = gap_px = 0
         for j in range(13):
             e = nl[70 + j]
@@ -704,10 +706,10 @@ def shots(path: Path) -> int:
             s = S0_M + 192 * k if kmin <= k < kmin + M_SLOTS else None
             _, exact, nes = CS.line_render(bv, w0 + 192 * j, s, d)
             # colours / data: the NES circle row (D20: in the gap d 174-191 its right edge wraps, counted apart)
-            bad += int(np.any(shot[63 + j] != nes_rgb[a2n[cols[nes] >> 1]], axis=1).sum())
+            bad += int(np.any(shot[63 + j] != rgb[a2n[cols[nes] >> 1]], axis=1).sum())
             gap_px += int(np.count_nonzero(exact[CS.L.CMP] != nes[CS.L.CMP]))
         e = nl[76]
-        out.append({"terrain": f"${g['g_30']:02X}", "hour": g["g_79"], "g42": f"${g['g_42']:02X}",
+        out.append({"terrain": f"${g['g_30']:02X}", "hour": g["g_79"], "g42": f"${g['g_42']:02X}", "emphasis": f"${emph:02X}",
                     "atari_bk_pf012": [f"${x:02X}" for x in (e["COLBK"], e["COLPF0"], e["COLPF1"], e["COLPF2"])],
                     "d": d, "px_differ": bad, "gap_wrap_px_vs_atari": gap_px})
     nbad = sum(1 for o in out if o["px_differ"])

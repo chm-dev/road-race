@@ -38,4 +38,12 @@ void rd_leg_state(void) NO_OVERLAY_LOCALS;   /* PLACEHOLDER: next city + leg sta
 extern uint8_t rd_leg_req;                   /* PLACEHOLDER: set by SELECT+A (road_live.s) */
 void road_leg_start(void) NO_OVERLAY_LOCALS; /* city.s: display off, leg state, mesa upload, display on */
 
+/* sprites.s (Stage 5 step 3, D32 one frame late): OAM after the kernel (last logic odd) / after rd_wait (even);
+ * per-leg sprite set -> CHR-RAM bank 1 (display off); CHR bank for direct PPU writes at boot (display off) */
+void oam_after_kernel(void) NO_OVERLAY_LOCALS;
+void oam_after_wait(void) NO_OVERLAY_LOCALS;
+void spr_upload(void) NO_OVERLAY_LOCALS;
+void chr_bank1(void) NO_OVERLAY_LOCALS;
+void chr_bank0(void) NO_OVERLAY_LOCALS;
+
 #endif /* NES_FRAME_H */

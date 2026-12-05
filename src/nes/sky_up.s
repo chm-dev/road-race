@@ -8,10 +8,12 @@
 ; Bank rule: the main thread never switches banks (bank 0 holds dashboard code and data it runs every frame).
 ; Only _sky_copy maps a data bank, copies, and maps bank 0 back before it returns.  It runs in the NMI (after the
 ; dashboard stripes, nmi.s) or, with the display off, from the main thread (_sky_load_now: boot, leg start).
-; Writes go through the .identity table (value = address byte: no bus conflict); banks < 32 keep CHR bank 0.
+; Writes go through the .identity table (value = address byte: no bus conflict).  Mapper 30 bits 5-6 = CHR bank: with
+; CHR_BAND_BANK (build.ps1 -ChrBank 1) the copy maps CHR bank 1 (the band's pool), else bank 0; the end maps $00.
 ;
         .module sky_up
         .include    "global.s"
+        .include    "chr_cfg.inc"
 
         .globl  _sky_copy, _sky_start, _sky_load_now, _sky_load_mesa, _sky_jobs, _sky_cur
         .globl  .identity
@@ -102,8 +104,14 @@ _sky_copy::
         bne     11$
         rts
 11$:    sta     *sky_cnt
+.if CHR_BAND_BANK
+        lda     sky_bank                ; the pool is in CHR bank 1 (the road band's bank, sprites.s)
+        ora     #0x20
+        tax
+.else
         ldx     sky_bank
         txa
+.endif
         sta     .identity,x             ; map the record's bank
 1$:     lda     sky_left
         ora     sky_left+1

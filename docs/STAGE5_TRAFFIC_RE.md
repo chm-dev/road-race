@@ -75,7 +75,7 @@ even: accumulate, `roadside_step $B280`, ...
 | `$AD19-$AD1F` | `$61 -= $A8` (0 on even frames: nothing happens) | both |
 | `$AD21-$AD37` | `$FC < 0` (traffic faster) and `$61` carry: shift bands up (`$62..$67 -> $63..$68`, `$4C..$51 -> $4D..$52`), spawn at band 0 (behind) | odd |
 | `$AD39-$AD81` | `$FC >= 0` (player faster) and `$61` borrow: the band-0 object leaves; police car (`$62&$FE = $1E`, or `$56` at night) -> `police_alongside $AD51`; shift down, spawn at band 6 (far) | odd |
-| `$AD83-$ADD5` | `R = RANDOM`; hazard legs (`$32`): 1/2 -> `$76 = 0`, cap X = 1/0; 3 -> fixed table `$9548`, `$5E = 0` away from a city; >= 4 -> table switch when `R >= $FC`; tables read at `[$24]` (counts down, reload `$13` steering / 4 construction) | odd |
+| `$AD83-$ADD5` | `R = RANDOM`; hazard legs (`$32`): 1/2 -> `$76 = 0`, cap X = 1/0; 3 -> fixed table `$9748`, `$5E = 0` away from a city; >= 4 -> table switch when `R >= $FC`; tables read at `[$24]` (counts down, reload `$13` steering / 4 construction) | odd |
 | `$ADE5-$AE0C` | **traffic speed `$76`**: radar on -> `$1B`; else `$4A - limit_sub[class]`, class = `city_limit_class[$3D]` (+ `hour_limit_adj[$79]` unless bit7, < 0 -> 0) + 1 near a city; X = class | odd, per spawn event |
 | `$AE0E-$AE35` | radar_trigger (only when `$C2 = 0`, i.e. no objects, and `$FC >= 0`) | odd, per event |
 | `$AE37-$AE4A` | gates: **X < `$C2` -> no object** (density cap = speed class); `rng_hi` bit7 -> none; `tod >= $E0` also needs `rng_hi` bit6; type = `(R & $E1) | $16` | odd, per event |
@@ -164,7 +164,7 @@ the traces' maximum of 2 objects on that leg [M]).
 
 - 5d: ROAD CONDEMNED (`$32 = 1`) and RAIN (`$32 = 2`) do **not** use a hazard object table: they take the normal
   type rule with `$76 = 0` (static objects) and a density cap X = 1 / 0. Tables only for STEERING (`$32 = 3`, fixed
-  table `$9548`, 20 entries cycling) and CONSTRUCTION (`$32 >= 4`, table switched with P = 1/64, 5 entries cycling) [S].
+  table `$9748`, 20 entries cycling) and CONSTRUCTION (`$32 >= 4`, table switched with P = 1/64, 5 entries cycling) [S].
   Their obstacle look must come from the shape/colour code (not in this RE).
 - 5f: radar_trigger runs only on band-shift frames of odd frames (inside the spawn path), and with `$C2 = 0` only
   while the player is not slower than the traffic, so the radar can only start from a band shift at the far end [S].

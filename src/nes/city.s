@@ -23,7 +23,7 @@
         .module city
 
         .globl  _rd_city, _rd_sky, _rd_city_col, _rd_leg_state, _rd_skip_state, _road_leg_start, _rd_sky_init
-        .globl  _display_off, _display_on, _sky_load_mesa, _rd_speed_leg
+        .globl  _display_off, _display_on, _sky_load_mesa, _rd_speed_leg, _spr_upload
         .globl  _rd_hx, _rd_ly, _rd_lc, _rd_skyp, _rd_jh, _rd_jk
         .globl  _sky_start, _sky_jobs, _sky_cur, _ds_distance
         .globl  _sky_YT, _sky_YC, _sky_dm3, _sky_mesa_c, _sky_col, _sky_leg_terr
@@ -370,6 +370,7 @@ _road_leg_start::
         jsr     _display_off
         jsr     _rd_leg_state
         jsr     _sky_load_mesa
+        jsr     _spr_upload             ; per-leg sprite set -> CHR bank 1 (sprites.s; -ChrBank 0: wheel state only)
         jmp     _display_on
 
 ; jump to near the end of the drift (by poke): city near, LMS $2030 (~26 bytes = ~50 frames of drift before the

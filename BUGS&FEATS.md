@@ -85,21 +85,31 @@ Each entry: who reported it and when, what happens, the cause once known, and wh
   1,271 straight frames). Residual: 1-px zigzag when k is odd (car steered off centre) = whole-pixel scroll limit;
   options (parity row variants: 88 rows/four-screen; kernel parity select: band cycles; sprites) not built.
   Confirmed by the user 2026-12-04; 1-px dashes and the residual accepted. Costs unchanged (CHR 49 -> 48). Shots `shots/spike_a_stripes/`; FEASIBILITY "centre-line stripes".
+- [ ] Fuel is being drained even when car stops (not the case on atari) - Leave after cars and driving is ready
+- [ ] **At 120-140 mph the car brakes and shifting stops working, recovers later** (user, 2026-12-05). Most likely the
+  faithful police pull-over with the police car still invisible: the radar starts by itself on an empty road when the
+  player is faster than traffic; police alongside sets `$15` bit7, the speed code (`$A7B2`) takes the brake path and
+  skips shifting, gears drop to 0, hold ~9 s, release (Atari capture `re_traffic_police`: f728 radar, f1032 stop,
+  f1140 speed 0, f1665 release). Not matching: user saw recovery "at some lower speed" (Atari brakes to 0). **Postponed
+  by the user until sprites (step 3) make it testable**; then check: radar light lit? full stop? reproducible with
+  SELECT+B?
 
 # FEATURES
 
 - [x] **Fog: road and roadside grey, not black** (user, 2026-12-05; D29). Playtest passed.
-- [x] **Night: emphasis darkening above the dashboard** (user, 2026-12-05; D30). Playtest passed; automated tests not updated yet (see test debt).
+- [x] **Night: emphasis darkening above the dashboard** (user, 2026-12-05; D30). Playtest passed; tests added 2026-12-05 (smoke checks every `$2001` write per frame).
 - [x] **Day roadside never black; hues vary as on the Atari** (user, 2026-12-05: "can't be black... colors should vary
   as on atari", lighter allowed; D31). Ground ladder in `rd_ground_n` (`road_live.s`): `$14` -> `$18` olive, `$E2` ->
-  `$19` green, `$C0` -> `$0A` dark green, `$E0` -> `$07` dark brown. Built, no tests run (user asked).
-  **Test debt:** `nes_road_gen.py check()` / smoke still expect the nearest-colour ground (and no night emphasis):
-  update `spike_a_layout.road_a2n` + the smoke probe before the next full test run.
+  `$19` green, `$C0` -> `$0A` dark green, `$E0` -> `$07` dark brown. Tests added 2026-12-05 (`spike_a_layout.ground_n`,
+  `nes_road_gen.py check()`, smoke on all 25 destinations; night shots via `tests/nes_emphasis_cal.mjs`).
 - [x] **Night: horizontal line near the top** (user, 2026-12-05; caused by D30): the line-59 rendering-off write
   cleared the emphasis, so lines 59-60 showed the undimmed backdrop. Fix: the kernel preloads `_rd_mask_top & $E0`
   for that write (outside the timed path; `nes_road_gen.py`). Built, not tested.
 
-- [ ] **Geometry once per frame pair** (agent, 2026-12-05, `docs/STAGE5_TRAFFIC_RE.md`): the odd pass's slopes equal the
-  next even frame's on 2,469/2,469 live pairs, so the even frame could reuse them (~-2.1-2.35k even cycles, exact) and
-  the D20 rise rule would read the Atari's `$7C` (now off by one horizon step in 7 of 951 odd frames). Touches the road
-  code and D20: needs the user's approval.
+- [x] **Geometry once per frame pair** (user approved 2026-12-05, D33): odd pass feeds the projection, even reuses its
+  slopes and recomputes `$7C` only (guarded by stored `$5E/$60`). Even logic 8.1-9.0k -> 6.4-7.5k; D20 `$7C` now = Atari
+  on 952/952 straight-road odd frames (was 944/951). Host-checked exact; playtest passed 2026-12-05.
+- [x] **Stage 5 step 2: traffic objects** (`src/nes/traffic.s`): object step `$AC77`/`$ACE3`/`$AD21-$AED0` (spawn, band
+  shift, hazard tables, traffic speed `$76`, radar, police alongside/hold), projection `$B07F-$B170`, roadside step
+  `$B280-$B30E` + pick, `$B55B`, shared LFSR (D34). `host_traffic` 0 mismatches. **Not visible yet** (no sprites until
+  step 3), but traffic speed, radar and police now act on the game: SELECT+B starts a real police sequence.

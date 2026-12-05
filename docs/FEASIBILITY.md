@@ -910,3 +910,68 @@ NES `$2D`; zones (ref lines 102/137/172, Atari `$03|$04` / `$06|$05` / `$08|$07`
 | logic end in window A | <= 10 | <= 11 (hit 59) |
 
 Cost: 5 calls per frame (ground, road, 3 zones), about +21 cycles each (jsr/rts + the terrain test).
+
+## D30 / D31: night emphasis, day ground ladder (measured 2026-12-05, test debt paid)
+
+`rd_night_mask` (D30, every frame after `rd_colours`: `_rd_mask_top` = `_shadow_PPUMASK` | `$E0` at night) and
+`rd_ground_n` (D31, 4-entry ladder before `rd_road_n`). Same probe and scenario as the D29 row (`node tests/nes_smoke.mjs`;
+the new D30/D31 checks run after `readProbe()`, so they add no frames to the measured drive). Two runs on the same ROM
+(before and after the test changes) gave identical numbers.
+
+| | D29 | D30 + D31 |
+|---|---|---|
+| fixed bank free below `_ROADTAB` | 562 B | 510 B |
+| bank 0 / RAM / ZP free / `$0000` CHR | 1,049 / 505 / 32 / 1 | 1,049 / 505 / 31 (`_rd_mask_top` `$47`) / 1 |
+| even logic peak (mean) | 8,040-8,928 (8,583) | 8,106-8,976 (8,645); at `#$78`: 8,429-8,932 |
+| odd logic peak (mean) | 3,581-6,754 (4,599) | 3,647-6,841 (4,681); at `#$78`: 4,323-5,148 |
+| NMI (Mesen) | 880-2,179 | 881-2,181; with stripes 982-2,094, with a set upload 1,473-2,181; ends by scanline 248-260 |
+| NMI host worst (`nes_nmi_worst.py`) | 2,206 | 2,206, 0 cases past line 260 |
+| logic end in window A | <= 11 | <= 12 (hit 59); window B ends 211-260 |
+
+Cost: about +62-87 cycles per frame on both parities (the night test with its table lookup, the ladder search before
+`rd_road_n`). Mesen renders the emphasis colours from its own table (greys about x0.70, not a simple scale of the
+64-colour palette): measured by `tests/nes_emphasis_cal.mjs` into `tests/data/mesen_emphasis_rgb.json` and used by the
+night screenshot checks.
+
+## Stage 5 step 2: road objects / traffic, D33 / D34 (as built, 2026-12-05)
+
+`src/nes/traffic.s`: police_hold `$AC77`, objects `$AD21-$AED0` (band shift, police_alongside, spawn, hazard tables,
+traffic speed `$76`, radar_trigger), projection `$B07F-$B170`, even `$7C` (`_rd_top_x`), roadside `$B280-$B30E`,
+hazard attributes `$B55B-$B562`, leg-start part, RANDOM (D34: one 16-bit Galois LFSR, 8 steps per byte, 165 cycles per
+read). `road_live.s`: object count `$C2`, `_rd_road_step` in the Atari order (odd: geometry + projection before the
+`DEC $09`), D33 `_rd_even_geo` (guard on `$5E/$60`). Host check `tests/host_traffic.ps1`: 0 mismatches vs the original
+bytes (traces, live captures `re_traffic_*`, 20,000 fuzz). Placement: bank 0 `traffic.s` 0.7 KB + 207 B tables, fixed
+`_FIXHI` `$FB00` (new area after `_SKYTAB`; bank 0 overflowed by 258 B otherwise) 430 B.
+
+Measured with `node tests/nes_smoke.mjs` (same probe). **The scenario differs from the baseline:** radar and police are
+live (the main drive gets pulled over), 831 instead of 597 logic frames at `#$78`; the speed rules segment pokes the
+police off. The smoke now starts deterministically (hard reset while paused + 90 frames; the free-running load window
+of 83-84 frames used to vary), two runs give the same numbers. Probe labels: `colours` now spans `_rd_road_step` (incl. the odd geometry + projection), `geo` = the even
+`$7C` + accumulate.
+
+| | D30/D31 build | step 2 |
+|---|---|---|
+| ROM / RAM free / ZP free / `$0000` CHR | 131,088 / 505 / 31 / 1 | 131,088 / 459 / 31 / 1 |
+| fixed free below `_ROADTAB` / after `_SKYTAB` | 510 / 1,274 | 374 / 844 (`_FIXHI` 430 used) |
+| bank 0 free | 1,049 | 107 |
+| even logic min-max (mean) | 8,106-8,976 (8,645) | 6,392-7,506 (6,926); at `#$78` 6,828-7,506 |
+| odd logic min-max (mean) | 3,647-6,841 (4,681) | 6,831-9,753 (8,155); at `#$78` 7,604-9,120 |
+| logic end | even: window A (after the NMI); odd: window B | even: by line 259 (1 frame in window A, line 0); odd: by line 260 or in window A by line 10 (844 of 3,049) |
+| frames with the NMI inside the logic (`overrun_n`) | 3,028 of 6,057 (every even) | 3,553 of 6,099 (every odd + 504 even) |
+| NMI (Mesen) / host worst | 880-2,181 / 2,206 | 880-2,094 / 2,205, 0 cases past line 260 |
+
+Host cycles (NES routines in the interpreter): odd geometry + projection 2,783-3,665 on the traces (Atari 2,736-3,610),
+fuzz max 4,464 (7 objects); `_rd_road_step` odd 4,287-5,617 (fuzz max 6,285: band shift + spawn + 7 objects); object
+step 155-581 (fuzz 636); `_rd_road_step` even 1,425-1,581 (fuzz 1,663). **Design-worst odd frame** [E]: measured odd max
+9,753 contains `_rd_road_step` >= 4,287, so the rest is <= 5,466; + 6,285 = ~11,750 cycles, ~2,000 (~18 lines) beyond
+the measured worst end (window A line 10): about line 28-31 against the sprite-0 hit at 59, ~28 lines (~3.2k cycles)
+left in window A. The roadside new object is even-frame only. Under D32 (b) the step 3 OAM build must fit in that window A
+remainder at design worst.
+
+D33 even reuse: 2,469 / 2,469 trace pairs and 10,509 fuzz cases took the `$7C`-only path, 1,985 fuzz cases the full pass;
+all exact. D20 `$7C`: the NES odd pass equals the live odd frame on 2,469 / 2,469 (straight road 952 / 952 by `>> 2`);
+before (even `$7C` read after an odd frame) 944 / 951.
+
+**Step 2 cycles, orchestrator re-runs (2026-12-05):** the smoke start is not deterministic (probes differ run to run).
+Three runs on the same ROM: odd logic max 9,753 / 10,609 / 11,104, odd logic end in window A by line 10 / 18 / 22
+(deadline 59), even 6.4-7.5k, dashboard packets skipped 0 (HEAD) -> 31 / 37. Use the range, not the single run above.

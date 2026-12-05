@@ -5,6 +5,7 @@
 ; TC/TN/TX page-aligned (lda abs,y never crosses), no branches: constant 114/114/113 cycles.
 ;
         .module road_kernel
+        .include    "chr_cfg.inc"     ; CHR_BAND_BANK (build.ps1 -ChrBank)
         .globl  _sky_YT, _sky_YC, _rd_hx, _rd_ly, _rd_lc
         .globl  _rd_kernel, _rdk_hit, _rdk_band, _rdk_tail, _rdk_done, _rd_road_z, _shadow_PPUMASK, _rd_mask_top, _rd_jk_build, _rd_jk, _rd_jh
         .globl  _rd_vp, _rd_ytmp, _rd_dummy, _rd_TX, _rd_TC, _rd_TN
@@ -34,7 +35,14 @@ _rdk_hit::
         sta     0x2005          ; X 272
         lda     #0x02
         sta     0x2006          ; 47: v <- t
-        jsr     rd_sled_end-30  ; 72
+.if CHR_BAND_BANK
+        lda     #0x20
+        sta     0xC020          ; CHR bank 1 for the road band (rendering off: lines 59-60; first fetch with it = line 61)
+.else
+        lda     #0x20
+        bit     0xC020          ; (-ChrBank 0: same 6 cycles, no write)
+.endif
+        jsr     rd_sled_end-27  ; 66
         lda     *_rd_mask_top           ; D30: PPUMASK + night emphasis (road_live.s rd_night_mask)
         sta     0x2001          ; 126: rendering on (hblank 60)
         jsr     rd_sled_end-54  ; 120
@@ -2072,12 +2080,56 @@ _rdk_band::
         jsr     rd_sled_end-24  ; 60
 _rdk_tail::
         bit     *_rd_dummy     ; 3
-        jsr     rd_sled_end-13  ; 38
+        jsr     rd_sled_end-10  ; 32
+.if CHR_BAND_BANK
+        lda     #0x00
+        sta     0xC000          ; CHR bank 0 back: cycle 41 of the block = dot >= 246 of line 177 (the last visible-pixel fetch is dot 240)
+.else
+        lda     #0x00
+        bit     0xC000          ; (-ChrBank 0: same 6 cycles, no write)
+.endif
         ldy     #0xB9
         sty     0x2000          ; 47: BG $1000, NT1 (t only)
         lda     #0
         ldx     #0x3F
         sta     0x2001          ; 55: rendering off (hblank 177)
+.if CHR_BAND_BANK
+        stx     0x2006
+        ldy     #0x05
+        sty     0x2006          ; v = $3F05
+        ldx     #0x10
+        ldy     #0x28
+        lda     #0x01
+        sta     0x2007          ; $3F05 = $01
+        stx     0x2007          ; $3F06 = $10
+        lda     #0x22
+        sta     0x2007          ; $3F07 = $22
+        stx     0x2007          ; $3F08 (never shown)
+        lda     #0x35
+        sta     0x2007          ; $3F09 = $35
+        stx     0x2007          ; $3F0A = $10
+        lda     #0x26
+        sta     0x2007          ; $3F0B = $26
+        stx     0x2007          ; $3F0C (never shown)
+        stx     0x2007          ; $3F0D = $10
+        sty     0x2007          ; $3F0E = $28
+        sty     0x2007          ; $3F0F = $28
+        lda     #0x0F
+        sta     0x2007          ; $3F10 = $0F
+        sty     0x2007          ; $3F11 = $28
+        lda     #0x35
+        sta     0x2007          ; $3F12 = $35
+        lda     #0x06
+        sta     0x2007          ; $3F13 = $06
+        lda     #0x05
+        sta     0x2006
+        lda     #0xC0
+        sta     0x2006          ; v = $05C0: T14 row 0 of NT1 (fine Y 0), x 0 (v was on $3F14)
+        lda     #0
+        sta     0x2005          ; fine X 0
+        lda     *_shadow_PPUMASK
+        sta     0x2001          ; 168: rendering on (hblank 178)
+.else
         stx     0x2006
         sta     0x2006          ; v = $3F00
         ldx     #0x10
@@ -2111,6 +2163,7 @@ _rdk_tail::
         sta     0x2005          ; fine X 0
         lda     *_shadow_PPUMASK
         sta     0x2001          ; 166: rendering on (hblank 178)
+.endif
 _rdk_done::
         rts
 

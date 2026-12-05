@@ -1,0 +1,724 @@
+{
+ "source": "assets/atari/extracted/road_race_entry_0000_bfff.bin (entry load image)",
+ "files": {
+  "shape_page_90": {
+   "addr": "$9000",
+   "roles": [
+    "night/fog P3 attr $97"
+   ]
+  },
+  "shape_page_91": {
+   "addr": "$9100",
+   "roles": [
+    "night/fog P2 attr $97"
+   ]
+  },
+  "shape_page_92": {
+   "addr": "$9200",
+   "roles": [
+    "night/fog P3 attr $99"
+   ]
+  },
+  "shape_page_93": {
+   "addr": "$9300",
+   "roles": [
+    "night/fog P2 attr $99"
+   ]
+  },
+  "shape_page_94": {
+   "addr": "$9400",
+   "roles": [
+    "night/fog P3 attr $9B"
+   ]
+  },
+  "shape_page_95": {
+   "addr": "$9500",
+   "roles": [
+    "night/fog P2 attr $9B"
+   ]
+  },
+  "shape_page_96": {
+   "addr": "$9600",
+   "roles": [
+    "day P3 attr $97"
+   ]
+  },
+  "shape_page_97": {
+   "addr": "$9700",
+   "roles": [
+    "day P2 attr $97"
+   ]
+  },
+  "shape_page_98": {
+   "addr": "$9800",
+   "roles": [
+    "day P3 attr $99"
+   ]
+  },
+  "shape_page_99": {
+   "addr": "$9900",
+   "roles": [
+    "day P2 attr $99"
+   ]
+  },
+  "shape_page_9A": {
+   "addr": "$9A00",
+   "roles": [
+    "day P3 attr $9B"
+   ]
+  },
+  "shape_page_9B": {
+   "addr": "$9B00",
+   "roles": [
+    "day P2 attr $9B",
+    "P3 hazard $32=0 unused (tab_91C5[0], never read)"
+   ]
+  },
+  "shape_page_9C": {
+   "addr": "$9C00",
+   "roles": [
+    "P3 hazard $32=3/4 (steering, construction)",
+    "P2 hazard $32=0 unused (tab_91C5[0], never read)"
+   ]
+  },
+  "shape_page_9D": {
+   "addr": "$9D00",
+   "roles": [
+    "P2 hazard $32=3/4 (steering, construction)"
+   ]
+  },
+  "shape_page_9E": {
+   "addr": "$9E00",
+   "roles": [
+    "P3 hazard $32=1/2 (condemned, rain)"
+   ]
+  },
+  "shape_page_9F": {
+   "addr": "$9F00",
+   "roles": [
+    "P2 hazard $32=1/2 (condemned, rain)"
+   ]
+  },
+  "player_car": {
+   "P0": "$8CD9 x13 -> lines 170-182 (COLPM0: 0 day / 2 night)",
+   "P1": "$8CCC x13 -> lines 170-182 (COLPM1 $86)",
+   "bin": "P0 13 bytes then P1 13 bytes",
+   "size": "double (SIZEP0/1 $11): 16 colour clocks",
+   "png": "P0 mid grey over P1 dark"
+  },
+  "wheels": {
+   "addr": "$947B (3 x 4 bytes, 3 used)",
+   "use": "P0 lines 180-182 = $94xx[tab_9626[Y]], Y 0..2; line 172 = $BD (Y=1) / $3C on a step"
+  },
+  "cloud": {
+   "addr": "$10E6 x9",
+   "use": "P0 lines 70-78 and P1 lines 71-79 (sub_83B7), x $31 / $31+$70"
+  }
+ },
+ "traffic_slices_measured": {
+  "traffic_p91_band0": {
+   "p2": "$9142..$9138",
+   "p3": "$9042..$9038",
+   "rows": 11,
+   "tab_911F": "$47",
+   "offsets_seen": 11
+  },
+  "traffic_p91_band1": {
+   "p2": "$9171..$916A",
+   "p3": "$9071..$906A",
+   "rows": 8,
+   "tab_911F": "$76",
+   "offsets_seen": 8
+  },
+  "traffic_p91_band2": {
+   "p2": "$91A0..$919B",
+   "p3": "$90A0..$909B",
+   "rows": 6,
+   "tab_911F": "$A5",
+   "offsets_seen": 6
+  },
+  "traffic_p91_band3": {
+   "p2": "$91AC..$91A8",
+   "p3": "$90AC..$90A8",
+   "rows": 5,
+   "tab_911F": "$B1",
+   "offsets_seen": 5
+  },
+  "traffic_p91_band4": {
+   "p2": "$91D1..$91CE",
+   "p3": "$90D1..$90CE",
+   "rows": 4,
+   "tab_911F": "$D6",
+   "offsets_seen": 4
+  },
+  "traffic_p91_band5": {
+   "p2": "$91D9..$91D8",
+   "p3": "$90D9..$90D8",
+   "rows": 2,
+   "tab_911F": "$DE",
+   "offsets_seen": 2
+  },
+  "traffic_p91_band6": {
+   "p2": "$91DD..$91DD",
+   "p3": "$90DD..$90DD",
+   "rows": 1,
+   "tab_911F": "$E2",
+   "offsets_seen": 1
+  },
+  "traffic_p93_band0": {
+   "p2": "$9342..$9338",
+   "p3": "$9242..$9238",
+   "rows": 11,
+   "tab_911F": "$47",
+   "offsets_seen": 11
+  },
+  "traffic_p93_band1": {
+   "p2": "$9371..$936B",
+   "p3": "$9271..$926B",
+   "rows": 7,
+   "tab_911F": "$76",
+   "offsets_seen": 7
+  },
+  "traffic_p93_band2": {
+   "p2": "$93A0..$939B",
+   "p3": "$92A0..$929B",
+   "rows": 6,
+   "tab_911F": "$A5",
+   "offsets_seen": 6
+  },
+  "traffic_p93_band3": {
+   "p2": "$93AC..$93A8",
+   "p3": "$92AC..$92A8",
+   "rows": 5,
+   "tab_911F": "$B1",
+   "offsets_seen": 5
+  },
+  "traffic_p93_band4": {
+   "p2": "$93D1..$93CE",
+   "p3": "$92D1..$92CE",
+   "rows": 4,
+   "tab_911F": "$D6",
+   "offsets_seen": 4
+  },
+  "traffic_p93_band5": {
+   "p2": "$93D9..$93D8",
+   "p3": "$92D9..$92D8",
+   "rows": 2,
+   "tab_911F": "$DE",
+   "offsets_seen": 2
+  },
+  "traffic_p93_band6": {
+   "p2": "$93DD..$93DD",
+   "p3": "$92DD..$92DD",
+   "rows": 1,
+   "tab_911F": "$E2",
+   "offsets_seen": 1
+  },
+  "traffic_p95_band0": {
+   "p2": "$9542..$9538",
+   "p3": "$9442..$9438",
+   "rows": 11,
+   "tab_911F": "$47",
+   "offsets_seen": 11
+  },
+  "traffic_p95_band1": {
+   "p2": "$9571..$956A",
+   "p3": "$9471..$946A",
+   "rows": 8,
+   "tab_911F": "$76",
+   "offsets_seen": 8
+  },
+  "traffic_p95_band2": {
+   "p2": "$95A0..$959B",
+   "p3": "$94A0..$949B",
+   "rows": 6,
+   "tab_911F": "$A5",
+   "offsets_seen": 6
+  },
+  "traffic_p95_band3": {
+   "p2": "$95AC..$95A8",
+   "p3": "$94AC..$94A8",
+   "rows": 5,
+   "tab_911F": "$B1",
+   "offsets_seen": 5
+  },
+  "traffic_p95_band4": {
+   "p2": "$95D1..$95CE",
+   "p3": "$94D1..$94CE",
+   "rows": 4,
+   "tab_911F": "$D6",
+   "offsets_seen": 4
+  },
+  "traffic_p95_band5": {
+   "p2": "$95D9..$95D8",
+   "p3": "$94D9..$94D8",
+   "rows": 2,
+   "tab_911F": "$DE",
+   "offsets_seen": 2
+  },
+  "traffic_p95_band6": {
+   "p2": "$95DD..$95DD",
+   "p3": "$94DD..$94DD",
+   "rows": 1,
+   "tab_911F": "$E2",
+   "offsets_seen": 1
+  },
+  "traffic_p97_band0": {
+   "p2": "$9742..$9738",
+   "p3": "$9642..$9638",
+   "rows": 11,
+   "tab_911F": "$47",
+   "offsets_seen": 11
+  },
+  "traffic_p97_band1": {
+   "p2": "$9771..$976A",
+   "p3": "$9671..$966A",
+   "rows": 8,
+   "tab_911F": "$76",
+   "offsets_seen": 8
+  },
+  "traffic_p97_band2": {
+   "p2": "$97A0..$979B",
+   "p3": "$96A0..$969B",
+   "rows": 6,
+   "tab_911F": "$A5",
+   "offsets_seen": 6
+  },
+  "traffic_p97_band3": {
+   "p2": "$97AC..$97A8",
+   "p3": "$96AC..$96A8",
+   "rows": 5,
+   "tab_911F": "$B1",
+   "offsets_seen": 5
+  },
+  "traffic_p97_band4": {
+   "p2": "$97D1..$97CE",
+   "p3": "$96D1..$96CE",
+   "rows": 4,
+   "tab_911F": "$D6",
+   "offsets_seen": 4
+  },
+  "traffic_p97_band5": {
+   "p2": "$97D9..$97D8",
+   "p3": "$96D9..$96D8",
+   "rows": 2,
+   "tab_911F": "$DE",
+   "offsets_seen": 2
+  },
+  "traffic_p97_band6": {
+   "p2": "$97DD..$97DD",
+   "p3": "$96DD..$96DD",
+   "rows": 1,
+   "tab_911F": "$E2",
+   "offsets_seen": 1
+  },
+  "traffic_p99_band0": {
+   "p2": "$9942..$9938",
+   "p3": "$9842..$9838",
+   "rows": 11,
+   "tab_911F": "$47",
+   "offsets_seen": 11
+  },
+  "traffic_p99_band1": {
+   "p2": "$9971..$996A",
+   "p3": "$9871..$986A",
+   "rows": 8,
+   "tab_911F": "$76",
+   "offsets_seen": 8
+  },
+  "traffic_p99_band2": {
+   "p2": "$99A0..$999B",
+   "p3": "$98A0..$989B",
+   "rows": 6,
+   "tab_911F": "$A5",
+   "offsets_seen": 6
+  },
+  "traffic_p99_band3": {
+   "p2": "$99AC..$99A8",
+   "p3": "$98AC..$98A8",
+   "rows": 5,
+   "tab_911F": "$B1",
+   "offsets_seen": 5
+  },
+  "traffic_p99_band4": {
+   "p2": "$99D1..$99CE",
+   "p3": "$98D1..$98CE",
+   "rows": 4,
+   "tab_911F": "$D6",
+   "offsets_seen": 4
+  },
+  "traffic_p99_band5": {
+   "p2": "$99D9..$99D8",
+   "p3": "$98D9..$98D8",
+   "rows": 2,
+   "tab_911F": "$DE",
+   "offsets_seen": 2
+  },
+  "traffic_p99_band6": {
+   "p2": "$99DD..$99DD",
+   "p3": "$98DD..$98DD",
+   "rows": 1,
+   "tab_911F": "$E2",
+   "offsets_seen": 1
+  },
+  "traffic_p9B_band0": {
+   "p2": "$9B42..$9B38",
+   "p3": "$9A42..$9A38",
+   "rows": 11,
+   "tab_911F": "$47",
+   "offsets_seen": 11
+  },
+  "traffic_p9B_band1": {
+   "p2": "$9B71..$9B6A",
+   "p3": "$9A71..$9A6A",
+   "rows": 8,
+   "tab_911F": "$76",
+   "offsets_seen": 8
+  },
+  "traffic_p9B_band2": {
+   "p2": "$9BA0..$9B9B",
+   "p3": "$9AA0..$9A9B",
+   "rows": 6,
+   "tab_911F": "$A5",
+   "offsets_seen": 6
+  },
+  "traffic_p9B_band3": {
+   "p2": "$9BAC..$9BA8",
+   "p3": "$9AAC..$9AA8",
+   "rows": 5,
+   "tab_911F": "$B1",
+   "offsets_seen": 5
+  },
+  "traffic_p9B_band4": {
+   "p2": "$9BD1..$9BCE",
+   "p3": "$9AD1..$9ACE",
+   "rows": 4,
+   "tab_911F": "$D6",
+   "offsets_seen": 4
+  },
+  "traffic_p9B_band5": {
+   "p2": "$9BD9..$9BD8",
+   "p3": "$9AD9..$9AD8",
+   "rows": 2,
+   "tab_911F": "$DE",
+   "offsets_seen": 2
+  },
+  "traffic_p9B_band6": {
+   "p2": "$9BDD..$9BDD",
+   "p3": "$9ADD..$9ADD",
+   "rows": 1,
+   "tab_911F": "$E2",
+   "offsets_seen": 1
+  },
+  "traffic_p9D_band0": {
+   "p2": "$9D42..$9D38",
+   "p3": "$9C42..$9C38",
+   "rows": 11,
+   "tab_911F": "$47",
+   "offsets_seen": 11
+  },
+  "traffic_p9D_band1": {
+   "p2": "$9D71..$9D6A",
+   "p3": "$9C71..$9C6A",
+   "rows": 8,
+   "tab_911F": "$76",
+   "offsets_seen": 8
+  },
+  "traffic_p9D_band2": {
+   "p2": "$9DA0..$9D9B",
+   "p3": "$9CA0..$9C9B",
+   "rows": 6,
+   "tab_911F": "$A5",
+   "offsets_seen": 6
+  },
+  "traffic_p9D_band3": {
+   "p2": "$9DAB..$9DA8",
+   "p3": "$9CAB..$9CA8",
+   "rows": 4,
+   "tab_911F": "$B1",
+   "offsets_seen": 4
+  },
+  "traffic_p9D_band4": {
+   "p2": "$9DD1..$9DCF",
+   "p3": "$9CD1..$9CCF",
+   "rows": 3,
+   "tab_911F": "$D6",
+   "offsets_seen": 3
+  },
+  "traffic_p9D_band5": {
+   "p2": "$9DD9..$9DD8",
+   "p3": "$9CD9..$9CD8",
+   "rows": 2,
+   "tab_911F": "$DE",
+   "offsets_seen": 2
+  },
+  "traffic_p9D_band6": {
+   "p2": "$9DDD..$9DDD",
+   "p3": "$9CDD..$9CDD",
+   "rows": 1,
+   "tab_911F": "$E2",
+   "offsets_seen": 1
+  },
+  "traffic_p9F_band0": {
+   "p2": "$9F42..$9F3A",
+   "p3": "$9E42..$9E3A",
+   "rows": 9,
+   "tab_911F": "$47",
+   "offsets_seen": 9
+  },
+  "traffic_p9F_band1": {
+   "p2": "$9F71..$9F6C",
+   "p3": "$9E71..$9E6C",
+   "rows": 6,
+   "tab_911F": "$76",
+   "offsets_seen": 6
+  },
+  "traffic_p9F_band2": {
+   "p2": "$9FA0..$9F9C",
+   "p3": "$9EA0..$9E9C",
+   "rows": 5,
+   "tab_911F": "$A5",
+   "offsets_seen": 5
+  },
+  "traffic_p9F_band3": {
+   "p2": "$9FAC..$9FAA",
+   "p3": "$9EAC..$9EAA",
+   "rows": 3,
+   "tab_911F": "$B1",
+   "offsets_seen": 3
+  },
+  "traffic_p9F_band4": {
+   "p2": "$9FD1..$9FD0",
+   "p3": "$9ED1..$9ED0",
+   "rows": 2,
+   "tab_911F": "$D6",
+   "offsets_seen": 2
+  },
+  "traffic_p9F_band5": {
+   "p2": "$9FD9..$9FD9",
+   "p3": "$9ED9..$9ED9",
+   "rows": 1,
+   "tab_911F": "$DE",
+   "offsets_seen": 1
+  }
+ },
+ "roadside": {
+  "roadside_t0_a0": {
+   "addr": "$9E43",
+   "sizem": "$55"
+  },
+  "roadside_t0_a1": {
+   "addr": "$9EF3",
+   "sizem": "$55"
+  },
+  "roadside_t0_a2": {
+   "addr": "$9EAD",
+   "sizem": "$00"
+  },
+  "roadside_t0_a3": {
+   "addr": "$9EBC",
+   "sizem": "$00"
+  },
+  "roadside_t0_a4": {
+   "addr": "$9E73",
+   "sizem": "$00"
+  },
+  "roadside_t0_a5": {
+   "addr": "$9E7E",
+   "sizem": "$00"
+  },
+  "roadside_t1_a0": {
+   "addr": "$9D43",
+   "sizem": "$00"
+  },
+  "roadside_t1_a1": {
+   "addr": "$9DF3",
+   "sizem": "$00"
+  },
+  "roadside_t1_a2": {
+   "addr": "$9DAD",
+   "sizem": "$00"
+  },
+  "roadside_t1_a3": {
+   "addr": "$9DBC",
+   "sizem": "$00"
+  },
+  "roadside_t1_a4": {
+   "addr": "$9D73",
+   "sizem": "$00"
+  },
+  "roadside_t1_a5": {
+   "addr": "$9D7E",
+   "sizem": "$00"
+  },
+  "roadside_t2_a0": {
+   "addr": "$9C43",
+   "sizem": "$00"
+  },
+  "roadside_t2_a1": {
+   "addr": "$9CF3",
+   "sizem": "$00"
+  },
+  "roadside_t2_a2": {
+   "addr": "$9CAD",
+   "sizem": "$00"
+  },
+  "roadside_t2_a3": {
+   "addr": "$9CBC",
+   "sizem": "$00"
+  },
+  "roadside_t2_a4": {
+   "addr": "$9C73",
+   "sizem": "$00"
+  },
+  "roadside_t2_a5": {
+   "addr": "$9C7E",
+   "sizem": "$00"
+  },
+  "roadside_t3_a0": {
+   "addr": "$9B43",
+   "sizem": "$55"
+  },
+  "roadside_t3_a1": {
+   "addr": "$9BF3",
+   "sizem": "$55"
+  },
+  "roadside_t3_a2": {
+   "addr": "$9BAD",
+   "sizem": "$00"
+  },
+  "roadside_t3_a3": {
+   "addr": "$9BBC",
+   "sizem": "$00"
+  },
+  "roadside_t3_a4": {
+   "addr": "$9B73",
+   "sizem": "$00"
+  },
+  "roadside_t3_a5": {
+   "addr": "$9B7E",
+   "sizem": "$00"
+  },
+  "roadside_t4_a0": {
+   "addr": "$9F43",
+   "sizem": "$55"
+  },
+  "roadside_t4_a1": {
+   "addr": "$9FF3",
+   "sizem": "$55"
+  },
+  "roadside_t4_a2": {
+   "addr": "$9FAD",
+   "sizem": "$00"
+  },
+  "roadside_t4_a3": {
+   "addr": "$9FBC",
+   "sizem": "$00"
+  },
+  "roadside_t4_a4": {
+   "addr": "$9F73",
+   "sizem": "$00"
+  },
+  "roadside_t4_a5": {
+   "addr": "$9F7E",
+   "sizem": "$00"
+  },
+  "roadside_t5_a0": {
+   "addr": "$9A43",
+   "sizem": "$55"
+  },
+  "roadside_t5_a1": {
+   "addr": "$9AF3",
+   "sizem": "$55"
+  },
+  "roadside_t5_a2": {
+   "addr": "$9AAD",
+   "sizem": "$00"
+  },
+  "roadside_t5_a3": {
+   "addr": "$9ABC",
+   "sizem": "$00"
+  },
+  "roadside_t5_a4": {
+   "addr": "$9A73",
+   "sizem": "$00"
+  },
+  "roadside_t5_a5": {
+   "addr": "$9A7E",
+   "sizem": "$00"
+  },
+  "roadside_t6_a0": {
+   "addr": "$9943",
+   "sizem": "$55"
+  },
+  "roadside_t6_a1": {
+   "addr": "$99F3",
+   "sizem": "$55"
+  },
+  "roadside_t6_a2": {
+   "addr": "$99AD",
+   "sizem": "$00"
+  },
+  "roadside_t6_a3": {
+   "addr": "$99BC",
+   "sizem": "$00"
+  },
+  "roadside_t6_a4": {
+   "addr": "$9973",
+   "sizem": "$00"
+  },
+  "roadside_t6_a5": {
+   "addr": "$997E",
+   "sizem": "$00"
+  },
+  "roadside_t7_a0": {
+   "addr": "$9843",
+   "sizem": "$55"
+  },
+  "roadside_t7_a1": {
+   "addr": "$98F3",
+   "sizem": "$55"
+  },
+  "roadside_t7_a2": {
+   "addr": "$98AD",
+   "sizem": "$00"
+  },
+  "roadside_t7_a3": {
+   "addr": "$98BC",
+   "sizem": "$00"
+  },
+  "roadside_t7_a4": {
+   "addr": "$9873",
+   "sizem": "$00"
+  },
+  "roadside_t7_a5": {
+   "addr": "$987E",
+   "sizem": "$00"
+  },
+  "roadside_t8_a0": {
+   "addr": "$9943",
+   "sizem": "$55"
+  },
+  "roadside_t8_a1": {
+   "addr": "$99F3",
+   "sizem": "$55"
+  },
+  "roadside_t8_a2": {
+   "addr": "$99AD",
+   "sizem": "$00"
+  },
+  "roadside_t8_a3": {
+   "addr": "$99BC",
+   "sizem": "$00"
+  },
+  "roadside_t8_a4": {
+   "addr": "$9973",
+   "sizem": "$00"
+  },
+  "roadside_t8_a5": {
+   "addr": "$997E",
+   "sizem": "$00"
+  }
+ },
+ "roadside_note": "type t = $21 (0 rare day object, 1 R < $10, 2 gas station due every 10 miles, 3-8 terrain scenery = $30-6), approach a = $2E (0 near .. 5 far); 17 rows written at missile line $B4 - row; M3 at $2D, M2/M1/M0 at +k*tab_9F54[SIZEM&3]; colour COLPF3 = $22 (tab_9116[t], t=3 random)"
+}

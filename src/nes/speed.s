@@ -22,7 +22,7 @@
         .module speed
 
         .globl  _rd_speed, _rd_speed_end, _rd_speed_leg, _rd_car_x
-        .globl  _rd_pad, _rd_porta, _ds_ac, _T1400
+        .globl  _rd_pad, _rd_porta, _ds_ac, _T1400, _tr_leg
         .globl  g_02, g_3F, g_26, g_5F, g_1F, g_19, g_1B, g_20, g_23, g_5C, g_5D, g_69, g_29, g_27, g_5E
         .globl  g_1E, g_12, g_25, g_2A, g_1C, g_15
 
@@ -44,7 +44,7 @@ _rd_speed_leg::
         sta     g_12
         lda     #0x52
         sta     _ds_ac
-        rts
+        jmp     _tr_leg                 ; objects / radar / hazard table / input_hold (traffic.s, step 2)
 
 ; =====================================================================================================
 _rd_speed::

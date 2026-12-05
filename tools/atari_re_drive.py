@@ -104,6 +104,10 @@ def main() -> int:
     ap.add_argument("--dead", type=int, default=3)
     ap.add_argument("--weave", type=int, default=0)
     ap.add_argument("--weave-period", type=int, default=120)
+    ap.add_argument("--avoid", type=int, default=0,
+                    help="auto policy: steer at least N colour clocks away from objects in the near bands "
+                         "($62+k set, HPOS $43+k); 0 = off (default, old behaviour)")
+    ap.add_argument("--avoid-bands", type=int, default=3, help="with --avoid: bands 0..N-1 (default 3)")
     ap.add_argument("--brake-at", type=int, default=0, help="auto policy: from this loop frame on, brake (stick down)")
     ap.add_argument("--watch",default="69,0F,10,5F,3F,29,1F,25")
     ap.add_argument("--events", default="69")
@@ -164,6 +168,11 @@ def main() -> int:
                     target = zp[0x26]
                     if args.weave:
                         target += args.weave if (frame // args.weave_period) % 2 == 0 else -args.weave
+                    if args.avoid:                   # steer around road objects in the near bands ($43,Y HPOS)
+                        for k in range(args.avoid_bands):
+                            ox = zp[0x43 + k]
+                            if zp[0x62 + k] and ox and abs(ox - target) < args.avoid:
+                                target = ox + args.avoid if target >= ox else ox - args.avoid
                     dx = zp[0x3F] - target
                     d = "centre" if abs(dx) <= args.dead else ("left" if dx > 0 else "right")
                     fire = speed < args.vmax or zp[0x1B] != 0
@@ -197,6 +206,9 @@ def main() -> int:
     if args.out:
         doc = {"setup": args.setup, "policy": args.policy, "script": args.script,
                "watch": [f"${x:04X}" for x in watch], "frames": rec}
+        if args.policy == "auto":
+            doc["auto"] = {"vmax": args.vmax, "weave": args.weave, "weave_period": args.weave_period,
+                           "avoid": args.avoid, "avoid_bands": args.avoid_bands}
         if args.sample_pc is not None:
             doc["sample_pc"] = f"${args.sample_pc:04X}"
             doc["steer"] = args.steer

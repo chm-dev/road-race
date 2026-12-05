@@ -10,21 +10,22 @@
 ; linker's _ZP ends below $78).  Atari $5E/$60/$6D/$26/$28/$09 are remapped to g_5E.. (gen/road_state.s;
 ; the NES runtime owns $00-$5x).  Tables are copies in gen/road_data.s (_T0800 ...).
 ;
-; Only the even-frame path is carried over: the odd-frame road-object projection ($B07F-$B170, reached
-; from $B02A BIT odd_frame) and car_x_from_lateral after $B175 (PORTA, $3F) are Stage 5 work.
+; Stage 5 step 2 (D33): the pass runs on ODD frames (with the road-object projection $B07F-$B170 in traffic.s,
+; reached from $B02A BIT odd_frame) and on even frames only when $5E/$60 differ from the odd pass's (road_live.s
+; _rd_even_geo; else traffic.s _rd_top_x recomputes $7C).  car_x_from_lateral after $B175: speed.s _rd_car_x.
 ; Not carried over (Atari display only): $B1EA-$B1F8 (HSCROL table $750C/D, DL $0A1E); the NES
 ; replacement of road_dl_build $B5F9 is _rd_jk_build (gen/road_kernel.s).
 ;
         .module atari_road
         .globl  _atari_geometry, _atari_accumulate
-        .globl  g_5E, g_60, g_6D, g_26, g_28, g_09
+        .globl  g_5E, g_60, g_6D, g_26, g_28, g_09, g_2F, _tr_project, _ag_B032, _ag_B173
         .globl  _T0800, _T9377, _T10B9, _T1400, _T9072
 
 ; seg_end_tab $9378 = _T9377+1, curve_inc_tab $9380 = _T9377+9
 
         .area _CODE
 
-; ==== road_geometry $AF85 (even frames).  In: $5E $60 $6D, ($09)
+; ==== road_geometry $AF85 (both parities).  In: $5E $60 $6D, ($09), $2F; odd: object arrays (traffic.s)
 ; Out: $7D-$96 segment slopes, $7C top pair x.
 _atari_geometry::
         lda     *g_5E       ; AF85 LDA road_curve
@@ -117,7 +118,12 @@ L_B021: bcc     L_B025
 L_B025: clc
         adc     #0x08
         sta     *0x7D,x
-        ; B02A BIT odd_frame / BPL L_B032: always taken on even frames
+        bit     *g_2F           ; B02A BIT odd_frame
+        bpl     L_B032
+        cpx     *0xC0
+        bne     L_B032
+        jmp     _tr_project     ; B030 BEQ L_B07F: object $C4 in segment X (traffic.s, odd frames)
+_ag_B032::
 L_B032: inx
         cpx     *0xBE
         beq     L_B066
@@ -164,9 +170,10 @@ L_B0FE: lsr     *0xA9
         ror     a
         clc
         adc     *g_6D       ; view_x
-        cpx     #0x19           ; B107: X = $1A on even frames -> C = 1, BCS car_x_from_lateral
+        cpx     #0x19           ; B107: X = $1A at the end of the pass -> C = 1, BCS car_x_from_lateral
         bcs     L_B173
-        brk                     ; (odd-frame object path, not carried over)
+        brk                     ; (not reached: the projection's own copy of $B0FE-$B10B is in traffic.s)
+_ag_B173::
 L_B173: adc     #0x58
         sta     *0x7C           ; road_top_x
         rts

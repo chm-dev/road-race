@@ -1,0 +1,43 @@
+{
+  "_about": "PROPOSED labels for docs/atari_labels.json (same format: code/data/zp, name or [name, comment]); not merged. Evidence: docs/STAGE5_SPRITES_RE.md, model tools/atari_sprite_model.py (live captures tests/data/re_sprites_*.json.gz). 'rename' = an existing label this would replace.",
+  "code": {
+    "B508": ["player_wheels", "every driving frame: Y = 0 (stick down without fire, speed 0 or skid) else $7A; $7A steps 0..2 when frame_ctr & tab_912B[gear] = 0 (line 172 of P0 = $BD at step 1 else $3C); P0 lines 180-182 = $94xx[tab_9626[Y]]. Live"],
+    "B55B": ["shape_copy", "odd frames: P2/P3 lines 86-184 rebuilt (constant cost): band k rows = page $4C+k (P2) / $4C+k - 1 (P3), -6 at night/fog (sky < 4, not hazard), byte at page:($53+k + line counter); 4 blank rows after each band end; $9B5A/B = $55 unless attr $97. Live, hand + interpreter exact"],
+    "B593": ["shape_copy_line", "one P2/P3 line: ($FC),Y -> $0F52,X (P3), ($FE),Y -> $0E52,X (P2); Y = band line counter (beam = $B9 - Y)"],
+    "B5A7": ["shape_copy_gap", "band end reached: 4 zero rows in P2/P3 (the DLI band-start register lines)"],
+    "B5C4": ["shape_copy_band", "next band $C4: end $BC = ($09),Y; source lo = $53,Y, page = $4C,Y (-6 if $A7 bit7 clear)"],
+    "B29E": ["roadside_new_clear", "new roadside object: missile lines $9C-$B8 (156-184) = 0"],
+    "B30F": ["roadside_place", "every even frame: row = band_tables[(($2C>>1)&$78)|($6B&7)]; fog and row >= $54 -> hidden ($2D=0, $2E=6); 17 rows tab_86F1[$21]:tab_87F8[$2E] -> missile line $B4-row; x $2D from the road pair byte $7B+(row&$FE) by side $7B bit7 (type 0: own formula $B379); rows from tab_10AA[$2E] cleared; -4 when double. Live, hand + interpreter exact"],
+    "BF7A": ["blink_993a", "VBI: shape byte $993A (attr-$99 page, band-0 row) = $C3 when frame_ctr bit1 else 0: a 4-frame blink. Live"]
+  },
+  "data": {
+    "9000": ["shape_pages", "$9000-$9FFF: traffic/hazard P2/P3 shapes, one page per attribute: day P2 $97/$99/$9B (P3 = page-1), night/fog P2 $91/$93/$95 (P3 -1), hazard $9F/$9E (condemned/rain), $9D/$9C (steering/construction); per band a smaller slice below tab_911F[band]. Also holds other tables (shared pages)"],
+    "993A": ["blink_row", "toggled $C3/$00 by the VBI ($BF84)"],
+    "947B": ["wheel_rows", "3 x 4 bytes: player car P0 lines 180-182 patterns (81 FF C3 / 81 3C C3 / 00 FF C3)"],
+    "9626": ["wheel_row_lo", "lo bytes $7B $7F $83 $87 of wheel_rows by Y"],
+    "912B": ["wheel_rate_mask", "frame_ctr mask by gear: 7 3 1 0 (wheel step every 8/4/2/1 frames)"],
+    "8CCC": ["car_p1_rows", "player car P1, 13 rows -> lines 170-182 (sub_83B7)"],
+    "8CD9": ["car_p0_rows", "player car P0, 13 rows -> lines 170-182 (sub_83B7)"],
+    "10E6": ["cloud_rows", "horizon object, 9 rows -> P0 lines 70-78, P1 lines 71-79 (sub_83B7)"],
+    "1046": ["band_colpm2_ptr_hi", "by $32: $00 $10 $10 $91 $91 (with tab_104B: $32=0 -> $0062 = the object types are the COLPM2 colours)"],
+    "104B": ["band_colpm2_ptr_lo", "by $32: $62 $C6 $C6 $B7 $B7"],
+    "10C6": ["hazard_colpm2_rain", "COLPM2 per band for $32 = 1/2: 06 06 04 04 04 04 00"],
+    "91B7": ["hazard_colpm2_constr", "COLPM2 per band for $32 = 3/4: all $0A"],
+    "1056": ["colpm3_night", "COLPM3 by $32 at night ($42 = 0): 02 02 82 28 28"],
+    "105B": ["colpm3_day", "COLPM3 by $32 by day: 00 00 86 28 28"],
+    "86F1": ["roadside_page", "missile shape page by roadside type 0-8: 9E 9D 9C 9B 9F 9A 99 98 99"],
+    "87F8": ["roadside_lo", "missile shape lo by approach $2E 0-5 (+$00 at 6): 43 F3 AD BC 73 7E"],
+    "10AA": ["roadside_clear_top", "first missile line cleared above the object by approach 0-5: 94 86 79 6D 62 5F"],
+    "9F54": ["missile_spacing_tab", "HPOSM step by SIZEM & 3: 2 4 2 8"],
+    "91C5": ["hazard_attr_tab", "shape page for all bands on hazard legs, by $32: (9C) 9F 9F 9D 9D"]
+  },
+  "zp": {
+    "2D": ["roadside_x", "HPOSM3 of the roadside object (M2/M1/M0 at + k*spacing); 0 = hidden"],
+    "2E": ["obj_approach", "roadside size class 0 (near) .. 5 (far), 6 = hidden in fog; indexes sizem_tab and roadside_lo"],
+    "21": ["roadside_obj", "roadside type: 0 (day, R >= threshold), 1 (R < $10), 2 the gas station due every 10 miles ($20 bit7; pump stop needs $21 = 2), 3-8 terrain scenery ($30 - 6)"],
+    "22": ["roadside_colour", "COLPF3 (fifth player) of the roadside object: tab_9116[type], type 3 RANDOM&$F0|8, night 4"],
+    "7A": ["wheel_phase", "player car wheel animation 0..2"],
+    "A7": ["shape_day_flag", "bit7 (ROR at $B56C): 1 = day/hazard shape pages, 0 = night/fog pages ($4C - 6)"],
+    "BA": ["band_colpm2", "7 bytes $BA-$C0: COLPM2 per band (rename of screen_tbd): object types $62-$68 on normal legs, hazard tables otherwise"]
+  }
+}

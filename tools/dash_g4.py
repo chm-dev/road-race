@@ -986,6 +986,7 @@ def check_shots(stem: Path, states_path: Path, expected=None) -> int:
     message tiles of the line shown (text = any non-sky pixel); lines 0-62 outside the message = sky except the
     sprite-0 hit pixel (line 59).  expected(rt, v) -> (32, 256, 3) RGB replaces the rule-B dashboard reference
     (D26: tools/dash_relayout.py --check-shots)."""
+    import spike_a_layout as SL                 # emphasis_rgb (D30 night emphasis, measured Mesen table)
     rt = RT(stem)
     expected_rgb_ = expected or expected_rgb
     states = json.loads(states_path.read_text(encoding="utf-8"))
@@ -1000,7 +1001,8 @@ def check_shots(stem: Path, states_path: Path, expected=None) -> int:
         d = np.any(shot != exp.astype(np.int16), axis=2)
         res.append({"shot": st["shot"], "px": int(d.sum()),
                     "rows": sorted({int(y) for y in np.nonzero(d)[0]})[:8]})
-        sky = np.array(rt.pal.nes_rgb[st["sky"]], dtype=np.int16)
+        # lines 0-62 at night: PPUMASK emphasis $E0 (D30; "emph" = the model's bits, checked by nes_smoke.mjs)
+        sky = np.array(SL.emphasis_rgb(rt.pal.nes_rgb, st.get("emph", 0))[st["sky"]], dtype=np.int16)
         nonsky = np.any(im[0:63] != sky, axis=2)
         hit = st["hit"]
         want = np.zeros((63, 256), dtype=bool)

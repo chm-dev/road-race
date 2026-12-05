@@ -85,3 +85,32 @@ Numbers are from the Stage 4 L1 build.
 - A second shadow-OAM page (256 bytes) for double buffering: the game logic runs across the NMI on even frames
   (and now on some odd frames: window B + window A), so the NMI can copy a half-updated shadow OAM once the logic
   writes many sprites.
+
+## Stage 5 step 2 additions (road objects / traffic, 2026-12-05; addresses of that build)
+
+- `gen/road_state.s` BSS, appended to the state block (tools/nes_road_gen.py STATE, start values = day trace frame 0,
+  object part reset by `_tr_leg` at every leg start): `g_11` input_hold `$0406`, `g_16` radar_timer, `g_24` hazard
+  index, `g_75` tod (PLACEHOLDER: never advanced; only the `$AE3C` gate reads it), `g_2C` / `g_6B` roadside distance /
+  counter, `g_21` / `g_22` roadside type / colour, SMC bytes `g_BDB6` (VBI police lights), `g_ADD3`/`g_ADD4` (hazard
+  table address, Atari value), `g_9F58` (SIZEM of the roadside object; `$9F58 = $9F59`), then the per-band arrays,
+  contiguous: `g_43-g_49` `$0412-$0418` (car x), `g_4C-g_52` `$0419-$041F` (attribute), `g_53-g_59` `$0420-$0426`
+  (shape offset), `g_62-g_68` `$0427-$042D` (type). 40 bytes.
+- `$7B` (roadside side flags) is in the Atari work area: used at its own zero-page address (as `$78-$E5`); the
+  projection / object step use Atari ZP `$A0 $A1 $A8-$AC $B7 $BB $BD-$C4` at their own addresses (`$C2` object count,
+  `$C4` object index).
+- `road_live.s` BSS: `_rd_geo_ok` / `_rd_geo_5E` / `_rd_geo_60` (`$038C-$038E`, D33 guard: the slopes `$7D-$96` and the
+  sum `$A0:$A1` of the last odd pass belong to these `$5E`/`$60`). `traffic.s` BSS: `_tr_lfsr` (2, `$0397`, D34
+  generator, never 0) + 1 scratch byte. RAM free 505 -> 459 B.
+- **Must survive odd -> even (D33):** `$7D-$96` and `$A0:$A1` from the odd pass until `_rd_even_geo` (even frame, before
+  `_atari_accumulate`, which overwrites them). Writers in between: none (checked: NMI, `dash.s`, `city.s`, `speed.s`,
+  `sky_up.s` use `$A4 $A7-$AB $C4 $CA` only; the kernel / `_rd_jk_build` read the accumulate output after it). The
+  guard compares `$5E/$60`, so any other writer only forces a full pass.
+- **Projection outputs for the step 3 OAM build (D32):** `g_43-g_49`, `g_53-g_59`, `g_62-g_68` are written by the odd
+  projection and the odd object step (band shift / spawn) only (even frames: `$A8 = $FC = 0`, no shift), and by
+  `_tr_leg` (leg start: `g_62-g_68 = 0`). Nothing else writes them.
+- Code: `src/nes/traffic.s` bank 0 `_ROADINIT` (`_tr_objects`, `_tr_roadside`, `_tr_leg`, sub_83EF) + 201 B of Atari tables
+  (`gen/road_data.s`); fixed bank `_FIXHI` `$FB00-` (police_hold, projection, `_rd_top_x`, `_tr_random`): 430 B.
+- `_tr_hazard_attr` (`$B55B-$B562`, odd frames after `rd_markings`): on hazard legs all of `g_4C-g_52` = `tab_91C5[$32]`
+  (`_T91C5`, bank 0); a third writer of the attribute array (found by the live captures, `docs/STAGE5_TRAFFIC_LIVE.md`).
+- Tests only (`tests/nes_smoke.mjs`): `$0580-$05E8` snapshot ring (4 logic frames, D33 timing), `$05F0-$05FF` logic-end
+  lines per parity. The smoke test fails if the C/asm RAM end reaches `$0580`.
