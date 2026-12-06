@@ -74,7 +74,7 @@ if ($Clean) {
     Remove-Item -Force -ErrorAction SilentlyContinue $romPath, $noiPath, $mapPath
 }
 $genFiles = 'road_data.s', 'road_init.s', 'road_kernel.s', 'road_state.s', 'road_gen.h', 'road_gen.json', 'dash_gen.s',
-            'sky_data.s', 'sky_tab.s', 'sky_gen.json', 'spr_data.s', 'spr_tab.s', 'spr_gen.json'
+            'sky_data.s', 'sky_tab.s', 'sky_gen.json', 'spr_data.s', 'spr_tab.s', 'spr_gen.json', 'spr_m2.s', 'spr_m2.json'
 if ($Gen -or ($genFiles | Where-Object { -not (Test-Path (Join-Path $genSrc $_)) })) {
     Write-Host 'GEN tools/nes_road_gen.py gen'
     & python -I (Join-Path $repoRoot 'tools\nes_road_gen.py') gen
@@ -93,6 +93,10 @@ if ($Gen -or ($genFiles | Where-Object { -not (Test-Path (Join-Path $genSrc $_))
     Write-Host "CHK tools/nes_layout_check.py: $res"
     if ($LASTEXITCODE -ne 0) { $chk | Select-Object -Last 15 | ForEach-Object { Write-Host "    $_" }; throw 'layout check failed' }
 }
+# zero-page operand check (2026-12-06 road-drift blocker: *sym of a _BSS symbol wrote $A0:$A1)
+$zpChk = & python -I (Join-Path $repoRoot 'tools\nes_zp_check.py') 2>&1
+Write-Host ('CHK tools/nes_zp_check.py: ' + ($zpChk | Select-Object -First 1))
+if ($LASTEXITCODE -ne 0) { $zpChk | Select-Object -First 15 | ForEach-Object { Write-Host "    $_" }; throw 'zero-page operand check failed' }
 New-Item -ItemType Directory -Force -Path $objDir, $romDir | Out-Null
 Get-ChildItem -Path $objDir -Filter '*.o' -File | Remove-Item -Force   # stale objects of removed files
 Remove-Item -Force -ErrorAction SilentlyContinue $romPath, $noiPath, $mapPath
@@ -241,6 +245,14 @@ foreach ($a in $areas | Where-Object { $_.Size -gt 0 -and $_.Addr -ge 0x10000 })
     $skyUse[$b] = $a.Size
 }
 foreach ($b in @($SkyBanks) + $SprBank) { if (-not $skyUse.ContainsKey($b)) { $skyUse[$b] = 0 } }
+# Stage 5 M2: asm code in bank 4 (_CODE_4 also holds gen/spr_data.s): the entry must be linked into bank 4 and only be
+# reachable through the fixed-bank trampoline (sprites.s _oam_traffic_call, in _FIXHI)
+if ($ChrBank -eq 1) {
+    $ot = Sym '_oam_traffic'
+    if ($ot -lt ($SprBank * 0x10000 + 0x8000) -or $ot -ge ($SprBank * 0x10000 + 0xC000)) { throw ('_oam_traffic at 0x{0:X5}, not in PRG bank {1}' -f $ot, $SprBank) }
+    $oc = Sym '_oam_traffic_call'
+    if ($oc -lt $FixHiBase -or $oc -ge 0xFFFA) { throw ('_oam_traffic_call at 0x{0:X4}, not in _FIXHI' -f $oc) }
+}
 # crt0 must be linked first: .identity at $C000, the transfer-buffer copy loop in page $C100
 # (the library encodes jump targets as low bytes inside that page).
 if ((Sym '.identity') -ne 0xC000) { throw ('.identity at 0x{0:X4}, expected 0xC000 (crt0 not linked first?)' -f (Sym '.identity')) }

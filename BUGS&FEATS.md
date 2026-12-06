@@ -5,6 +5,24 @@ Each entry: who reported it and when, what happens, the cause once known, and wh
 
 # BUGS
 
+- [x] **Road drifts off centre / wraps when the curve changes or the car is steered** (user, 2026-12-06, playtest 1;
+  fix confirmed in play by the user 2026-12-06). Cause: `oc_t` (2-byte temp of `_oam_car`, `src/nes/sprites.s`) was
+  declared in `_BSS` ($03A0) but used as `*oc_t` (zero page): the assembler kept the low byte, so every car build
+  wrote `$A0:$A1` = the Atari road geometry sum that the D33 even frame (`_rd_top_x`) reads, giving `$7C` = 89 instead
+  of 139 on even frames (road top x alternated every frame; more steering/curve = bigger error). Found with Mesen:
+  per-frame log (`tests/nes_curve_repro.mjs`; car-ON alternated 139/89, NOCAR did not), then a write callback on
+  `$A0/$A1` (PC `$FBAA`/`$FBBB` = `_oam_car`). The smoke ran every road check with NOCAR, so it never saw it.
+  Fix: `oc_t` moved to `_ZP` (ZP free 27 -> 25). Guards: `tools/nes_zp_check.py` (in `build.ps1`; fails on the old
+  source), `CHECK=1 node tests/nes_curve_repro.mjs <rom> <noi> out.json 700 auto` (car ON, fails on >= 20 jumps of
+  `$7C` between frames; old ROM 624 jumps, fixed 0). Not run this session (user skipped): smoke x2, host/NMI checks
+  after the rebuild (host + layout + nmi_worst did pass on the rebuilt ROM).- [~] **Stage 5 step 3 milestone 2: traffic, police, clouds sprites** (agent, 2026-12-06, `roms/road_race.nes`, D40-D41). Built, NOT play-tested. Roadside object NOT built yet (slots 31-36 reserved; the Atari placement `$B30F-$B3C8` and its state `$2D/$2E` are not ported). Checks: host differential vs reference 0 mismatches on 11,300 displays, 0 store violations; smoke 80/80; `nes_oam_m1/m2/dash/m2_dummies` pass. Watch in play: palette fallback (~11.5% of displays use a nearest-hue colour for one car), a few px leaking on line 179 from a car crossing line 178, car ghost on line 180 now absorbed by the dummies, cloud colours (D27 sky ladder, unchecked against the Atari), leg start 5 NMIs.
+- [~] **Stage 5 step 3 milestone 1: CHR bank 1 for the road band + player car sprite + fuel marker via palette 0**
+  (agent, 2026-12-05, `roms/road_race.nes` = `-ChrBank 1`, `roms/road_race_chrbank0.nes` = switch off; D35-D38).
+  Built, NOT play-tested (the road-drift blocker above stopped the playtest). Checks passed: `nes_oam_m1`, `nes_oam_dash`,
+  `host_oam_car` (11,291 live + 3,000 fuzz), layout, host_skyline/speed/traffic, `nes_nmi_worst` 2,210. Open for the user:
+  line 178 colour streak changed (accept?), leg start ~2.4 frames longer, **1-px snap on ALL normal legs** (a or b, see
+  HANDOFF), car look (day grey `$2D`, night). Postponed bugs still waiting for visible police/traffic: (a) pull-over at
+  120-140 mph, (b) fuel drains while stopped.
 - [x] **D20 set upload: NMI could end past the pre-render line** (agent, 2026-12-05; latent since Stage 4). One smoke
   run hit a 2,288-cycle NMI (2 stripes + a 7-unit upload crossing two job ends) and failed "`$2001` other" / "NMI end
   scanline". Host enumeration: worst 2,307 cycles, 183 of 34,622 cases past line 260. Fix (D28, user): `SKY_UNITS` 9 -> 8

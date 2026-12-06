@@ -6,7 +6,8 @@
 ; contiguous, the jobs are fixed: tiles, $2180 (64), $2580 (64) [, $2380 (32), $2780 (32)].
 ;
 ; Bank rule: the main thread never switches banks (bank 0 holds dashboard code and data it runs every frame).
-; Only _sky_copy maps a data bank, copies, and maps bank 0 back before it returns.  It runs in the NMI (after the
+; Only _sky_copy (and the _oam_traffic_call trampoline of sprites.s) maps a bank.  _sky_copy copies and maps back
+; __current_bank (0 = the main thread; 4 inside the trampoline) before it returns.  It runs in the NMI (after the
 ; dashboard stripes, nmi.s) or, with the display off, from the main thread (_sky_load_now: boot, leg start).
 ; Writes go through the .identity table (value = address byte: no bus conflict).  Mapper 30 bits 5-6 = CHR bank: with
 ; CHR_BAND_BANK (build.ps1 -ChrBank 1) the copy maps CHR bank 1 (the band's pool), else bank 0; the end maps $00.
@@ -16,7 +17,7 @@
         .include    "chr_cfg.inc"
 
         .globl  _sky_copy, _sky_start, _sky_load_now, _sky_load_mesa, _sky_jobs, _sky_cur
-        .globl  .identity
+        .globl  .identity, __current_bank
         .globl  _sky_set_bank, _sky_set_lo, _sky_set_hi, _sky_set_n, _sky_set_jobs
         .globl  g_30
 
@@ -171,8 +172,9 @@ _sky_copy::
 7$:     lda     *sky_cnt
         beq     8$
         jmp     1$
-8$:     lda     #0
-        sta     .identity               ; bank 0 back (A = 0 = .identity[0])
+8$:     ldx     *__current_bank         ; map back the bank the interrupted code runs in (0; 4 inside _oam_traffic_call)
+        txa
+        sta     .identity,x             ; A = X = .identity[X] (value = PRG bank, CHR bits 0)
         rts
 
 ; current job done: next job, or idle

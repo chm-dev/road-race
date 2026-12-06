@@ -1119,6 +1119,28 @@ async function main() {
                 mw.nmi + mw.w59 + mw.w60 + mw.w177 + mw.w178 + mw.model === 0 && mw.night > 100 && mw.day > 100, JSON.stringify(mw));
             p.ppumask_d30 = mw;
         }
+        // ---- car-ON phase (2026-12-06): every check above runs with NOCAR; the road-drift blocker (a _BSS temp used as a
+        //      zero-page operand clobbered the road geometry $A0:$A1) only showed with the car sprite ON.  Throttle + auto
+        //      steer for 500 frames with the car on: the road top x ($7C) must not jump between consecutive frames.
+        {
+            await writeBytes(S('rd_test_ctl'), [1]);
+            await writeBytes(S('rd_test_pad'), [PAD.A]);
+            let prev = null, worst = 0, jumps = 0;
+            for (let f = 0; f < 500; f++) {
+                const g = await readState();
+                const x = (await readBytes(0x7C, 1))[0];
+                if (f >= 20) {
+                    if (prev !== null) { const d = Math.abs(((x - prev + 128) & 255) - 128); worst = Math.max(worst, d); if (d >= 20) jumps++; }
+                    prev = x;
+                }
+                const dp = drivePad(PAD.A, g);
+                await writeBytes(S('rd_test_pad'), [dp.pad]);
+                await step(1);
+            }
+            await writeBytes(S('rd_test_pad'), [0]);
+            check('car-ON drive (500 frames, throttle + auto steer): road top x ($7C) steady between consecutive frames (road-drift regression)',
+                jumps === 0, `${jumps} jumps >= 20, worst ${worst}`);
+        }
         {
             const e = p.logic_end_parity;      // read with the probe (before the per-city leg restarts, display off)
             console.log(`INFO  logic end per parity (scanline; window A = after the NMI, deadline hit line ${hit.line}): ` + JSON.stringify(e));

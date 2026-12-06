@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { callTool, readBytes, writeBytes, symbolsFromNoi, requireSymbol, sleep } from './mcp_client.mjs';
-import { ROOT, startMesen, stopMesen } from './nes_probe.mjs';
+import { ROOT, startMesen, stopMesen, hardResetPaused } from './nes_probe.mjs';
 
 const [ROM1, ROM0] = [process.argv[2], process.argv[3]];
 const SHOTS = process.argv[4] || path.join(ROOT, 'shots', 'oam_m1');
@@ -26,20 +26,27 @@ async function shots(rom, tag, junk) {
     await callTool('mesen_load_rom', { filepath: rom });
     await sleep(1500);
     await callTool('mesen_playback', { action: 'pause' });
-    await callTool('mesen_reset', { type: 'hard' });
+    await hardResetPaused();
     await step(90);
     await writeBytes(S('rd_test_ctl'), [1]);
     await writeBytes(S('rd_test_pad'), [0]);
     await step(60);
     const out = {};
     for (const [fuel, fname] of [[40, 'full'], [5, 'low']]) {
-        for (let k = 0; k < 12 && !(out[`${fname}_on`] && out[`${fname}_off`]); k++) {
+        // the radar light blinks (2 frames on / 2 off) and the screenshot shows the OAM DMA'd one frame earlier: only
+        // capture when the light state is the same on two consecutive frames (2026-12-06: the capture phase, not the ROM,
+        // differed between the two ROMs and made this test fail)
+        let prevLight = null;
+        for (let k = 0; k < 24 && !(out[`${fname}_on`] && out[`${fname}_off`]); k++) {
             await writeBytes(S('g_23'), [fuel]);
             await writeBytes(S('g_17'), [0x80]);
             if (junk) await writeBytes(S('_crt0_paletteShadow') + 13, [0x30, 0x14, 0x2A]);
-            await step(2);
+            await step(1);
             const oam = Array.from(await readBytes(4, 12, 'NesSpriteRam'));      // what this frame was drawn from
             const light = oam[8] < 0xEF ? 'on' : 'off';
+            const stable = light === prevLight;
+            prevLight = light;
+            if (!stable) continue;
             const key = `${fname}_${light}`;
             if (out[key]) continue;
             const f = path.join(SHOTS, `dash_${tag}_${key}.png`);

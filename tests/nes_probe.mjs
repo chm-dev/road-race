@@ -19,14 +19,18 @@ import { spawn } from 'node:child_process';
 import { init, callTool, readBytes, sleep } from './mcp_client.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const ROM = path.join(ROOT, 'roms', 'road_race.nes');
-export const NOI = path.join(ROOT, 'roms', 'road_race.noi');
+// RR_ROM=<path to a .nes> runs the suites on another build (its .noi next to it), e.g. roms\road_race_chrbank0.nes
+export const ROM = process.env.RR_ROM ? path.resolve(process.env.RR_ROM) : path.join(ROOT, 'roms', 'road_race.nes');
+export const NOI = ROM.replace(/\.nes$/, '.noi');
 
 const MESEN_EXE = path.join(ROOT, 'MesenCE-MCP', 'MesenCE-MCP-Windows.exe');
 const MESEN_ARGS = [
     '--mcp', '--mcp-port=9100', '--enableStdout', '--doNotSaveSettings',
     '--preferences.pauseWhenInBackground=false', '--preferences.pauseWhenInMenusAndConfig=false',
     '--preferences.disableOsd=true', '--video.videoFilter=None', '--nes.region=Ntsc',
+    // a connected game pad's LT (rewind) / RT (fast forward) acts even in the background: rewind replays frames,
+    // fires Lua callbacks twice and drops harness RAM writes (2026-12-05 smoke failures)
+    '--preferences.enableRewind=false', '--preferences.allowBackgroundInput=false',
 ];
 
 let child = null;
@@ -48,6 +52,28 @@ export function stopMesen() {
         try { process.kill(child.pid); } catch { /* already gone */ }
     }
     child = null;
+}
+
+const statusFrame = async () => { const m = /frame=(\d+)/.exec(await callTool('mesen_get_status')); return m ? +m[1] : -1; };
+// hard reset that ends up PAUSED at frame ~0 (a plain mesen_reset leaves the emulator running a few frames: a start that is not
+// deterministic; 2026-12-06 nes_oam_dash flake). Call after loadRom / playback pause.
+export async function hardResetPaused() {
+    let f0 = await statusFrame();
+    if (f0 < 20) {                                       // freshly loaded ROM: the counter must be able to go "back"
+        await callTool('mesen_step', { cpuType: 'Nes', count: 30, stepType: 'PpuFrame' });
+        f0 = await statusFrame();
+    }
+    await callTool('mesen_reset', { type: 'hard' });
+    const t0 = Date.now();
+    let f = await statusFrame();
+    while (!(f >= 0 && f < f0) && Date.now() - t0 < 5000) { await sleep(50); f = await statusFrame(); }
+    if (!(f >= 0 && f < f0)) throw new Error(`hard reset: frame counter did not restart (${f0} -> ${f})`);
+    for (let k = 0; k < 20; k++) {
+        await callTool('mesen_playback', { action: 'pause' });
+        const a = await statusFrame(); await sleep(200); const b = await statusFrame();
+        if (a === b) return;
+    }
+    throw new Error('hard reset: Mesen does not stay paused');
 }
 
 export async function loadRom() {

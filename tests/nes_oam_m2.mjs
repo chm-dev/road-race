@@ -1,0 +1,156 @@
+/*
+ * nes_oam_m2.mjs - Stage 5 step 3 M2 in Mesen: traffic + cloud OAM builder (src/nes/oam_traffic.s) with the car ON and dense
+ * traffic by poke (as tests/nes_oam_measure.mjs: $3D = $0C, $79 = $0A, 120 miles to go -> up to 7 objects).  Own Mesen on :9100
+ * (stopped at the end), mailbox untouched.  Every CHECKPOINT the logic is frozen (rd_test_ctl = 3, last logic odd) and:
+ *   1. the game's own state ($00 $02 $30 $31 $32 $42 $43-$49 $4C-$52 $53-$59 $62-$68) is fed to the byte-exact reference
+ *      (tools/nes_oam_refstate.py = nes_oam_ref.Builder.odd_pass): OAM entries 15-30 and 37-42 (hidden entries: Y only) and the
+ *      sprite palette shadow bytes 13-18 / 22-24 of the RUNNING ROM must equal it (the real 6502 code, the live RAM);
+ *   2. the PPU's OAM (after the DMA) = the shadow for entries 0-63;
+ *   3. sprites per line from the 64 OAM entries on lines 1-177 <= 8;
+ *   4. screenshot: with rd_test_ctl bit 2 (every band entry hidden) lines 179-239 are identical (a band sprite that runs past
+ *      line 177 is absorbed by the 8 clip dummies, nothing shows below the band), lines 171-177 differ when traffic is present;
+ *   5. NOCAR: entries 4-6 and 15-63 all hidden, the dummies 7-14 untouched.
+ * Reports traffic objects seen, the palette-fallback rate of the sampled displays, screenshots under shots/oam_m2/.
+ *
+ *   node tests/nes_oam_m2.mjs [shotdir]
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { callTool, readBytes, writeBytes, symbolsFromNoi, requireSymbol } from './mcp_client.mjs';
+import { ROOT, NOI, startMesen, stopMesen, loadRom, hardResetPaused } from './nes_probe.mjs';
+
+const SHOTS = process.argv[2] || path.join(ROOT, 'shots', 'oam_m2');
+fs.mkdirSync(SHOTS, { recursive: true });
+const SYM = symbolsFromNoi(NOI);
+const S = n => requireSymbol(SYM, n);
+const PAD = { A: 0x80, B: 0x40, UP: 0x08, LEFT: 0x02, RIGHT: 0x01 };
+const GEAR_CAP = [0x0F, 0x1F, 0x3F];
+let failures = 0;
+function check(name, ok, detail = '') { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`); if (!ok) failures++; }
+async function step(n) { while (n > 0) { const c = Math.min(n, 60); await callTool('mesen_step', { cpuType: 'Nes', count: c, stepType: 'PpuFrame' }); n -= c; } }
+const rb = async (a, n = 1, mt) => Array.from(await readBytes(a, n, mt));
+async function rs() { const g = {}; for (const n of ['g_1F', 'g_12', 'g_5F', 'g_3F', 'g_26']) g[n] = (await rb(S(n)))[0]; return g; }
+function drivePad(pad, g) {       // = tests/nes_oam_measure.mjs / nes_smoke.mjs
+    if (!(pad & PAD.A)) return { pad, n: null };
+    if (g.g_1F < 3 && g.g_12 === 0 && g.g_5F >= GEAR_CAP[g.g_1F]) return { pad: PAD.UP, n: 1 };
+    let p = pad;
+    if (!(pad & (PAD.LEFT | PAD.RIGHT | PAD.UP | PAD.B))) {
+        const d = ((g.g_3F - g.g_26 + 128) & 0xFF) - 128;
+        if (d > 3) p |= PAD.LEFT; else if (d < -3) p |= PAD.RIGHT;
+    }
+    return { pad: p, n: g.g_1F < 3 && g.g_5F >= GEAR_CAP[g.g_1F] - 2 ? 1 : p !== pad ? 2 : null };
+}
+const diff = (a, b, y0, y1) => JSON.parse(execFileSync('python', ['-I', path.join(ROOT, 'tools', 'nes_oam_shotdiff.py'), a, b, String(y0), String(y1)], { encoding: 'utf8' }));
+
+const ZP1 = ['g_00', 'g_02', 'g_30', 'g_31', 'g_32', 'g_42'], ZPA = ['g_43', 'g_4C', 'g_53', 'g_62'];
+const ADDR1 = { g_00: 0x00, g_02: 0x02, g_30: 0x30, g_31: 0x31, g_32: 0x32, g_42: 0x42 }, ADDRA = { g_43: 0x43, g_4C: 0x4C, g_53: 0x53, g_62: 0x62 };
+async function readState() {
+    const zp = {};
+    for (const n of ZP1) zp[ADDR1[n]] = (await rb(S(n)))[0];
+    for (const n of ZPA) { const v = await rb(S(n), 7); v.forEach((x, i) => { zp[ADDRA[n] + i] = x; }); }
+    return zp;
+}
+const stat = { cp: 0, objs: 0, trafficSprites: 0, maxTraffic: 0, fallbacks: 0, fbDisplays: 0, objsRef: 0, maxPerLine: 0, bad: [], intrude: 0, shotDense: null };
+
+async function checkpoint(tag, savePng) {
+    // freeze with the last logic odd (traffic + palettes are rebuilt every frame then), settle, read twice
+    let st = null, shadow = null;
+    for (let tries = 0; tries < 12 && !st; tries++) {
+        await writeBytes(S('rd_test_ctl'), [3]);
+        await step(4);
+        const par = (await rb(S('g_2F')))[0];
+        if (!(par & 0x80)) { await writeBytes(S('rd_test_ctl'), [1]); await step(1 + tries % 3); continue; }
+        const a = await readState();
+        await step(2);
+        const b = await readState();
+        if (JSON.stringify(a) !== JSON.stringify(b)) { await writeBytes(S('rd_test_ctl'), [1]); await step(2); continue; }
+        st = b;
+    }
+    if (!st) { check(`${tag}: froze on an odd logic frame`, false); return; }
+    shadow = await rb(0x0200, 256);
+    const ps = await rb(S('_crt0_paletteShadow'), 25);
+    const tmp = path.join(SHOTS, 'state.json');
+    fs.writeFileSync(tmp, JSON.stringify({ zp: st }));
+    const ref = JSON.parse(execFileSync('python', ['-I', path.join(ROOT, 'tools', 'nes_oam_refstate.py'), tmp], { encoding: 'utf8' }));
+    let mism = [];
+    for (const [e, want] of Object.entries(ref.oam)) {
+        const got = shadow.slice(4 * +e, 4 * +e + 4);
+        if (got[0] !== want[0] || (want[0] !== 0xF0 && got.some((v, i) => v !== want[i]))) mism.push(`entry ${e} got ${got.join(',')} want ${want.join(',')}`);
+    }
+    for (const [o, v] of Object.entries(ref.pal)) if (ps[+o] !== v) mism.push(`palette +${o} got ${ps[+o].toString(16)} want ${v.toString(16)}`);
+    const nTraffic = Array.from({ length: 16 }, (_, i) => shadow[4 * (15 + i)]).filter(y => y < 0xEF).length;
+    const objs = [0, 1, 2, 3, 4, 5, 6].filter(k => st[0x43 + k]).length;
+    stat.cp++; stat.objs += objs; stat.trafficSprites += nTraffic; stat.maxTraffic = Math.max(stat.maxTraffic, nTraffic);
+    stat.fallbacks += ref.stats.fallback; stat.fbDisplays += ref.stats.fallback ? 1 : 0;
+    if (mism.length) stat.bad.push(`${tag}: ${mism.slice(0, 3).join('; ')}`);
+    // PPU OAM = shadow
+    const ppu = await rb(0, 256, 'NesSpriteRam');
+    let dma = 0; for (let i = 16; i < 256; i++) if (ppu[i] !== shadow[i]) dma++;
+    if (dma) stat.bad.push(`${tag}: PPU OAM differs from the shadow in ${dma} bytes (entries 4-63)`);
+    // sprites per line (lines 1-177)
+    const cnt = new Array(256).fill(0);
+    for (let e = 0; e < 64; e++) { const y = shadow[4 * e]; if (y >= 0xEF) continue; for (let l = y + 1; l <= y + 16 && l <= 177; l++) cnt[l]++; }
+    const mx = Math.max(...cnt.slice(1, 178)); stat.maxPerLine = Math.max(stat.maxPerLine, mx);
+    if (mx > 8) stat.bad.push(`${tag}: ${mx} sprites on one line`);
+    // screenshots: normal vs every band entry hidden (bit 2)
+    const fa = path.join(SHOTS, `${tag}_sprites.png`), fb = path.join(SHOTS, `${tag}_nosprites.png`);
+    await callTool('mesen_take_screenshot', { outputFile: fa });
+    await writeBytes(S('rd_test_ctl'), [7]);
+    await step(3);
+    await callTool('mesen_take_screenshot', { outputFile: fb });
+    const sh2 = await rb(0x0200, 256);
+    const hidden = [4, 5, 6].concat(Array.from({ length: 49 }, (_, i) => 15 + i)).every(e => sh2[4 * e] === 0xF0);
+    const dum = Array.from({ length: 8 }, (_, i) => sh2.slice(4 * (7 + i), 4 * (8 + i))).every(d => d[0] === 179 && d[1] === 1 && d[2] === 0x20 && d[3] === 0);
+    if (!hidden) stat.bad.push(`${tag}: NOCAR did not hide every band entry`);
+    if (!dum) stat.bad.push(`${tag}: the clip dummies changed`);
+    const below = diff(fa, fb, 179, 239), above = diff(fa, fb, 171, 177);
+    if (below.diff) { stat.bad.push(`${tag}: ${below.diff} px differ below the band (rows ${below.first}-${below.last})`); stat.intrude++; }
+    if (savePng && (!stat.shotDense || nTraffic > stat.shotDense.nTraffic)) stat.shotDense = { fa, fb, nTraffic, objs };
+    await writeBytes(S('rd_test_ctl'), [1]);
+    return { nTraffic, objs, above: above.diff };
+}
+
+async function main() {
+    await startMesen();
+    try {
+        await loadRom();
+        await hardResetPaused();
+        await step(90);
+        await writeBytes(S('rd_test_ctl'), [1]);
+        await writeBytes(S('rd_test_pad'), [0]);
+        // dense traffic by poke (docs/STAGE5_TRAFFIC_LIVE.md capture D)
+        await writeBytes(S('g_3D'), [0x0C]); await writeBytes(S('g_79'), [0x0A]);
+        await writeBytes(S('g_3A'), [0x12]); await writeBytes(S('g_39'), [0x00]); await writeBytes(S('g_23'), [0x29]);
+        const script = [[300, PAD.A], [200, PAD.A | PAD.LEFT], [300, PAD.A]];
+        for (let k = 0; k < 14; k++) script.push([400, PAD.A], [100, PAD.A | (k & 1 ? PAD.LEFT : PAD.RIGHT)]);
+        let g = await rs(), done = 0, seg = 0;
+        for (const [n, pad] of script) {
+            let left = n, cur = -1;
+            while (left > 0) {
+                const d = drivePad(pad, g);
+                if (d.pad !== cur) { await writeBytes(S('rd_test_pad'), [d.pad]); cur = d.pad; }
+                const c = Math.min(left, 10, d.n ?? 10);
+                await step(c); left -= c; done += c;
+                g = await rs();
+            }
+            if (done > 600) { seg++; await checkpoint(`cp${String(seg).padStart(2, '0')}`, true); await writeBytes(S('rd_test_pad'), [cur]); g = await rs(); }
+        }
+        await writeBytes(S('rd_test_pad'), [0]);
+        check(`${stat.cp} frozen checkpoints: OAM entries 15-30 / 37-42 + palette shadow = the byte-exact reference on the live RAM state`, stat.bad.filter(b => !/below|sprites on one line|PPU OAM|NOCAR|dummies/.test(b)).length === 0,
+            stat.bad.filter(b => !/below|sprites on one line|PPU OAM|NOCAR|dummies/.test(b)).slice(0, 4).join(' | '));
+        check('PPU OAM (after the DMA) = the shadow, entries 4-63', !stat.bad.some(b => /PPU OAM/.test(b)));
+        check('<= 8 sprites on every line 1-177 (64 OAM entries)', !stat.bad.some(b => /sprites on one line/.test(b)), `max ${stat.maxPerLine}`);
+        check('nothing of the band regions shows below line 177 (screenshot diff lines 179-239, sprites vs band hidden)', stat.intrude === 0, `${stat.intrude} checkpoints with intrusion`);
+        check('NOCAR hides entries 4-6 and 15-63 completely, the dummies 7-14 stay', !stat.bad.some(b => /NOCAR|dummies/.test(b)));
+        check('traffic sprites were present (dense poke)', stat.maxTraffic >= 6, `max ${stat.maxTraffic} traffic OAM entries in one display, mean ${(stat.trafficSprites / Math.max(1, stat.cp)).toFixed(1)}, traffic objects mean ${(stat.objs / Math.max(1, stat.cp)).toFixed(1)}`);
+        console.log(`INFO  palette fallbacks (sampled, reference on the live state): ${stat.fallbacks} in ${stat.cp} displays (${stat.fbDisplays} displays with a fallback)`);
+        if (stat.shotDense) console.log(`INFO  dense screenshots: ${stat.shotDense.fa} (traffic entries ${stat.shotDense.nTraffic}, objects ${stat.shotDense.objs})`);
+        stat.bad.slice(0, 8).forEach(b => console.log('      ' + b));
+    } finally {
+        stopMesen();
+    }
+    console.log(failures ? `${failures} FAILED` : 'ALL PASS');
+    process.exit(failures ? 1 : 0);
+}
+main().catch(e => { console.error(e); stopMesen(); process.exit(1); });

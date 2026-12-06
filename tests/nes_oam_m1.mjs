@@ -18,7 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { callTool, readBytes, writeBytes, symbolsFromNoi, requireSymbol } from './mcp_client.mjs';
-import { ROOT, NOI, startMesen, stopMesen, loadRom } from './nes_probe.mjs';
+import { ROOT, NOI, startMesen, stopMesen, loadRom, hardResetPaused } from './nes_probe.mjs';
 
 const SHOTS = process.argv[2] || path.join(ROOT, 'shots', 'oam_m1');
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -36,7 +36,7 @@ local function now() local s = emu.getState(); return s["ppu.scanline"], s["ppu.
 -- mailbox: [0] n writes on 59/60 with v=$20, [2] min dot / [4] max dot of the bank-0 write on line 177,
 -- [6] writes elsewhere while rendering (lines 0-239 outside 59/60 and 177), [8] frames seen, [10] bank-0 writes on 177,
 -- [12] last other (sl), [14] last other value, [16] max dot of the bank-1 write, [18] min dot
-local c = {n1=0, d0min=999, d0max=0, other=0, fr=0, n0=0, osl=0, oval=0, d1max=0, d1min=999}
+local c = {tramp=0, n1=0, d0min=999, d0max=0, other=0, fr=0, n0=0, osl=0, oval=0, d1max=0, d1min=999}
 emu.addMemoryCallback(function(addr, val)
   local sl, dot = now()
   if sl == 59 or sl == 60 then
@@ -45,13 +45,14 @@ emu.addMemoryCallback(function(addr, val)
   elseif sl == 177 then
     if val == 0 then c.n0 = c.n0 + 1; if dot < c.d0min then c.d0min = dot end; if dot > c.d0max then c.d0max = dot end
     else c.other = c.other + 1; c.osl = sl; c.oval = val end
+  elseif (sl < 59 or sl >= 178) and (val == 0 or val == 4) then c.tramp = c.tramp + 1   -- M2: the bank-4 trampolines (PRG 4 / PRG 0, CHR bits 0): window B traffic (odd frames), window A clouds (every frame)
   elseif sl >= 0 and sl < 240 then c.other = c.other + 1; c.osl = sl; c.oval = val end
 end, emu.callbackType.write, 0x8000, 0xFFFF)
 local function w16(a, v) emu.write(a, v & 255, M); emu.write(a + 1, (v >> 8) & 255, M) end
 emu.addEventCallback(function()
   c.fr = c.fr + 1
   w16(${MB}, c.n1); w16(${MB + 2}, c.d0min); w16(${MB + 4}, c.d0max); w16(${MB + 6}, c.other); w16(${MB + 8}, c.fr)
-  w16(${MB + 10}, c.n0); w16(${MB + 12}, c.osl); w16(${MB + 14}, c.oval); w16(${MB + 16}, c.d1max); w16(${MB + 18}, c.d1min)
+  w16(${MB + 10}, c.n0); w16(${MB + 12}, c.osl); w16(${MB + 14}, c.oval); w16(${MB + 16}, c.d1max); w16(${MB + 18}, c.d1min); w16(${MB + 20}, c.tramp)
 end, emu.eventType.endFrame)
 emu.log("m1 armed")
 `;
@@ -83,7 +84,7 @@ async function main() {
     await startMesen();
     try {
         await loadRom();
-        await callTool('mesen_reset', { type: 'hard' });
+        await hardResetPaused();
         await step(90);
         // ---- 1. mapper writes while driving
         await writeBytes(S('rd_test_ctl'), [1]);
@@ -93,11 +94,12 @@ async function main() {
         await step(600);
         await writeBytes(S('rd_test_pad'), [0x82]); await step(150);
         await writeBytes(S('rd_test_pad'), [0x81]); await step(150);
-        const mb = await readBytes(MB, 20);
+        const mb = await readBytes(MB, 22);
         const fr = u16(mb, 8), n1 = u16(mb, 0), n0 = u16(mb, 10);
         check('mapper: CHR bank 1 written once per frame on line 59/60 (rendering off)', n1 >= fr - 2 && n1 <= fr, `${n1} writes / ${fr} frames, dots ${u16(mb, 18)}-${u16(mb, 16)}`);
         check('mapper: CHR bank 0 back once per frame on line 177 after the last band fetch (dot >= 241)', n0 >= fr - 2 && n0 <= fr && u16(mb, 2) >= 241,
             `${n0} writes, dots ${u16(mb, 2)}-${u16(mb, 4)}`);
+        check('mapper: bank-4 trampoline writes (PRG 4 then PRG 0, CHR bits 0, outside the band lines 59-177) = 2 per odd frame (traffic, window B) + 2 per frame (clouds, window A) = 3 per frame', Math.abs(u16(mb, 20) - 3 * fr) <= 8, `${u16(mb, 20)} writes / ${fr} frames`);
         check('mapper: no other write during the visible lines', u16(mb, 6) === 0, `${u16(mb, 6)} (last: line ${u16(mb, 12)} value $${u16(mb, 14).toString(16)})`);
         // ---- 2. CHR bank 1
         const gen = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'nes', 'gen', 'road_gen.json'), 'utf8'));

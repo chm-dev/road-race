@@ -2,131 +2,108 @@
 
 Short, current, rewritten every session. Rules are in `AGENTS.md`; history is `PROGRESS.md` (append-only; once it is long, grep it, do not read it whole).
 
-**Last updated:** 2026-12-05 (end of session 2) · **Branch:** `main` · **Phase:** 1 (NES). **Stage 5 step 2 (traffic
-objects, projection, spawn, D33 geometry once per pair, D34 LFSR) built, host-checked exact and playtest passed (2026-12-05; needles at full load accepted as is). Next: Stage 5 step 3
-(OAM build / sprites, D32 scheme (b)), then the postponed bugs (police pull-over check, fuel drain when stopped).**
+**Last updated:** 2026-12-06 (end of session 5) · **Branch:** `main` · **Phase:** 1 (NES).
+**Stage 5 step 3 milestone 2 BUILT, NOT PLAY-TESTED: traffic, police and clouds are sprites now (`roms/road_race.nes`).
+NEXT = the user's playtest of that ROM; then M2b roadside (port `$B30F-$B3C8` placement + window-A build).**
 
-## Where we are
+## Playtest checklist (`roms/road_race.nes`, ChrBank 1; keep the pad ON only for the play)
 
-- **Main ROM `roms/road_race.nes`** (`.\build.ps1 -Gen` = generate + layout check + build): **131,088 B (128 KB)**, mapper 30, vertical.
-  - Road: prototype A kernel (13,540 cycles const) + Atari road logic as asm (`road_live.s`, `atari_road.s`); L1, D26
-    dashboard, D27 sky ladder, D20 skylines (`city.s`, `sky_up.s`, banks 1-3), D28-D31 colours: all accepted.
-  - **Step 1** (`speed.s`): speed / gears / off road / car x. Accepted in play.
-  - **Step 2** (`src/nes/traffic.s`, bank 0 + `_FIXHI`): police_hold `$AC77`, object count `$ACE3`, `$AD21-$AED0` (band
-    shift, police_alongside, spawn, hazard tables, traffic speed `$76`, radar_trigger), projection `$B07F-$B170` (hooked
-    at `$B02A`), roadside `$B280-$B30E` + pick (even, after the accumulate), `$B55B` hazard attrs (odd), leg-start part in
-    `_tr_leg` (`_rd_speed_leg` jumps there). Frame order `_rd_road_step`: rd_curve -> odd geometry + projection (reads
-    `($09)` before the `DEC`) -> car x -> odd `DEC $09` -> rd_colours.
-  - **D33** `_rd_even_geo`: even reuses the odd slopes when `$5E/$60` equal the stored guard (`_rd_geo_*`), else a full
-    pass; `$7C = ((A1:A0) >> 2) + $6D + $59`. D20 `$7C` now = Atari on 952/952 straight-road odd frames.
-  - **D34** one 16-bit Galois LFSR (feedback `$39`, seed `$ACE1`), 8 bits per byte, 165 cycles; `$5A/$5B` untouched.
-  - Pad (D17): A = fire, B = stick down, Up = stick up. Colours D29 fog grey, D30 night emphasis, D31 day ground ladder.
-  - Budgets: fixed bank **374 B** free below `_ROADTAB`; new area `_FIXHI` `$FB00` 430 used, **844** free; bank 0
-    **107** (nearly full: step 3 code goes to `_FIXHI` or a switched bank); bank 1 240 / bank 2 16 / bank 3 14,096,
-    banks 4-6 empty; RAM **459 B** (test probe at `$0580-$05FF`); ZP **31**; `$0000` CHR 1 free slot.
-  - Cycles (Mesen smoke; **runs differ**: the "deterministic start" is not, 3 runs gave different probes): even logic
-    **6.4-7.5k** (was 8.1-9.0k), odd **6.7-11.1k** (peaks 9,753 / 10,609 / 11,104; was 3.6-6.8k), NMI 880-2,094 (host
-    worst 2,205, 0 past line 260). Odd frames end in window A by line **10 / 18 / 22**, even by line 0; deadline =
-    sprite-0 hit line 59. Design-worst odd (7 objects + spawn) not re-derived: measured worst already line 22, so
-    expect ~line 30-40 [E]. `docs/FEASIBILITY.md` "Stage 5 step 2" holds the builder's run only (9,753 / line 10).
-    `_rd_overruns` now counts most frames (NMI inside the logic on every odd frame): no frames lost (`nmis` =
-    `frames_band`); the logic-end check is the guard now. Dashboard packets skipped (queue busy) 31-37 per run (was 0):
-    ~1 % of needle updates at a 6-frame gap instead of 4.
-  - Placeholders left: start = day trace frame 0, boot leg 834 miles, no sprites at all (traffic invisible), `hour_update`
-    / `tod` not ported (`g_75` stays `$3C`, so the `$AE3C` gate never fires). Test helpers: SELECT+left/right hour,
-    SELECT+up message, SELECT+down fuel -4, **SELECT+B radar (now starts a real police sequence: radar, police car,
-    pulled over); radar/police also start by themselves in normal driving (invisible police car until step 3)**, SELECT+A next city/leg (12x = snow Billings, 21x = fog Cincinnati), START drift end, SELECT+START pump.
-- **Tests (all PASS 2026-12-05):** smoke (79; its "deterministic start" is not: probes differ run to run), layout, `host_skyline`, `host_speed`,
-  **`host_traffic`** (ROM routines vs original Atari bytes with the same RANDOM; 7 traces + 5 live captures + fuzz:
-  0 mismatches on 12 checks), `nes_nmi_worst`. Night shots use `tests/data/mesen_emphasis_rgb.json`
-  (`tests/nes_emphasis_cal.mjs`; rerun if Mesen or `palette_map.json` changes).
-- **RE:** step 1 `docs/STAGE5_SPEED_RE.md`; step 2 `docs/STAGE5_TRAFFIC_RE.md` + live `docs/STAGE5_TRAFFIC_LIVE.md`
-  (`tools/atari_traffic_capture.py`, 5 captures `tests/data/re_traffic_*.json.gz`: far spawns, police full sequence,
-  construction, 5-6 objects; 0 mismatches). Only 7 objects is static-only.
+1. Start, throttle (A), shift (Up), steer: road still centred, no drift on curves (D39 fix still holds with traffic).
+2. Traffic: cars appear in the 7 bands, shapes shrink with distance, near cars double width; day / night (SELECT+right
+   to hour 8) tail lights; fog leg (SELECT+A to Cincinnati x21): far bands hidden; construction / rain legs (hazard
+   pages). Police car (SELECT+B for radar/police): colour, no pull-over yet (see postponed).
+3. Colours: one far car may take a "nearest hue" colour when more than 3 car colours are on screen (~11.5 % of displays
+   in the captures): acceptable? Clouds white-ish on the horizon: look right vs the Atari (D27 sky ladder, unchecked)?
+4. Glitches to look for: a few px on the line right under the road (line 179) when a near car crosses it; line 178
+   streak (see `shots/line178_compare.png`); flicker of palettes on the even frames (deadline margin ~670 cycles);
+   leg start (SELECT+A) now 5 NMIs, skyline/horizon one-frame glitch.
+5. Not in this ROM (do not report as bugs): roadside objects, collisions (traffic is cosmetic, no crash), crash/skid
+   art, police pull-over at 120-140 mph and fuel draining while stopped (postponed bugs, need collisions/police logic),
+   `hour_update`/`tod`.
+6. Car look (day `$2D`, night, wheels, fuel marker red, radar light) from playtest 1 is still unconfirmed.
+
+## Next steps (session prompt: `NEXT_SESSION_PROMPT.md`)
+
+1. **Playtest results** (above). Decide palette pressure if it bothers: recode cloud and roadside tiles to pixel value 3
+   (simulated: fallbacks 31 % -> ~2 % once roadside colour is demanded; changes M1/M2 tiles).
+2. **M2b roadside:** port the Atari placement `$B30F-$B3C8` (state `$2D $2E $21 $22`, missile rows via `tab_86F1/87F8`,
+   `tab_145C`) after `_tr_roadside` (traffic.s `$B280-$B30E` exists); build it into OAM 31-36 in window A after the
+   even logic (after `_oam_car`), roadside LAST (D36, front priority, D38), palette demand into the reference
+   (`tools/nes_oam_ref.py` `rs=` currently None) and re-check; expect more palette fallbacks.
+3. Then collisions (read `$11`), crash/skid, fuel/pump/police rest, `hour_update`/`tod` (`docs/STAGE5_ORDER.md`).
+
+4. **Sound = Stage 7** (POKEY captures in real play -> 2A03, `info/LESSONS.md` Sound). Optional early Altirra-only capture
+   task (one Altirra agent, no NES code) while the ROM waits for the playtest; existing notes: `$BDB6` siren = AUDF4
+   sweep, `tests/data/atari_pokey_*.json`, `re_blown_beep`, `re_pump_beeps` (re-capture where unsure; attract mutes).
 
 ## Waiting for the user
 
-1. **Pad faithfulness** (never answered): shift only with A released, Up+A blows the engine in gears 0-2, B with A held
-   does nothing, diagonals don't shift, Up held re-shifts.
-2. **Rest of G3**: timer box vs mph needle attribute conflict (`docs/DASHBOARD_G4.md` §6), zone contrast rule on/off.
+1. Playtest 2 results (checklist). Line 178 look: judge `shots/line178_compare.png` (ChrBank 0 top, ChrBank 1 bottom).
+2. Older: rest of G3 (timer box vs mph needle, zone contrast rule) deferred to this playtest.
+   Decided 2026-12-06: D35 = 1-px snap on all normal legs (D40), pad rules stay faithful.
 
-**Postponed by the user until sprites/gameplay are testable** (`BUGS&FEATS.md`, Bugs): (a) car brakes and shifting
-stops at 120-140 mph, recovers later: most likely the faithful police pull-over with the police car invisible
-(`$15` bit7 -> brake path `$A7B2`, gears drop, Atari brakes to 0 and holds ~9 s), but the user saw recovery "at some
-lower speed": verify after step 3 (radar light? full stop? SELECT+B repro?). (b) fuel drains while stopped (user item).
+## Where we are
 
-## Next steps
+- **`roms/road_race.nes`** = `.\build.ps1 -Gen` (default `-ChrBank 1`), 131,088 B, mapper 30, 32 KiB CHR-RAM, NES 2.0.
+  `roms/road_race_chrbank0.nes` = `-ChrBank 0` (no sprites; revert path).
+- **M2 (D41):** `src/nes/oam_traffic.s` (bank 4): `_oam_traffic` odd pass -> OAM 15-30 + sprite palettes 1,3,0
+  (window B after the odd logic, via `_oam_traffic_call` in `_FIXHI`); `_oam_even` clouds -> OAM 37-42 (window A after
+  `rd_wait`, both parities), car (4-6) also there. Tables `gen/spr_m2.s` (1,877 B, from `tools/nes_sprite_chr.py gen`),
+  format `docs/STAGE5_M2_FORMAT.md`, byte-exact reference `tools/nes_oam_ref.py`. OAM 7-14 = clip dummies (Y 179),
+  31-36 roadside reserved, 43-63 hidden. `_sky_copy` restores `__current_bank`. NOCAR (`rd_test_ctl` bit 2) now hides
+  output (`_oam_nocar_mask`, skips dummies) instead of skipping code.
+- Budgets (ChrBank 1): fixed bank **196 B** free; `_FIXHI` 263 free; bank 4 **1,663** free (3: 14,096, 1: 240, 2: 16);
+  RAM **421**; ZP linker area **19**; NMI worst 2,214. Odd traffic build host max **3,866** cycles (mean 1,571, bound
+  3,900), even clouds 834; Mesen: even palette write max 6,399 after `_rdk_done` (window 7,067-7,079), 0 late even
+  frames; odd palette late on 3.5 % (pre-existing). Leg start 5 NMIs, `_spr_upload` 75k cycles.
+- Earlier (accepted): road prototype A + Atari road logic asm, L1, D26 dashboard, D27-D31 colours, D20 skylines,
+  step 1 `speed.s`, step 2 `traffic.s`, M1 CHR bank 1 + player car + fuel marker.
+- Placeholders: start = day trace frame 0, boot leg 834 miles, `hour_update`/`tod` not ported. Test helpers: SELECT+left/
+  right hour, SELECT+up message, SELECT+down fuel -4, SELECT+B radar/police, SELECT+A next city/leg, START drift end,
+  SELECT+START pump.
 
-1. Step 3 OAM build (user go given 2026-12-05) (asm; spike `xa.s` as base): player car sprite (same 1-frame delay as traffic, D32), traffic from
-   `$43-$49`/`$53-$59`/`$62-$68`/`$4C-$52`, D22 priority, `$BDB6` lights, confirm 8x16. Where it runs: window A after
-   the odd logic (~line 18-30) or window B before the even logic (even is now ~7.5k, crossing the NMI is allowed for
-   logic but the OAM must be done by the NMI). Roadside placement `$B30F-$B3C8`, missile-row clear `$B29E` too.
-2. Then collisions (read `$11`), crash/skid, fuel/pump/police rest, `hour_update`/`tod` (`docs/STAGE5_ORDER.md` §3).
+## Tests (2026-12-06, final ROM): all PASS
 
-## Open questions
-
-- Projection outputs `$43-$49 $53-$59 $62-$68` are written only by the odd projection / object step / `_tr_leg` (and
-  `$4C-$52` by `_tr_hazard_attr`): step 3 must read them before the next odd frame.
-- `atari_traffic_model.run_all` takes `$15` from the output frame (should be previous; only matters on police release;
-  `host_traffic` and the capture checker handle it).
-- Labels proposed in `docs/stage5_traffic_labels.json` (+ `$B55B` overwrite, `$AA56` gas-due rule) not merged.
-- `road_validate.py`: `r_curve_step` 298/299 on the steering trace (pre-existing). Steering / `$6D` pan above `$58` unverified live.
-- Emphasis darkness differs between PPU revisions / emulators (NTSC, Mesen-tuned). Kernel timing verified in Mesen only.
+- Mesen: `nes_smoke.mjs` 80/80 (incl. the new car-ON phase; also 80/80 on chrbank0 with `RR_ROM=<rom>`), `nes_oam_m1`,
+  `nes_oam_m2` (OAM 15-30/37-42 + palette = reference on live state), `nes_oam_dash <rom1> <rom0>` (ABSOLUTE paths),
+  `nes_oam_m2_dummies`, `CHECK=1 nes_curve_repro`. Host: `tests/host_oam_build.ps1` (store-trap selftest, ROM checks,
+  differential vs reference, 11,300 displays, 0 mismatches), `host_oam_car`, host_skyline/speed/traffic, layout, nmi_worst.
+- Use `hardResetPaused()` (nes_probe.mjs) for a deterministic start; plain `mesen_reset` made the dash suite flaky.
+  Smoke ranges identical in 3 runs (do not call that deterministic). Play with the pad OFF while suites run.
+- The ROM-vs-reference Mesen check sampled few 7-object scenes (0.6 objects/display); the host check covers them.
 
 ## Decisions not to reopen (details: `PORTING_PLAN.md` section 1)
 
-- Phase 1 = NES, phase 2 = GBC + DMG. One shared NES+GB tree behind `src/platform.h`.
-- G0 = go: hot logic as carried-over 6502 asm (D8), checked against Python models; no 30 Hz logic.
-- **D14** own NMI/`crt0`. **D15** `x_nes = (((clock-$2C)*3)>>1)+2`. **D16** software LFSR with the Atari's odds.
-  **D17** pad map. **D19** road = prototype A. **D20** skyline option A. **D21** needles 15 Hz. **D22** cars fixed
-  sprite priority. **D23 no saving**. **D25** L1. **D26** dashboard M1. **D27** sky grey ladder. **D28** `SKY_UNITS` 8.
-  **D29** fog grey. **D30** night emphasis. **D31** day ground ladder. **D32** OAM (b) sprites 1 frame late.
-  **D33** geometry once per frame pair. **D34** one shared LFSR stream.
-- User colour rule (G3): black only for night; colours need not be 1:1 but must vary as on the Atari.
-- User rules: skyline trimming (if ever) only from the **bottom**; the message line lives in the sky.
-- Default mapper 30; MMC3 is a sub-project. NTSC for all Atari captures. RE per subsystem before porting it.
-- **The user runs the playtests.** **No commits** by the agent. **Work on `main`.**
+- Phase 1 NES, phase 2 GBC+DMG; one shared tree behind `src/platform.h`. G0 = go: hot logic as 6502 asm (D8).
+- D14 own NMI/crt0 · D15 x rule · D16/D34 LFSR · D17 pad · D19 road = prototype A · D20 skyline A · D21 needles 15 Hz ·
+  D22 cars fixed priority · D25 L1 · D26 dashboard M1 · D27-D31 colours · D32 OAM (b) 1 frame late · D33 geometry once
+  per pair · D35/D40 CHR bank 1, snap all normal legs · D36 9th sprite = hardware drop, roadside last · D37 4 sprite
+  palettes in the band · D38 day `$00` car grey, roadside in front · D39 `*sym` must be `_ZP` · D41 M2 split.
+- User colour rule (G3): black only for night. **The user runs the playtests. No commits. Work on `main`.**
 
 ## Facts worth remembering
 
-- Game entry `$A010`; frame: DLI `$8D34` at beam 69, main waits `$A26E` on `$0E`, logic `$A272`, VBI `$BD24`. Beam line = DL line + 8.
-- `$2F` bit7 clear = the `road_dl_build` frame; the label name `odd_frame` misleads.
-- `$12`/`#$12`, `$29`/`#$29`, `$2A`/`#$2A`, `$78`/`#$78`: address vs value clashes; name which one.
-- Steering hazard table `$9748` (pointer `$93BA`/`$93C1`). On hazard legs `$B55B` rewrites `$4C-$52` every odd frame.
-- Fog (`$30=$0E`) skips every hour lookup: same look at every hour, never night emphasis.
-- Altirra: tools start their own server on `--port` and kill it; one trace at a time. `atari_re_drive.py` has
-  `--sample-pc`, `--beam`, `--steer`, `--avoid`, `.gz`. `tools/atari_skyline.py` rewrites assets: do not run casually.
-- Mesen: port 9100 (main ROM), 9101 (spikes). **Never run two smoke tests at once** (shared `shots/stage4/`).
-- Host checks run the built ROM in the 6502 interpreter from `atari_traffic_model.py` (`host_speed`, `host_car_x`,
-  `host_traffic`); NMI worst case: `python -I tools/nes_nmi_worst.py roms/road_race.nes [units]`.
+- Game entry `$A010`; frame: DLI `$8D34` at beam 69, logic `$A272`, VBI `$BD24`. NES line = beam - 7 (OAM Y = beam - 8).
+- `*sym` = zero-page operand, low byte only: the symbol MUST be in `_ZP` (`tools/nes_zp_check.py` in build). Builder temps
+  that tests trap must be global (`::`). Mesen write-callback on a ZP byte names the writer (session 4 entry).
+- mapper 30 register: CHR bits 5-6 share the PRG write, so any PRG write < 32 selects CHR bank 0.
+- Altirra: one trace at a time. Mesen: port 9100 (main), 9101 (spikes); never two suites at once; stop only your PID.
+- Orchestration worked as: A (Python tables + reference), B (plumbing + builder, only one that builds), then verify.
 
 ## Where to look
 
 | Topic | Where |
 |---|---|
-| Atari RE spec | `docs/ATARI_RE_SPEC.md` (5 code map, 5a-5k, 6 inventory, 7 road rendering) |
-| Stage 5 RE | `docs/STAGE5_SPEED_RE.md`, `docs/STAGE5_TRAFFIC_RE.md`, `docs/STAGE5_TRAFFIC_LIVE.md`, `docs/STAGE5_ORDER.md` |
-| Disassembly, labels | `docs/atari_disasm_*.txt`, `docs/atari_disasm_index.txt`, `docs/atari_labels.json` |
-| Measurements, budgets | `docs/FEASIBILITY.md` ("Stage 5 step 2", "D30 / D31", "Stage 5 step 1") |
-| Screen layout, RAM | `docs/NES_SCREEN_LAYOUT.md`, `docs/NES_RAM_MAP.md` (step 1 + step 2 additions) |
-| Dashboard / skylines | `docs/DASHBOARD_SQUARE.md`, `docs/DASHBOARD_G4.md`, `docs/CITY_SKYLINE.md`, `docs/CITY_SKYLINES_PER_CITY.md` |
-| Plan, decisions D1-D34, gates | `PORTING_PLAN.md` |
+| Atari RE spec | `docs/ATARI_RE_SPEC.md`; Stage 5: `docs/STAGE5_*_RE.md`, `STAGE5_ORDER.md` |
+| OAM design, M1 as built | `docs/STAGE5_OAM_DESIGN.md`; M2 format + reference: `docs/STAGE5_M2_FORMAT.md` |
+| Disassembly, labels | `docs/atari_disasm_*.txt`, `docs/atari_labels.json` |
+| Layout, RAM, measurements | `docs/NES_SCREEN_LAYOUT.md`, `docs/NES_RAM_MAP.md`, `docs/FEASIBILITY.md` |
+| Plan, decisions D1-D41 | `PORTING_PLAN.md` |
 | Bugs / features | `BUGS&FEATS.md` |
-| Rules, emulators | `AGENTS.md`; `info/LESSONS.md`, `info/ALTIRRA_BRIDGE_NOTES.md`, `info/MESEN_MCP_NOTES.md` |
-| Tools | `tools/README.md` |
+| Rules, emulators, tools | `AGENTS.md`; `info/LESSONS.md`, `info/MESEN_MCP_NOTES.md`; `tools/README.md` |
 
-## End of session (keep this cheap)
+## End of session
 
-1. **Rewrite and trim this file.** Update the date, move finished items out, correct the budgets. Check the size first: `(Get-Content HANDOFF.md).Count` (target ~100; past ~150 trim before adding).
-2. **Append one entry to `PROGRESS.md` without reading it.** The closing `'@` must stay at column 0:
-
-```powershell
-Add-Content -Path PROGRESS.md -Encoding utf8 -Value @'
-
-### YYYY-MM-DD - Short title (branch `name`)
-
-- What changed and why; ground truth used; build line (ROM size, RAM free); tests run and results.
-'@
-```
-
-3. Do not edit `AGENTS.md` for status; it holds stable rules only.
+1. Rewrite and trim this file (`(Get-Content HANDOFF.md).Count`, target ~100).
+2. Append one `PROGRESS.md` entry without reading it (`Add-Content -Path PROGRESS.md -Encoding utf8 -Value @'...'@`, closing `'@` at column 0).
+3. Do not edit `AGENTS.md` for status.
