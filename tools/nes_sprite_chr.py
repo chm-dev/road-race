@@ -403,6 +403,23 @@ def apply_flip(c, fl):
     return t
 
 
+GREY_LADDER = (0x0F, 0x2D, 0x00, 0x10, 0x3D, 0x20)
+
+
+def day_car_table(a2n):
+    """D42 (user, 2026-12-07, shots/road_car_scenarios.png panel D): by day cars are one NES step darker than a2n and
+    their detail is black. Chromatic: row - 1 (row 0 stays). Greys: one ladder step down. Never $2D (= the day road)."""
+    def dk(c):
+        if c in GREY_LADDER:
+            r = GREY_LADDER[max(GREY_LADDER.index(c) - 1, 0)]
+            return 0x0F if r == 0x2D else r
+        assert 1 <= (c & 15) <= 12, hex(c)
+        return c - 0x10 if c >= 0x10 else c
+    t = [dk(int(v)) for v in a2n]
+    assert len(t) == 128 and 0x2D not in t and 0x0D not in t and t[0] == 0x0F
+    return t
+
+
 def m2_tables(chosen, free):
     """Build every M2 table.  Returns a dict of byte arrays / lists + descriptor stats (see emit_m2)."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -527,7 +544,7 @@ def m2_tables(chosen, free):
         xn.append(((d * 3) >> 1) + 2)
     return {"descs": order, "desc_index": descs, "ptr": ptr, "cloud": cloud, "hg": hg, "c3_night": c3_night,
             "c3_day": c3_day, "c2": c2, "cloud_col": cloud_col, "fb": fb, "xn": xn, "info": info, "a2n": [int(v) for v in a2n],
-            "sky": sky}
+            "sky": sky, "a2n_dk": day_car_table(a2n)}
 
 
 def emit_m2(tab, out_dir):
@@ -535,7 +552,7 @@ def emit_m2(tab, out_dir):
          "; OAM builder tables (docs/STAGE5_M2_FORMAT.md).  All data of the bank-4 builder; no code.", ";",
          "        .module spr_m2",
          "        .globl  _spr_shp_lo, _spr_shp_hi, _spr_cloud_dl, _spr_hg, _spr_c3_day, _spr_c3_night, _spr_c2, _spr_cloud_col,"
-         " _spr_xn_lo, _spr_xn_hi, _spr_fb",
+         " _spr_xn_lo, _spr_xn_hi, _spr_fb, _spr_a2n_dk",
          "        .area   _CODE_4"]
 
     def db(vals, per=16):
@@ -561,6 +578,8 @@ def emit_m2(tab, out_dir):
     o += db(tab["cloud_col"])
     o.append("_spr_fb::           ; palette fallback: hue distance * 4, index = (hue of loaded colour) * 16 + hue of wanted; hues 1-12 on a circle, others = grey / black (both grey 0, grey vs hue 24)")
     o += db(tab["fb"])
+    o.append("_spr_a2n_dk::       ; D42: day car colours (traffic body, COLPM3), index = Atari colour >> 1")
+    o += db(tab["a2n_dk"])
     o.append("_spr_xn_lo::        ; D15 x of colour clock h: (((h - $2C) * 3) >> 1) + 2, 16 bit signed (lo)")
     o += db([v & 255 for v in tab["xn"]])
     o.append("_spr_xn_hi::        ; (hi)")

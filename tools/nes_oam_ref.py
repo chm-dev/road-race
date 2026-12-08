@@ -86,6 +86,7 @@ class Tables:
         self.c2, self.cloud_col = g("_spr_c2", 64), g("_spr_cloud_col", 3)
         self.xn_lo, self.xn_hi = g("_spr_xn_lo", 256), g("_spr_xn_hi", 256)
         self.fb = g("_spr_fb", 256)
+        self.a2n_dk = g("_spr_a2n_dk", 128)
         self.size = len(self.mem)
 
     def desc(self, ptr: int) -> bytes:
@@ -240,7 +241,9 @@ class Builder:
         self.sim3 = False                         # SIMULATION: clouds + roadside recoded to pixel value 3 (no entry-1 demand)
 
     # --- colour helpers
-    def nes(self, atari: int, day: bool) -> int:
+    def nes(self, atari: int, day: bool, dk: bool = False) -> int:
+        if dk:
+            return self.T.a2n_dk[atari >> 1]          # D42: darker day car colours (not the snow night)
         if atari & 0xFE == 0 and day:
             return 0x2D                           # D38: day Atari $00 -> grey $2D, black only at night
         return self.a2n[atari >> 1]
@@ -434,8 +437,9 @@ class Builder:
             c3 = 4
         else:
             c3 = (T.c3_day if day else T.c3_night)[z32 & 7]
-        c3n = self.nes(c3, day)
-        car_col = 0x2D if day else self.a2n[1]                      # M1 _oam_car: palette 2 entry 1 (P0 colour)
+        dk = day and not (zp[0x42] == 6 and t30 == 0x0D)
+        c3n = self.nes(c3, day, dk)
+        car_col = 0x2D if day and not dk else self.a2n[1]                      # M1 _oam_car: palette 2 entry 1 (P0 colour)
         blink = ((zp[0x02] - 1) & 2) != 0
         slots = [None, None, None]
         self.prev_pal = PAL_ORDER[0]
@@ -489,7 +493,7 @@ class Builder:
                 self.sprites_of(res, "traffic", k, d, y, x16, 0, 0, s0, cap)
                 continue
             c1 = zp[0x62 + k] if z32 == 0 else T.c2[(z32 & 7) * 8 + k]
-            want = self.nes(c1, day)
+            want = self.nes(c1, day, dk)
             p, fb = self.alloc(slots, want, res, car_col)
             self.prev_pal = p
             self.sprites_of(res, "traffic", k, d, y, x16, p, 0, s0, cap)
@@ -504,7 +508,7 @@ class Builder:
             res.pal[b + 2] = c3n
         for a, v in res.pal.items():
             self.shadow[a] = v
-        self.shadow[19:22] = bytes((car_col, self.a2n[0x86 >> 1], self.a2n[0x86 >> 1]))   # M1 _oam_car (decode only)
+        self.shadow[19:22] = bytes((car_col, self.a2n[0x86 >> 1] - (16 if dk else 0), self.a2n[0x86 >> 1] - (16 if dk else 0)))   # M1 _oam_car (decode only)
         res.c3n = c3n
         if build_clouds:
             self.clouds(cloud_zp if cloud_zp is not None else zp, res)
@@ -751,7 +755,7 @@ def check(tables: Path, json_out: Path | None, files=()) -> int:
 
             def expect(b, key_val, builder):
                 col = key_val[1] & 0xFE
-                return sky[col >> 1] if key_val[2].startswith("cloud") else builder.nes(col, day)
+                return sky[col >> 1] if key_val[2].startswith("cloud") else builder.nes(col, day, key_val[2] == "traffic" and day and not (zd[0x42] == 6 and zd[0x30] == 0x0D))     # D42
             for key in (set() if anomaly else set(refA) | set(snapped)):
                 a, b = refA.get(key), snapped.get(key)
                 ln, x = key

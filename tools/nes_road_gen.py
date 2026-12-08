@@ -913,9 +913,10 @@ def check(states_path: Path) -> int:
         skn = L.sky_a2n(a2n)                    # sky + horizon: grey ladder (SKY_GREYS)
         fog = g["g_30"] == L.FOG_TERRAIN
         rdn = L.road_a2n(a2n, fog)              # road: the grey ladder in fog only (D29)
+        day = g["g_42"] != 0 and not (g["g_42"] == 6 and g["g_30"] == 0x0D)     # D42
         gnd = L.ground_n(a2n, nl[184]["COLBK"], fog)     # ground: D31 day ladder (exact byte), else as the road
         exp_base = [skn[nl[70]["COLBK"] >> 1], skn[nl[82]["COLPF0"] >> 1], skn[nl[82]["COLPF1"] >> 1],
-                    skn[nl[82]["COLPF2"] >> 1], gnd, rdn[nl[184]["COLPF2"] >> 1]]
+                    skn[nl[82]["COLPF2"] >> 1], gnd, L.day_road(int(rdn[nl[184]["COLPF2"] >> 1]), day)]
         got_base = [pal[0], pal[1], pal[2], pal[3], pal[4], pal[6]]
         if [int(v) for v in exp_base] != got_base:
             errs.append(f"base palette model {[int(v) for v in exp_base]} NES {got_base}")
@@ -925,7 +926,7 @@ def check(states_path: Path) -> int:
         emph = L.night_emphasis(m, g["g_30"], g["g_79"])
         if "mask_top" in st and st["mask_top"] != (st["shadow_mask"] | emph):
             errs.append(f"_rd_mask_top ${st['mask_top']:02X}, model ${st['shadow_mask'] | emph:02X} (D30)")
-        zc = L.ZoneColours(a2n, meta["zones"], fog=fog, ground_ladder=True)
+        zc = L.ZoneColours(a2n, meta["zones"], fog=fog, ground_ladder=True, day=day)
         nlz = {Lr: {"colpf0": nl[Lr]["COLPF0"]} for Lr in REF_LINES}
         nlz[184] = {"colbk": nl[184]["COLBK"], "colpf2": nl[184]["COLPF2"]}
         want = [zc.band(nlz, Lr) for Lr in REF_LINES]

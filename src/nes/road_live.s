@@ -802,7 +802,17 @@ rd_colours:
 7$:     lda     _T90E1,x
 8$:     sta     _rd_road_a
         jsr     rd_road_n
-        sta     _rd_road_n
+        cmp     #0x0F                   ; D42: the day road is dark grey, not black; night and snow night keep $0F
+        bne     82$
+        ldx     g_42
+        beq     82$
+        cpx     #0x06
+        bne     81$
+        ldx     g_30
+        cpx     #0x0D
+        beq     82$
+81$:    lda     #0x2D
+82$:    sta     _rd_road_n
         sta     __crt0_paletteShadow+6
         sta     __crt0_paletteShadow+12
         sta     *_rd_road_z             ; BG2 slot 3 ($3F0B, shadow+9) holds the message colour above line 59
@@ -825,7 +835,8 @@ _rd_zone_begin::
         adc     _rd_bandbase            ; Atari band colour c
         sta     _rd_ztmp
         jsr     rd_road_n               ; v (keeps Y)
-        ; contrast: v == NES ground (road) while the Atari colours differ -> $0F becomes $2D; fog: $2D -> $00 (D29)
+        jsr     rd_band_n               ; D42 / D43 (keeps Y)
+        ; contrast: v == NES ground (road) while the Atari colours differ -> $0F becomes $2D; grey road: $2D -> $00 (D29, D42)
         cmp     _rd_ground_n
         bne     13$
         jsr     rd_contrast_g
@@ -870,6 +881,28 @@ _rd_zone_begin::
 _rd_zone_end::
         rts
 
+; D42 / D43 zone band colour: in A = NES colour of the band, _rd_ztmp = its Atari colour; out A. A band in the road's own
+; Atari colour shows the NES road colour; else by day (not the snow night) borders and stripes are white. Uses X, keeps Y.
+rd_band_n:
+        tax
+        lda     _rd_ztmp
+        eor     _rd_road_a
+        and     #0xFE
+        bne     1$
+        lda     _rd_road_n
+        rts
+1$:     lda     g_42
+        beq     3$
+        cmp     #0x06
+        bne     2$
+        lda     g_30
+        cmp     #0x0D
+        beq     3$
+2$:     lda     #0x20
+        rts
+3$:     txa
+        rts
+
 ; contrast helpers: in A = v (NES), _rd_ztmp = Atari colour; out A = v, or $0F -> $2D, or in fog (g_30 = $0E,
 ; D29: ground/road $2D) $2D -> $00 (spike_a_layout.CONTRAST / CONTRAST_FOG). Keep Y.
 rd_contrast_g:
@@ -891,8 +924,8 @@ rd_contrast:
         rts
 1$:     cmp     #0x2D
         bne     3$
-        ldx     g_30
-        cpx     #0x0E
+        ldx     _rd_road_n              ; grey road (fog, D42 day)
+        cpx     #0x2D
         bne     3$
         lda     #0x00
 3$:     rts

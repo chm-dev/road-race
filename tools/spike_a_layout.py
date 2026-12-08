@@ -450,14 +450,20 @@ CONTRAST = {0x0F: 0x2D}
 CONTRAST_FOG = {0x0F: 0x2D, 0x2D: 0x00}
 
 
+def day_road(v: int, day: bool) -> int:
+    """D42 (user, 2026-12-07): by day a road that maps to black is dark grey $2D."""
+    return 0x2D if day and v == 0x0F else v
+
+
 class ZoneColours:
     def __init__(self, a2n, zones, rule: str = "ref", persist: int = PERSIST, contrast: bool = True, fog: bool = False,
-                 ground_ladder: bool = False):
+                 ground_ladder: bool = False, day: bool = False):
         """fog (D29): a2n becomes road_a2n(a2n, True) and the contrast map CONTRAST_FOG.  ground_ladder (D31, the ROM's
         rule): the contrast test compares a band with the NES ground ground_n() (the ladder), not a2n[COLBK]."""
         self.a2n, self.zones, self.rule, self.persist, self.contrast = road_a2n(a2n, fog), zones, rule, persist, contrast
         self.a2n0, self.fog, self.ground_ladder = a2n, fog, ground_ladder
         self.cmap = CONTRAST_FOG if fog else CONTRAST
+        self.day = day                                  # D42: day road never black (not night, not snow night)
         self.reset()
 
     def reset(self):
@@ -467,12 +473,18 @@ class ZoneColours:
     def band(self, nl, L) -> int:
         c = nl[L]["colpf0"]
         v = int(self.a2n[c >> 1])
+        road = day_road(int(self.a2n[nl[184]["colpf2"] >> 1]), self.day)
+        if (c >> 1) == (nl[184]["colpf2"] >> 1):
+            v = road
+        elif self.day:
+            v = 0x20                                    # D43: white road borders and stripes by day
+        cmap = CONTRAST_FOG if road == 0x2D else self.cmap
         if self.contrast:
             for reg in ("colbk", "colpf2"):     # the ROM: cmp _rd_ground_n, then cmp _rd_road_n (on the result)
                 o = nl[184][reg]
-                ref = ground_n(self.a2n0, o, self.fog) if (reg == "colbk" and self.ground_ladder) else int(self.a2n[o >> 1])
+                ref = ground_n(self.a2n0, o, self.fog) if (reg == "colbk" and self.ground_ladder) else (road if reg == "colpf2" else int(self.a2n[o >> 1]))
                 if v == ref and (c >> 1) != (o >> 1):
-                    v = self.cmap.get(v, v)
+                    v = cmap.get(v, v)
         return v
 
     def __call__(self, rec) -> list[int]:

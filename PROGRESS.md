@@ -278,3 +278,12 @@ History and rationale log. `HANDOFF.md` is the current state. Do not rewrite or 
 - User decisions: D35 = 1-px snap on all normal legs (D40), pad rules faithful, G3 rest deferred; line 178 crop made for the user (`shots/line178_compare.png`).
 - M2 via two subagents: A (Python) `tools/nes_sprite_chr.py` M2 tables + `tools/nes_oam_ref.py` byte-exact reference (0 bugs, 2,360,155 px vs the Atari model) + `docs/STAGE5_M2_FORMAT.md`; B built plumbing (bank-4 trampoline, `_sky_copy` bank restore, NOCAR hides output, clip dummies OAM 7-14, store-trapping harness `tools/host_oam_build.py`) then the builder `src/nes/oam_traffic.s`. Differential 0 mismatches on 11,300 displays, odd max 3,866 cycles, Mesen even palette write max 6,399 (0 late). Clouds + car moved to window A (car in B left 9 cycles margin). Verified by me: zp check, selftest, host differential, smoke 80/80, nes_oam_m1/m2/dash/dummies.
 - Not done: roadside (OAM 31-36 reserved; placement `$B30F-$B3C8` not ported), collisions, postponed bugs. ROMs rebuilt: `roms/road_race.nes` (ChrBank 1, sha 78EF343A...) and `roms/road_race_chrbank0.nes`. Playtest checklist in HANDOFF.md.
+
+### 2026-12-07 - Session 6: M2b roadside reference, new day colours D42/D43
+- No playtest-2 results were given. Unplayed M2 ROM saved as `roms/road_race_m2_unplayed.nes` (+ `_chrbank0`; no .noi).
+- M2b prep (subagent, Python only): roadside placement matches the Atari captures; `nes_oam_ref.py` builds OAM 31-36; `host_oam_build.py --rs`; `docs/STAGE5_M2B_FORMAT.md`; `tests/data/nes_roadside_tables*`. Asm not written. Open: pixel-value-3 recode, table variant.
+- D42 (user): day road `$2D`, traffic one NES step darker (`_spr_a2n_dk`), car detail black, own body `$01`; night and snow night unchanged. D43 (user): white road borders and stripes by day.
+- Notes: NES has no grey between `$2D` and black; `nes_oam_ref.py` default tables are stale (use `--tables src/nes/gen`); `-ChrBank 0` overwrites `road_race.nes`; odd-build cycle bound was hit once (3,905) and fixed to 3,884.
+- Checks on the final ROM: build zp/layout, `host_oam_build` OK, `nes_oam_m1`, `m2_dummies`, `dash`, curve, smoke 80/80. FAIL: `nes_oam_m2` line-179 check (12 px, cp01); A/B with old colour code inconclusive (different scene). Before D43 only: `nes_oam_ref check` 0 bugs, `host_oam_car`, host skyline/speed/traffic.
+- NOT play-tested.
+- Addendum: `nes_oam_ref check` (0 bugs), `host_oam_car`, host skyline/speed/traffic were then re-run on the final ROM: all pass.

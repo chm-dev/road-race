@@ -22,6 +22,7 @@
         .include    "global.s"
         .include    "chr_cfg.inc"
 
+        .globl  g_30
         .globl  _pc_wheels, _oam_after_kernel, _oam_after_wait, _oam_car, _spr_upload, _chr_bank1, _chr_bank0
         .globl  _pc_wy, _pc_r172, _oc_f, _oc_x, _oc_hide
 .if CHR_BAND_BANK
@@ -230,16 +231,26 @@ _oam_dummies_init::
 ; ---- player car: 3 x 8x16 at OAM Y CAR_OAMY, x = D15 x_nes($3F) + 8 i, tiles / flips by frame
 _oam_car::
 .if CHR_BAND_BANK
-        ; palette 2: P0 = COLPM0 (0 day, 2 night: $42 = 0), P1 = $86
+        ; palette 2: P0 = COLPM0 (0 day, 2 night: $42 = 0), P1 = $86.  D42: by day P0 black and P1 one step darker;
+        ; the snow night ($42 = 6, $30 = $0D) keeps P0 = CAR_DAY_00 and the plain P1
+        ldx     _rd_a2n+(0x86>>1)
         lda     g_42
-        bne     1$
-        lda     _rd_a2n+(0x02>>1)
-        jmp     2$
-1$:     lda     #CAR_DAY_00
-2$:     sta     __crt0_paletteShadow+19
-        lda     _rd_a2n+(0x86>>1)
-        sta     __crt0_paletteShadow+20
-        sta     __crt0_paletteShadow+21
+        beq     72$
+        cmp     #6
+        bne     71$
+        lda     g_30
+        cmp     #0x0D
+        bne     71$
+        lda     #CAR_DAY_00
+        bne     73$
+71$:     txa
+        sec
+        sbc     #0x10
+        tax
+72$:     lda     _rd_a2n+(0x02>>1)
+73$:     sta     __crt0_paletteShadow+19
+        stx     __crt0_paletteShadow+20
+        stx     __crt0_paletteShadow+21
         ; frame f = 2 * wy + r172 -> table index 3 f
         lda     _pc_wy
         asl     a

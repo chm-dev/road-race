@@ -121,10 +121,11 @@ def model_px(p0rows: bytes, p1rows: bytes, x3f: int) -> dict:
     return px
 
 
-def run_car(nes: Nes, x3f: int, wy: int, r172: int, g42: int, a2n: bytes):
+def run_car(nes: Nes, x3f: int, wy: int, r172: int, g42: int, a2n: bytes, g30: int = 0x0B):
     m = nes.mem
     m[nes.g("_pc_wy")], m[nes.g("_pc_r172")], m[nes.g("g_3F")], m[nes.g("g_42")] = wy, r172, x3f, g42
     m[nes.g("_rd_test_ctl")] = 0
+    m[nes.g("g_30")] = g30
     for k in range(12):
         m[0x210 + k] = 0
     c = nes.call("_oam_car")
@@ -132,7 +133,8 @@ def run_car(nes: Nes, x3f: int, wy: int, r172: int, g42: int, a2n: bytes):
     oam = bytes(m[0x210:0x21C])
     ps = nes.g("__crt0_paletteShadow")
     pal = (m[ps + 19], m[ps + 20])
-    want_pal = (0x2D if g42 else a2n[1], a2n[0x86 >> 1])
+    snow = g42 == 6 and g30 == 0x0D
+    want_pal = (0x2D if snow else a2n[1], a2n[0x86 >> 1] - (0x10 if g42 and not snow else 0))     # D42
     return oam, pal, want_pal
 
 

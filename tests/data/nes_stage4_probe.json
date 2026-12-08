@@ -3,18 +3,18 @@
  "even_frames": 3030,
  "odd_frames": 3029,
  "nmis": 6573,
- "logic_even_mean": 6954,
- "logic_odd_mean": 8164,
+ "logic_even_mean": 7077,
+ "logic_odd_mean": 8285,
  "nmi": {
-  "min": 881,
-  "max": 2191
+  "min": 880,
+  "max": 2186
  },
  "win_a": {
-  "min": 7549,
+  "min": 7352,
   "max": 65535
  },
  "kpoll": {
-  "min": 2401,
+  "min": 2254,
   "max": 6398
  },
  "band": {
@@ -26,16 +26,16 @@
   "max": 7078
  },
  "logic_even": {
-  "min": 6428,
-  "max": 7579
+  "min": 6548,
+  "max": 7698
  },
  "logic_odd": {
-  "min": 6463,
-  "max": 10961
+  "min": 6582,
+  "max": 10986
  },
  "free_b": {
-  "min": 95,
-  "max": 560
+  "min": 35,
+  "max": 443
  },
  "frame": {
   "min": 29776,
@@ -54,16 +54,16 @@
   "max": 572
  },
  "colours": {
-  "min": 1453,
-  "max": 5783
+  "min": 1589,
+  "max": 6812
  },
  "zone": {
-  "min": 517,
-  "max": 667
+  "min": 637,
+  "max": 1592
  },
  "pre_geo": {
-  "min": 2088,
-  "max": 7012
+  "min": 2208,
+  "max": 8070
  },
  "logic_end_sl": {
   "min": 0,
@@ -110,11 +110,11 @@
   "max": 241
  },
  "overrun_logic": {
-  "min": 6428,
-  "max": 10961
+  "min": 6548,
+  "max": 10986
  },
  "idle": {
-  "min": 2401,
+  "min": 2254,
   "max": 12815
  },
  "off59_dot": {
@@ -138,12 +138,12 @@
   "max": 4
  },
  "ds_every": {
-  "min": 259,
-  "max": 408
+  "min": 258,
+  "max": 407
  },
  "ds_dash": {
   "min": 373,
-  "max": 3418
+  "max": 3384
  },
  "nmi_stripes": {
   "min": 0,
@@ -154,8 +154,8 @@
   "max": 260
  },
  "nmi_dash": {
-  "min": 982,
-  "max": 2095
+  "min": 981,
+  "max": 2094
  },
  "rpm_gap": {
   "min": 4,
@@ -167,31 +167,31 @@
  },
  "ds_built": {
   "min": 0,
-  "max": 19
+  "max": 18
  },
  "logic_end_a": {
   "min": 0,
-  "max": 21
+  "max": 22
  },
  "logic_end_b": {
-  "min": 236,
+  "min": 237,
   "max": 260
  },
  "nmi_sky": {
   "min": 1579,
-  "max": 2191
+  "max": 2186
  },
  "speed": {
   "min": 112,
   "max": 300
  },
  "logic_even_78": {
-  "min": 6901,
-  "max": 7579
+  "min": 7020,
+  "max": 7698
  },
  "logic_odd_78": {
-  "min": 7644,
-  "max": 9305
+  "min": 7781,
+  "max": 9422
  },
  "counters": {
   "pal179_bad": 0,
@@ -205,12 +205,12 @@
   "w2001_other": 0,
   "blink_bad": 0,
   "blink_off": 219,
-  "builds": 3021,
-  "overrun_n": 6045,
+  "builds": 3022,
+  "overrun_n": 6050,
   "frames_78": 675
  },
  "nmi_long": {
-  "cycles": 2191,
+  "cycles": 2186,
   "nmi": 6402,
   "stripes": 0,
   "sky_jobs_in": 3,
@@ -219,22 +219,22 @@
  },
  "logic_end_parity": {
   "even": {
-   "end_a_max": 21,
+   "end_a_max": 22,
    "end_b_max": 260,
-   "frames_ending_in_a": 3017
+   "frames_ending_in_a": 3019
   },
   "odd": {
    "end_a_max": 21,
    "end_b_max": 260,
-   "frames_ending_in_a": 1040
+   "frames_ending_in_a": 1367
   }
  },
  "sky_pending": {
   "frames": 23,
   "not_blank": 0
  },
- "overruns": 158,
- "skipped_builds": 35,
+ "overruns": 163,
+ "skipped_builds": 33,
  "frames_stepped": 6060,
  "captures": 64,
  "speed_rules": {
@@ -632,119 +632,119 @@
   {
    "city": 15,
    "terrain": 10,
-   "upload_frames": 27,
-   "rise_frames": 52,
+   "upload_frames": 26,
+   "rise_frames": 54,
    "hidden": 0
   },
   {
    "city": 16,
    "terrain": 11,
-   "upload_frames": 24,
-   "rise_frames": 50,
+   "upload_frames": 25,
+   "rise_frames": 51,
    "hidden": 0
   },
   {
    "city": 17,
    "terrain": 12,
    "upload_frames": 24,
-   "rise_frames": 48,
+   "rise_frames": 49,
    "hidden": 0
   },
   {
    "city": 18,
    "terrain": 10,
-   "upload_frames": 26,
-   "rise_frames": 50,
+   "upload_frames": 27,
+   "rise_frames": 51,
    "hidden": 0
   },
   {
    "city": 19,
    "terrain": 10,
    "upload_frames": 21,
-   "rise_frames": 49,
+   "rise_frames": 50,
    "hidden": 0
   },
   {
    "city": 20,
    "terrain": 11,
-   "upload_frames": 26,
-   "rise_frames": 48,
+   "upload_frames": 25,
+   "rise_frames": 50,
    "hidden": 0
   },
   {
    "city": 21,
    "terrain": 11,
-   "upload_frames": 24,
-   "rise_frames": 47,
+   "upload_frames": 26,
+   "rise_frames": 48,
    "hidden": 0
   },
   {
    "city": 22,
    "terrain": 12,
    "upload_frames": 28,
-   "rise_frames": 47,
+   "rise_frames": 48,
    "hidden": 0
   },
   {
    "city": 23,
    "terrain": 12,
    "upload_frames": 22,
-   "rise_frames": 46,
+   "rise_frames": 47,
    "hidden": 0
   },
   {
    "city": 24,
    "terrain": 12,
    "upload_frames": 24,
-   "rise_frames": 47,
+   "rise_frames": 48,
    "hidden": 0
   },
   {
    "city": 0,
    "terrain": 12,
-   "upload_frames": 23,
-   "rise_frames": 45,
+   "upload_frames": 24,
+   "rise_frames": 48,
    "hidden": 0
   },
   {
    "city": 1,
    "terrain": 13,
    "upload_frames": 21,
-   "rise_frames": 46,
+   "rise_frames": 44,
    "hidden": 0
   },
   {
    "city": 2,
    "terrain": 11,
-   "upload_frames": 25,
-   "rise_frames": 46,
-   "hidden": 0
-  },
-  {
-   "city": 3,
-   "terrain": 12,
-   "upload_frames": 22,
-   "rise_frames": 46,
-   "hidden": 0
-  },
-  {
-   "city": 4,
-   "terrain": 12,
    "upload_frames": 26,
    "rise_frames": 45,
    "hidden": 0
   },
   {
+   "city": 3,
+   "terrain": 12,
+   "upload_frames": 23,
+   "rise_frames": 48,
+   "hidden": 0
+  },
+  {
+   "city": 4,
+   "terrain": 12,
+   "upload_frames": 25,
+   "rise_frames": 48,
+   "hidden": 0
+  },
+  {
    "city": 5,
    "terrain": 12,
-   "upload_frames": 27,
-   "rise_frames": 48,
+   "upload_frames": 28,
+   "rise_frames": 47,
    "hidden": 0
   },
   {
    "city": 6,
    "terrain": 9,
-   "upload_frames": 25,
+   "upload_frames": 24,
    "rise_frames": 44,
    "hidden": 0
   },
@@ -752,20 +752,20 @@
    "city": 7,
    "terrain": 9,
    "upload_frames": 25,
-   "rise_frames": 43,
+   "rise_frames": 45,
    "hidden": 0
   },
   {
    "city": 8,
    "terrain": 9,
-   "upload_frames": 24,
+   "upload_frames": 25,
    "rise_frames": 45,
    "hidden": 0
   },
   {
    "city": 9,
    "terrain": 11,
-   "upload_frames": 24,
+   "upload_frames": 23,
    "rise_frames": 44,
    "hidden": 0
   },
@@ -773,35 +773,35 @@
    "city": 10,
    "terrain": 14,
    "upload_frames": 23,
-   "rise_frames": 43,
+   "rise_frames": 44,
    "hidden": 0
   },
   {
    "city": 11,
    "terrain": 12,
    "upload_frames": 26,
-   "rise_frames": 48,
+   "rise_frames": 51,
    "hidden": 0
   },
   {
    "city": 12,
    "terrain": 9,
-   "upload_frames": 25,
-   "rise_frames": 46,
+   "upload_frames": 24,
+   "rise_frames": 51,
    "hidden": 0
   },
   {
    "city": 13,
    "terrain": 10,
-   "upload_frames": 21,
-   "rise_frames": 50,
+   "upload_frames": 22,
+   "rise_frames": 48,
    "hidden": 0
   },
   {
    "city": 14,
    "terrain": 9,
    "upload_frames": 22,
-   "rise_frames": 46,
+   "rise_frames": 48,
    "hidden": 0
   }
  ],
@@ -812,7 +812,7 @@
   "w177": 0,
   "w178": 0,
   "model": 0,
-  "night": 8321,
+  "night": 8338,
   "day": 2381
  }
 }

@@ -25,7 +25,7 @@
         .globl  g_00, g_02, g_30, g_31, g_32, g_42, g_43, g_4C, g_53, g_62
         .globl  _rd_a2n, __crt0_paletteShadow
         .globl  _spr_shp_lo, _spr_shp_hi, _spr_cloud_dl, _spr_hg, _spr_c3_day, _spr_c3_night, _spr_c2
-        .globl  _spr_cloud_col, _spr_xn_lo, _spr_xn_hi, _spr_fb
+        .globl  _spr_cloud_col, _spr_xn_lo, _spr_xn_hi, _spr_fb, _spr_a2n_dk
 
 OAM     = 0x0200
 HIDEY   = 0xF0
@@ -47,6 +47,7 @@ ob_S::          .ds 3                   ; NES colour loaded in palettes 1, 3, 0 
 ob_Sh::         .ds 3                   ; their hue nibble << 4 (fallback table index)
 sob_carh::      .ds 1                   ; the car colour's hue << 4
 sob_day::       .ds 1                   ; $42 (0 = night colours)
+sob_dk::        .ds 1                   ; D42: non-zero = darker day car colours (day, not the snow night $42 = 6 + $30 = $0D)
 sob_a0::        .ds 1                   ; $97 (day pages) or $91 (night pages): G * 2 = attr - sob_a0
 sob_gm::        .ds 1                   ; $70 normal leg (G from the attribute), 0 hazard leg
 sob_gh::        .ds 1                   ; hazard leg: hg * 16, else 0
@@ -342,6 +343,13 @@ ob_setup:
 ob_setfull:
         lda     g_42
         sta     sob_day
+        cmp     #6                      ; D42: snow night keeps the night rules
+        bne     6$
+        ldx     g_30
+        cpx     #0x0D
+        bne     6$
+        lda     #0
+6$:     sta     sob_dk
         ldx     #0x97                   ; night pages $91-$95 on a night leg ($32 = 0 and $00 < 4)
         lda     g_32
         bne     1$
@@ -385,7 +393,9 @@ c3tab:  lda     sob_day
 c3four: lda     #4
 c3got:  jsr     ob_nes
         sta     sob_c3n
-        lda     sob_day                 ; the car's P0 colour (sprites.s: day $2D, night a2n[1])
+        lda     sob_dk                  ; the car's P0 colour (sprites.s: day / night a2n[1], snow night $2D)
+        bne     4$
+        lda     sob_day
         beq     4$
         lda     #0x2D
         jmp     5$
@@ -395,9 +405,15 @@ c3got:  jsr     ob_nes
         sta     sob_carh
         rts
 
-; ---- Atari colour byte A -> NES colour A (D38: day $00/$01 -> $2D; else _rd_a2n[a >> 1])
+; ---- Atari colour byte A -> NES colour A (D42: day _spr_a2n_dk; D38 snow night $00/$01 -> $2D; else _rd_a2n[a >> 1])
 ob_nes:
-        cmp     #2
+        ldx     sob_dk
+        beq     5$
+        lsr     a
+        tax
+        lda     _spr_a2n_dk,x
+        rts
+5$:     cmp     #2
         bcs     1$
         ldx     sob_day
         beq     1$
@@ -510,7 +526,15 @@ ob_resolve:
         adc     ob_k
         tax
         lda     _spr_c2,x
-2$:     cmp     #2                      ; NES colour (ob_nes inline): day $00/$01 -> $2D, else _rd_a2n[a >> 1]
+2$:     ldx     sob_dk                  ; NES colour (ob_nes inline); the day path falls through (cycle budget)
+        beq     5$
+        lsr     a
+        tax
+        lda     _spr_a2n_dk,x
+4$:     ldx     #0
+        stx     sob_one
+        jmp     ob_alloc                ; -> ob_pa
+5$:     cmp     #2
         bcs     3$
         ldx     sob_day
         beq     3$
@@ -519,9 +543,7 @@ ob_resolve:
 3$:     lsr     a
         tax
         lda     _rd_a2n,x
-4$:     ldx     #0
-        stx     sob_one
-        jmp     ob_alloc                ; -> ob_pa
+        jmp     4$
 ; ---- horizon objects: P0 at $31, P1 at $31 + $70; kind 0 = 16 cc, fog 8 cc by the clock parity; OAM 37-39 / 40-42
 ob_clouds:
         lda     #1

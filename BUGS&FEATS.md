@@ -114,6 +114,10 @@ Each entry: who reported it and when, what happens, the cause once known, and wh
 
 # FEATURES
 
+- [~] **White road borders and stripes by day (D43)** (user, 2026-12-07). `road_live.s` `rd_band_n`, `spike_a_layout.py`. Built, NOT play-tested. The user keeps the `$2D` road (no dimming).
+- [~] **Darker cars, dark grey day road (D42)** (user, 2026-12-07: cars darker, own car looks too light, road grey). `road_live.s` (day road `$2D`, zone bands in the road's colour follow it, contrast `$2D`->`$00` on a grey road), `oam_traffic.s` (`_spr_a2n_dk`, `sob_dk`), `sprites.s` `_oam_car`, generator `nes_sprite_chr.py`, models `nes_oam_ref.py` / `spike_a_layout.py` / `nes_road_gen.py` / `host_oam_car.py`. Built, NOT play-tested.
+- [ ] **`nes_oam_m2.mjs` fails one check on the D42 build** (agent, 2026-12-07): 12 px of a near car on line 179 at checkpoint cp01, same in every run. Same class as the known line-179 leak; the old-colour build passed but had no car at that spot there, so the A/B does not decide.
+
 - [x] **Fog: road and roadside grey, not black** (user, 2026-12-05; D29). Playtest passed.
 - [x] **Night: emphasis darkening above the dashboard** (user, 2026-12-05; D30). Playtest passed; tests added 2026-12-05 (smoke checks every `$2001` write per frame).
 - [x] **Day roadside never black; hues vary as on the Atari** (user, 2026-12-05: "can't be black... colors should vary

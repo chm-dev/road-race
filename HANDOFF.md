@@ -2,9 +2,9 @@
 
 Short, current, rewritten every session. Rules are in `AGENTS.md`; history is `PROGRESS.md` (append-only; once it is long, grep it, do not read it whole).
 
-**Last updated:** 2026-12-06 (end of session 5) · **Branch:** `main` · **Phase:** 1 (NES).
-**Stage 5 step 3 milestone 2 BUILT, NOT PLAY-TESTED: traffic, police and clouds are sprites now (`roms/road_race.nes`).
-NEXT = the user's playtest of that ROM; then M2b roadside (port `$B30F-$B3C8` placement + window-A build).**
+**Last updated:** 2026-12-07 (session 6) · **Branch:** `main` · **Phase:** 1 (NES).
+**`roms/road_race.nes` = M2 sprites + new day colours (D42 grey road, darker cars; D43 white markings). NOT PLAY-TESTED.
+NEXT = the user's playtest; then M2b roadside asm (reference ready; 2 user decisions open, below).**
 
 ## Playtest checklist (`roms/road_race.nes`, ChrBank 1; keep the pad ON only for the play)
 
@@ -20,24 +20,28 @@ NEXT = the user's playtest of that ROM; then M2b roadside (port `$B30F-$B3C8` pl
 5. Not in this ROM (do not report as bugs): roadside objects, collisions (traffic is cosmetic, no crash), crash/skid
    art, police pull-over at 120-140 mph and fuel draining while stopped (postponed bugs, need collisions/police logic),
    `hour_update`/`tod`.
-6. Car look (day `$2D`, night, wheels, fuel marker red, radar light) from playtest 1 is still unconfirmed.
+6. Car look (wheels, fuel marker red, radar light) from playtest 1 is still unconfirmed.
+7. New colours (D42/D43): day road grey, white borders and stripes, cars darker with black detail, own car dark blue.
+   Check fog, the snow leg (white borders vanish into the white ground by day: OK?), police, night and snow night (must look as before).
+   `roms/road_race_m2_unplayed.nes` = the same M2 with the old colours, for comparison.
 
 ## Next steps (session prompt: `NEXT_SESSION_PROMPT.md`)
 
-1. **Playtest results** (above). Decide palette pressure if it bothers: recode cloud and roadside tiles to pixel value 3
-   (simulated: fallbacks 31 % -> ~2 % once roadside colour is demanded; changes M1/M2 tiles).
-2. **M2b roadside:** port the Atari placement `$B30F-$B3C8` (state `$2D $2E $21 $22`, missile rows via `tab_86F1/87F8`,
-   `tab_145C`) after `_tr_roadside` (traffic.s `$B280-$B30E` exists); build it into OAM 31-36 in window A after the
-   even logic (after `_oam_car`), roadside LAST (D36, front priority, D38), palette demand into the reference
-   (`tools/nes_oam_ref.py` `rs=` currently None) and re-check; expect more palette fallbacks.
+1. **Playtest results** (above).
+2. **M2b roadside asm** to `docs/STAGE5_M2B_FORMAT.md` (Python reference + `host_oam_build.py --rs` done; asm not written).
+   Needs: `rs_dst` RAM byte, `RS_APPS = 7` tile sets, odd-pass palette patch, symbols `_rs_dst`, `_spr_rs_pal`,
+   `_oam_roadside_call`. Odd-build max 3,884 of 3,900 (16 cycles left) but demand + patch cost ~100-170: move the patch out of window B,
+   or raise the bound with a Mesen `pal_late` / overrun measurement to back it.
+   Roadside colour is NOT darkened by D42 (decide with M2b).
 3. Then collisions (read `$11`), crash/skid, fuel/pump/police rest, `hour_update`/`tod` (`docs/STAGE5_ORDER.md`).
-
-4. **Sound = Stage 7** (POKEY captures in real play -> 2A03, `info/LESSONS.md` Sound). Optional early Altirra-only capture
-   task (one Altirra agent, no NES code) while the ROM waits for the playtest; existing notes: `$BDB6` siren = AUDF4
-   sweep, `tests/data/atari_pokey_*.json`, `re_blown_beep`, `re_pump_beeps` (re-capture where unsure; attract mutes).
+4. **Sound = Stage 7** (POKEY captures in real play). Optional Altirra-only capture task while a ROM waits.
+5. Open: `nes_oam_m2.mjs` 1 FAIL (12 px on line 179, `BUGS&FEATS.md`).
 
 ## Waiting for the user
 
+0. M2b: recode cloud + roadside tiles to pixel value 3? (fallback displays 32 % -> 2 %; recommended). Table variant:
+   bank 4 has 1,490 B free, so only B without the parity bit (964 B + ~330-400 B code + ~64 B for 2 more pool
+   tiles) fits, with little or nothing to spare; measure early.
 1. Playtest 2 results (checklist). Line 178 look: judge `shots/line178_compare.png` (ChrBank 0 top, ChrBank 1 bottom).
 2. Older: rest of G3 (timer box vs mph needle, zone contrast rule) deferred to this playtest.
    Decided 2026-12-06: D35 = 1-px snap on all normal legs (D40), pad rules stay faithful.
@@ -52,17 +56,17 @@ NEXT = the user's playtest of that ROM; then M2b roadside (port `$B30F-$B3C8` pl
   format `docs/STAGE5_M2_FORMAT.md`, byte-exact reference `tools/nes_oam_ref.py`. OAM 7-14 = clip dummies (Y 179),
   31-36 roadside reserved, 43-63 hidden. `_sky_copy` restores `__current_bank`. NOCAR (`rd_test_ctl` bit 2) now hides
   output (`_oam_nocar_mask`, skips dummies) instead of skipping code.
-- Budgets (ChrBank 1): fixed bank **196 B** free; `_FIXHI` 263 free; bank 4 **1,663** free (3: 14,096, 1: 240, 2: 16);
-  RAM **421**; ZP linker area **19**; NMI worst 2,214. Odd traffic build host max **3,866** cycles (mean 1,571, bound
-  3,900), even clouds 834; Mesen: even palette write max 6,399 after `_rdk_done` (window 7,067-7,079), 0 late even
-  frames; odd palette late on 3.5 % (pre-existing). Leg start 5 NMIs, `_spr_upload` 75k cycles.
+- Budgets (ChrBank 1): fixed bank **135 B** free; `_FIXHI` 248; bank 4 **1,490** (3: 14,096, 1: 240, 2: 16); RAM **420**;
+  ZP linker area **19**. Odd traffic build host max **3,884** cycles (bound 3,900), even clouds 835.
+- `-ChrBank 0` writes `roms/road_race.nes`: copy it to `road_race_chrbank0.*`, then rebuild the default.
+- `nes_oam_ref.py check` needs `--tables src/nes/gen` (its default is a stale scratch copy).
 - Earlier (accepted): road prototype A + Atari road logic asm, L1, D26 dashboard, D27-D31 colours, D20 skylines,
   step 1 `speed.s`, step 2 `traffic.s`, M1 CHR bank 1 + player car + fuel marker.
 - Placeholders: start = day trace frame 0, boot leg 834 miles, `hour_update`/`tod` not ported. Test helpers: SELECT+left/
   right hour, SELECT+up message, SELECT+down fuel -4, SELECT+B radar/police, SELECT+A next city/leg, START drift end,
   SELECT+START pump.
 
-## Tests (2026-12-06, final ROM): all PASS
+## Tests (2026-12-07: all PASS except the `nes_oam_m2` line-179 check)
 
 - Mesen: `nes_smoke.mjs` 80/80 (incl. the new car-ON phase; also 80/80 on chrbank0 with `RR_ROM=<rom>`), `nes_oam_m1`,
   `nes_oam_m2` (OAM 15-30/37-42 + palette = reference on live state), `nes_oam_dash <rom1> <rom0>` (ABSOLUTE paths),
