@@ -38,6 +38,7 @@
         .globl  _rd_road_step, _rd_curve, _rd_curve_step, _rd_even_geo, _rd_ogeo_begin, _rd_ogeo_end
         .globl  _tr_police_hold, _tr_objects, _tr_roadside, _tr_seed, _rd_top_x, _tr_hazard_attr, g_62, _rd_geo_ok, _rd_geo_5E, _rd_geo_60
         .globl  _rs_place_call
+        .globl  g_11
         .globl  __crt0_paletteShadow, _sys_time, _pc_wheels
         .globl  _rd_var, _rd_a2n, _rd_a2n_sky, _rd_ref_t, _rd_kh, _T1400, _T9273, _T90E1, _T91E1
         .globl  g_5E, g_60, g_6D, g_26, g_28, g_5F, g_2F, g_09, g_0A
@@ -152,7 +153,10 @@ _rd_frame_begin::
         asl     a
         asl     a
         sta     *0xCA
-        lda     g_5B                    ; A2F8 rng step
+        lda     g_11                    ; A288 input_hold: counted down here and again in the contact test (coll.s, A33B)
+        beq     11$
+        dec     g_11
+11$:    lda     g_5B                    ; A2F8 rng step
         rol     a
         lda     g_5A
         rol     a

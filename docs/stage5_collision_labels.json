@@ -1,0 +1,18 @@
+{
+  "note": "Proposed label additions (docs/atari_labels.json not edited). Stage 5 step 4.",
+  "labels": {
+    "$8EC4": "dli_latch_p1pl",
+    "$8ECF": "dli_latch_m0m3pl",
+    "$A319": "coll_decision",
+    "$A346": "coll_hit_tail (Y = hazard / 1 for roadside type 0)",
+    "$A36A": "coll_hazard_speed",
+    "$A396": "coll_store_speed",
+    "$A5AD": "skid_tick",
+    "$A288": "input_hold_dec_drive_input",
+    "$0F": "coll_p1pl",
+    "$10": "coll_m0m3pl",
+    "$11": "input_hold",
+    "$A9": "new_speed_scratch",
+    "$AA": "old_speed_scratch"
+  }
+}

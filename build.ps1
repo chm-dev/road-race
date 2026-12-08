@@ -76,7 +76,7 @@ if ($Clean) {
 }
 $genFiles = 'road_data.s', 'road_init.s', 'road_kernel.s', 'road_state.s', 'road_gen.h', 'road_gen.json', 'dash_gen.s',
             'sky_data.s', 'sky_tab.s', 'sky_gen.json', 'spr_data.s', 'spr_tab.s', 'spr_gen.json', 'spr_m2.s', 'spr_m2.json',
-            'spr_rs.s', 'spr_rs.json'
+            'spr_rs.s', 'spr_rs.json', 'coll_tab.s'
 if ($Gen -or ($genFiles | Where-Object { -not (Test-Path (Join-Path $genSrc $_)) })) {
     Write-Host 'GEN tools/nes_road_gen.py gen'
     & python -I (Join-Path $repoRoot 'tools\nes_road_gen.py') gen
@@ -89,6 +89,11 @@ if ($Gen -or ($genFiles | Where-Object { -not (Test-Path (Join-Path $genSrc $_))
     Write-Host 'GEN tools/nes_sprite_chr.py gen'
     & python -I (Join-Path $repoRoot 'tools\nes_sprite_chr.py') gen
     if ($LASTEXITCODE -ne 0) { throw 'sprite set generator failed' }
+    # Stage 5 step 4: collision tables (960 B, bank 5); the reference copy tests/data/coll_tab.s is written by the tool
+    # without --out and is checked by tests/host_collision.ps1
+    Write-Host 'GEN tools/nes_coll_gen.py --out src/nes/gen'
+    & python -I (Join-Path $repoRoot 'tools\nes_coll_gen.py') --out $genSrc
+    if ($LASTEXITCODE -ne 0) { throw 'collision table generator failed' }
     # D25: layout L1 must hold on every regeneration (docs/NES_SCREEN_LAYOUT.md)
     $chk = & python -I (Join-Path $repoRoot 'tools\nes_layout_check.py') 2>&1
     $res = $chk | Select-String -Pattern '^RESULT:'
@@ -259,6 +264,8 @@ if ($ChrBank -eq 1) {
 # called with -ChrBank 1; both are entered through fixed-bank trampolines in _FIXHI
 $rsPairs = @(, @('_rs_place', '_rs_place_call'))
 if ($ChrBank -eq 1) { $rsPairs += , @('_oam_roadside', '_oam_roadside_call') }
+# Stage 5 step 4: collisions (coll.s, bank 5) in both builds, entered through the _FIXHI trampoline _coll_call
+$rsPairs += , @('_coll', '_coll_call')
 foreach ($p in $rsPairs) {
     $in = Sym $p[0]
     if ($in -lt ($RsBank * 0x10000 + 0x8000) -or $in -ge ($RsBank * 0x10000 + 0xC000)) { throw ('{0} at 0x{1:X5}, not in PRG bank {2}' -f $p[0], $in, $RsBank) }

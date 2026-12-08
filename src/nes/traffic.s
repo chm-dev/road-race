@@ -600,6 +600,7 @@ _tr_leg::
         sta     g_17                    ; radar
         sta     g_6B
         sta     g_2C
+        sta     _rs_dst                 ; the roadside object of the last leg is gone (coll.s / roadside.s)
         sta     g_24
         ldx     #0x06
 1$:     sta     g_62,x

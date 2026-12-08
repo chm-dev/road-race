@@ -99,8 +99,8 @@ async function main() {
         check('mapper: CHR bank 1 written once per frame on line 59/60 (rendering off)', n1 >= fr - 2 && n1 <= fr, `${n1} writes / ${fr} frames, dots ${u16(mb, 18)}-${u16(mb, 16)}`);
         check('mapper: CHR bank 0 back once per frame on line 177 after the last band fetch (dot >= 241)', n0 >= fr - 2 && n0 <= fr && u16(mb, 2) >= 241,
             `${n0} writes, dots ${u16(mb, 2)}-${u16(mb, 4)}`);
-        check('mapper: bank-4 / bank-5 trampoline writes (PRG n then PRG 0, CHR bits 0, outside the band lines 59-177): traffic 2 per odd frame, clouds 2 per frame, roadside placement 2 + build 2 per even frame = 5 per frame', Math.abs(u16(mb, 20) - 5 * fr) <= 8, `${u16(mb, 20)} writes / ${fr} frames`);
-        check('mapper: of these, writes of PRG 5 (placement + roadside build, even frames) = 1 per frame', Math.abs(u16(mb, 22) - fr) <= 4, `${u16(mb, 22)} writes / ${fr} frames`);
+        check('mapper: bank-4 / bank-5 trampoline writes (PRG n then PRG 0, CHR bits 0, outside the band lines 59-177): traffic 2 per odd frame, clouds 2 per frame, roadside placement 2 + build 2 per even frame, collisions (_coll_call, PRG 5 then 0) 2 per logic frame = 7 per frame', Math.abs(u16(mb, 20) - 7 * fr) <= 8, `${u16(mb, 20)} writes / ${fr} frames`);
+        check('mapper: of these, writes of PRG 5 (placement + roadside build on even frames, collisions every frame) = 2 per frame', Math.abs(u16(mb, 22) - 2 * fr) <= 4, `${u16(mb, 22)} writes / ${fr} frames`);
         check('mapper: no other write during the visible lines', u16(mb, 6) === 0, `${u16(mb, 6)} (last: line ${u16(mb, 12)} value $${u16(mb, 14).toString(16)})`);
         // ---- 2. CHR bank 1
         const gen = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'nes', 'gen', 'road_gen.json'), 'utf8'));

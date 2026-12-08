@@ -54,6 +54,11 @@ const u16 = (b, o = 0) => b[o] | (b[o + 1] << 8);
 
 const SYM = symbolsFromNoi(NOI);
 const S = n => requireSymbol(SYM, n);
+// ROM tables in bank 0 ($8000-$BFFF of PRG bank 0, the main thread's bank): read from the ROM FILE.  A CPU read of
+// $8000+ returns the bank mapped at the pause point, which is not bank 0 when Mesen stops inside a trampoline
+// (the collision window of bank 5, the odd OAM window of bank 4).  2026-12-08: the boot CHR "differences" were this.
+const PRG_FILE = fs.readFileSync(ROM).subarray(16);
+const romData = (name, n) => { const a = S(name) - 0x8000; return Array.from(PRG_FILE.subarray(a, a + n)); };
 const CHR_POOL = (SYM._spr_chr_band ?? 0) ? 0x2000 : 0;   // Stage 5 step 3: -ChrBank 1 puts the mesa / skyline pool in CHR bank 1
 const GEN = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'nes', 'gen', 'road_gen.json'), 'utf8'));
 
@@ -708,7 +713,7 @@ async function main() {
         check('display on after init', (disp & 0x40) === 0, `flags=0x${disp.toString(16)}`);
         check('OAM DMA page = $02', (await readBytes(S('_shadow_OAM_base'), 1))[0] === 2);
         const nChr = gen.chr0_tiles * 16;
-        const chrRom = await readBytes(S('rd_chr0'), nChr);
+        const chrRom = romData('rd_chr0', nChr);
         const chr = await readBytes(0, nChr, 'NesChrRam');
         check(`CHR $0000: ${gen.chr0_tiles} road/horizon tiles = ROM data`, eq(chr, chrRom));
         const [g0, g1] = gen.ground_copies;
@@ -717,7 +722,7 @@ async function main() {
             gc.every((v, i) => v === chrRom[i % 16]));
         const f1 = gen.chr1_first;
         const n1 = g1 - f1 + 1;
-        const c1Rom = await readBytes(S('rd_chr1'), 16 * n1);
+        const c1Rom = romData('rd_chr1', 16 * n1);
         const c1 = await readBytes(0x1000 + 16 * f1, 16 * n1, 'NesChrRam');
         const dyn = new Set(gen.dash.vaddr.filter(a => a < 0x2000).map(a => (a - 0x1000) >> 4));
         for (let s = 0; s < 24; s++) dyn.add(gen.idx.msg + s);         // message slots: written by the runtime
@@ -725,7 +730,7 @@ async function main() {
         for (let k = f1; k <= g1; k++) if (!dyn.has(k) && !eq(c1.slice(16 * (k - f1), 16 * (k - f1 + 1)), c1Rom.slice(16 * (k - f1), 16 * (k - f1 + 1)))) staticBad++;
         check(`CHR $1000 ${f1}-${g1}: static dashboard and hit tiles = ROM data (${dyn.size} runtime tiles skipped)`, staticBad === 0, `${staticBad} differ`);
         const sp = gen.sprites;
-        const sRom = await readBytes(S('rd_spr1'), 16 * sp.n), sVram = await readBytes(0x1000 + 16 * sp.first, 16 * sp.n, 'NesChrRam');
+        const sRom = romData('rd_spr1', 16 * sp.n), sVram = await readBytes(0x1000 + 16 * sp.first, 16 * sp.n, 'NesChrRam');
         check(`CHR $1000 ${sp.first}-${sp.first + sp.n - 1}: sprite tiles (sprite 0, fuel marker, radar light) = ROM data`, eq(sRom, sVram));
         const low1 = await readBytes(0x1000, 16 * gen.chr0_tiles, 'NesChrRam');
         const inSpr = i => (i >> 4) >= sp.first && (i >> 4) < sp.first + sp.n;   // sprite tiles: pool indices, never shown
@@ -734,7 +739,7 @@ async function main() {
         const ntDyn = new Set(gen.dash.nt_dyn);                       // rpm-box blink cells (nametable swaps)
         for (let i = 12 * 32; i < 14 * 32; i++) { ntDyn.add(0x2000 + i); ntDyn.add(0x2400 + i); }   // T12-T13: the mesa set
         for (const [nt, sym] of [[0x2000, 'rd_nt0'], [0x2400, 'rd_nt1']]) {
-            const a = await readBytes(S(sym), 1024), b = await readBytes(nt, 1024, 'NesPpuMemory');
+            const a = romData(sym, 1024), b = await readBytes(nt, 1024, 'NesPpuMemory');
             const bad = a.filter((v, i) => v !== b[i] && !ntDyn.has(nt + i)).length;
             check(`nametable $${nt.toString(16)} = ROM ${sym} (vertical mirroring: two distinct tables; ${ntDyn.size} blink / mesa cells skipped)`, bad === 0, `${bad} differ`);
         }

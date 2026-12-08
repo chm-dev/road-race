@@ -16,8 +16,9 @@
 ; NES deviations (no behaviour change): PORTA = _rd_porta, TRIG0 = pad A (_rd_pad bit7: pressed = 1, the Atari's 0),
 ; the SMC rpm lookup LDA $14xx,Y = _T1400 + tab_10A6[gear] + (speed & tab_9373[gear]) (max $62, no carry); the POKEY
 ; sound stores (AUDF1/AUDC1) are left out (sound stage); $A8F4 beep $03 = #$8F stays out (sound stage).
-; NOT carried over (later steps): collisions $A319-$A39C (step 2), $A5AD skid tick, $A572 timer-0:00 gate
-; (timer_out), $03 beep.  Car x $3F / steering mask $27: _rd_car_x below ($B177-$B1D8).
+; Stage 5 step 4: collisions $A319-$A39E (coll.s, called from L_A317) and the skid tick $A5AD (at L_A5AD).
+; NOT carried over (later steps): $A572 timer-0:00 gate (timer_out), $03 beep.  Car x $3F / steering mask $27: _rd_car_x
+; below ($B177-$B1D8).
 ;
         .module speed
 
@@ -25,6 +26,7 @@
         .globl  _rd_pad, _rd_porta, _ds_ac, _T1400, _tr_leg
         .globl  g_02, g_3F, g_26, g_5F, g_1F, g_19, g_1B, g_20, g_23, g_5C, g_5D, g_69, g_29, g_27, g_5E
         .globl  g_1E, g_12, g_25, g_2A, g_1C, g_15
+        .globl  _coll_call, g_02
 
         .area _ROADINIT
 
@@ -61,7 +63,7 @@ _rd_speed::
         and     #0xDF
         sta     *0xCA
 L_A317: stx     g_25
-        ; A319-A39C collisions (Stage 5 step 2)
+        jsr     _coll_call              ; A319-A39E collisions (coll.s, PRG bank 5 through the _FIXHI trampoline)
         ; ---- A578 car_dead_check: tune off, player game
         lda     g_5D
         bne     L_A5AD
@@ -90,7 +92,18 @@ L_A5A1: lda     #0x00                   ; stopped (or pushing): gear 0, push sta
         ora     #0x80
         sta     g_1B
 L_A5AD:
-        ; A5AD skid tick, A5BF tod, A603 tune, A6D2 road sound: not carried over
+        ; A5AD skid tick (every 8 frames; every path of car_dead_check arrives here): $69 low nibble counts down, then the
+        ; skid ends.  A5BF tod, A603 tune, A6D2 road sound: not carried over
+        lda     g_02                    ; frame_ctr & 7
+        and     #0x07
+        bne     tk_done
+        lda     g_69
+        and     #0x0F
+        bne     tk_dec
+        sta     g_69                    ; A = 0: skid over
+        beq     tk_done
+tk_dec: dec     g_69
+tk_done:
         ; ---- A72A rpm $AC
         ldx     g_1F
         lda     *g_5F

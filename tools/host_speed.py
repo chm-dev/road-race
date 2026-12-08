@@ -32,6 +32,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import atari_speed_model as sm                       # noqa: E402
+import atari_collision_model as am                   # noqa: E402  (skid_tick, $A5AD)
 from atari_traffic_model import Cpu                  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -84,6 +85,10 @@ class Nes:
         for s in ("_rd_speed", "_ds_every", "_rd_pad", "_rd_porta", "_ds_ac", "g_BB22", "_ds_hposp3"):
             if s not in self.sym:
                 raise SystemExit(f"{s} missing from the .noi (build first)")
+        # Stage 5 step 4: speed.s calls the collision routine through _coll_call (bank 5 via the trampoline, which this
+        # harness cannot map): stub it with RTS.  The speed model has no collisions (tests/host_collision.ps1 covers them).
+        if "_coll_call" in self.sym:
+            self.mem0[self.sym["_coll_call"]] = 0x60
         self.mem = bytearray(self.mem0)
         self.cycles = Counter()
         self.max_cyc = {"speed": 0, "every": 0}
@@ -102,7 +107,8 @@ class Nes:
         for k in sm.STATE:
             m[self.a[k]] = st[k]
         for k in IN_SYM:
-            m[self.a[k]] = inp[k]
+            # Stage 5 step 4: the NES tick $A5AD (speed.s L_A5AD) runs inside the call: it gets the skid before the tick
+            m[self.a[k]] = inp["pre69"] if k == "s69" and "pre69" in inp else inp[k]
         m[self.sym["_rd_porta"]] = 0xF0 | inp["porta"]
         m[self.sym["_rd_pad"]] = 0x80 if inp["fire"] else 0x00
         m[0xCA] = (inp["porta"] << 4) & 0xFF                          # _rd_frame: stick_bits = PORTA << 4
@@ -115,6 +121,7 @@ class Nes:
 
 def model(st: dict, inp: dict) -> tuple[dict, list]:
     tags: list = []
+    # s69 = the skid as the speed code sees it (after the $A5AD tick); the NES run gets 'pre69' and ticks itself
     out = sm.frame(dict(st), inp, tags)
     return out, tags
 
@@ -146,9 +153,11 @@ def trace_inputs(path: str):
             if f"{addr:02X}" in st:
                 st[f"{addr:02X}"] = val
         porta, fire = sm.parse_input(r["in"])
+        # the record's $69 is the value after this frame's $A5AD tick (it drops in the record of an aligned $02); the
+        # value before the tick is the previous record's (no writes between the two in these speed-only traces)
         inp = {"porta": porta, "fire": fire, "f02": g(r, "02"), "x3F": g(r, "3F"), "x26": g(r, "26"),
-               "s69": g(r, "69"), "p5C": g(r, "5C"), "s15": g(r, "15"), "s20": g(r, "20"), "s23": g(r, "23"),
-               "s5D": g(r, "5D")}
+               "s69": g(r, "69"), "pre69": g(p, "69"), "p5C": g(r, "5C"), "s15": g(r, "15"), "s20": g(r, "20"),
+               "s23": g(r, "23"), "s5D": g(r, "5D")}
         live = {k: g(r, k) for k in sm.OUT if k in ix}
         yield st, inp, live, why
 
@@ -257,6 +266,8 @@ def main() -> int:
     fcov = Counter()
     for i in range(a.fuzz):
         st, inp = rand_case(rnd)
+        # the fuzz skid is the value before the $A5AD tick: the model gets it after the tick
+        inp = dict(inp, pre69=inp["s69"], s69=am.skid_tick(inp["s69"], inp["f02"]))
         mo, tags = model(st, inp)
         ao = nes.frame(st, inp)
         for t in tags:

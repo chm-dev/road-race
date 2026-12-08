@@ -2,56 +2,63 @@
 
 Short, current, rewritten every session. Rules are in `AGENTS.md`; history is `PROGRESS.md` (append-only; once it is long, grep it, do not read it whole).
 
-**Last updated:** 2026-12-08 (session 7 end) · **Branch:** `main` · **Phase:** 1 (NES).
-**M2b PLAYTEST PASSED (user, 2026-12-08; no per-item notes): `roms/road_race.nes` = sprites incl. roadside (D44-D46).
-Copy: `roms/road_race_m2b_passed.nes` (+ .noi, .map). NEXT = collisions. Session prompt: `NEXT_SESSION_PROMPT.md`.**
+**Last updated:** 2026-12-08 (session 8 end) · **Branch:** `main` · **Phase:** 1 (NES).
+**COLLISIONS PLAYTEST PASSED (user, 2026-12-08; no per-item notes).** `roms/road_race.nes` = collisions (D47).
+Copy: `roms/road_race_coll_passed.nes` (+ .noi, .map). Previous: `roms/road_race_m2b_passed.*`. Do not overwrite either.
+Session prompt for the next session: `NEXT_SESSION_PROMPT.md`.
 
-Still not in the ROM (not bugs): collisions (traffic is cosmetic), crash/skid art, police pull-over at 120-140 mph and
-fuel draining while stopped (postponed), `hour_update`/`tod`, arrival at the end of a leg (the world stops when miles
-to go reach 0).
+Uncommitted: all session 8 work (the user commits). Nothing has been committed by agents.
+
+Still not in the ROM (not bugs): police **pull-over at 120-140 mph** and **fuel draining while stopped** (postponed),
+messages (police, ENGINE BLOWN), siren/sound (Stage 7), gas station / pump entry, `hour_update`/`tod`, arrival at the end
+of a leg (the world stops when miles to go reach 0), rain/construction legs (nothing sets `$32`, so they cannot be reached in play).
 
 ## Next steps (session prompt: `NEXT_SESSION_PROMPT.md`)
 
-1. **Step 4 collisions** (`docs/STAGE5_ORDER.md`): RE + model validated on Altirra, spec + reference, asm. Bank 4 has
-   1,289 B and the design wanted ~1.5 KB there: use bank 5. Then crash / skid (step 5).
-2. **Before crash/skid/police art: find tile room.** Normal terrain sets are 118 / 117 of 118 pairs. Bring options.
-3. Then fuel / pump / police rest, `hour_update`/`tod`, leg arrival.
-4. **Explain or fix `pal_late_odd`** (528 of ~5,670 odd frames, 530 before M2b): by design (D32) or a sprite palette
-   shown a frame late? Not examined.
-5. **Sound = Stage 7** (POKEY captures in real play). Optional Altirra-only capture task while a ROM waits.
-
-Rain / construction legs cannot be reached in play (nothing sets `$32`): only the host differential covers their
-sprites; consider a test helper. Line-179 stray pixels: open in `BUGS&FEATS.md` (playtest passed with no remark).
+1. **Smoke suite back to 80/80.** Currently 74/80: 4 scripted-drive expectations (the drive now crashes into traffic), 2
+   speed-model frames with a same-frame contact, 1 palette-at-line-63 frame undiagnosed. Decide with the user first
+   (keep collisions in the drive and update expectations, or keep traffic off in that script).
+2. **Check `pal_late_odd`** (528 -> 1,217 of 5,669 odd frames since collisions; the old 528 counted palette *writes*, not
+   frames). Possible one-frame colour lag on odd frames: find the frames and the writer before more features.
+3. Stage 5 step 5 rest: fuel / pump / gas station (5a), police rest timings (5f), `hour_update`/`tod`, leg arrival.
+4. Test helper for rain / construction legs (so the hazard collisions can be played).
+5. Messages, siren and sound: Stage 7 (POKEY captures in real play).
 
 ## Where we are
 
-- **`roms/road_race.nes`** = `.\build.ps1 -Gen` (default `-ChrBank 1`), mapper 30, 32 KiB CHR-RAM, NES 2.0.
-  `roms/road_race_chrbank0.nes` = `-ChrBank 0` (no sprites; revert path), rebuilt.
-- **M2b:** `src/nes/roadside.s` (bank 5): placement `_rs_place` inside the even logic, builder `_oam_roadside` in window A,
-  OAM 31-36. Tables `gen/spr_rs.s`. Roadside colour = first palette demand of the odd pass. Cloud tiles = pixel value 3.
-  Spec + as built: `docs/STAGE5_M2B_FORMAT.md` (section 13). Reference `tools/nes_oam_ref.py` (`check`, `place`).
-- **M2 (D41):** `src/nes/oam_traffic.s` (bank 4): traffic OAM 15-30 (window B), clouds 37-42. OAM 7-14 = clip dummies
-  (Y 179), 43-63 hidden. `docs/STAGE5_M2_FORMAT.md`.
-- Budgets (ChrBank 1): fixed bank **132 B**; `_FIXHI` 197; bank 0 99; bank 4 **1,289**; bank 5 **13,829**; bank 6 empty;
-  RAM **408**; ZP **19**. Odd build host max **3,827** cycles (bound 3,900), clouds 833, roadside 478, placement 208.
-- Timing (Mesen, 11,336 frames): `pal_late_even` 0; `pal_late_odd` 528 (passed ROM 530: older than M2b); even-frame
-  spare before the line-59 hit 2,443 cycles min (was 2,968).
-- `-ChrBank 0` writes `roms/road_race.nes`: copy it to `road_race_chrbank0.*`, then rebuild the default.
-- Placeholders: start = day trace frame 0, boot leg 834 miles. Test helpers: SELECT+left/right hour, SELECT+up message,
-  SELECT+down fuel -4, SELECT+B radar/police, SELECT+A next city/leg, START drift end, SELECT+START pump.
+- **`roms/road_race.nes`** = `.\build.ps1 -Gen` (default `-ChrBank 1`), mapper 30, 32 KiB CHR-RAM, NES 2.0, 131,088 B.
+  `roms/road_race_chrbank0.nes` is **stale** (built before collisions; rebuild before using it as a baseline).
+- **Collisions (D47):** `src/nes/coll.s` (bank 5, `_coll`, trampoline `_coll_call` in `_FIXHI`, called from `speed.s`
+  `L_A317`); `src/nes/gen/coll_tab.s` (generated by `tools/nes_coll_gen.py`, canonical; `tests/data/coll_tab.s` is the
+  Python reference copy, hash-checked by the host test). Skid tick `$A5AD` in `speed.s`; `$11` decrement in `road_live.s`.
+  Spec `docs/STAGE5_COLLISION_FORMAT.md`; evidence `docs/STAGE5_COLLISION_RE.md`; model `tools/atari_collision_model.py`;
+  NES reference `tools/nes_coll_ref.py`.
+- **Roadside (M2b):** `src/nes/roadside.s` (bank 5), OAM 31-36. **M2 (D41):** `src/nes/oam_traffic.s` (bank 4).
+- Budgets after collisions (`roms/road_race.map`): fixed bank **124 B** free below `_ROADTAB`; `_FIXHI` 178 to `$FFFA`;
+  bank 0 **71**; bank 4 **1,289**; bank 5 **8,444** (tables 4,560, roadside 2,555, code ~825); bank 6 empty (16,384);
+  RAM **383** (`$0300-$05FF`); ZP script says 19, real free is **17** (`$FC/$FD` counted as free by the script).
+- Timing (Mesen, 11,336 frames, collisions vs passed M2b): line-59 hit on every frame; even-frame spare min **1,330**
+  (was 2,443); odd spare min 3,262 (was 3,682); worst host `_coll_call` 1,854 cycles; `pal_late_odd` 1,217;
+  `rd_overruns` 236 (guarded late frames, was 137).
+- Tile room: normal sets 117-118 of 118 pairs; **no crash/skid/police art needed** (the Atari uses the car and traffic
+  shapes; `docs/STAGE5_TILE_ROOM.md`). Option A (blank tile row on lines 61-62, +8 pairs) is available if ever needed.
+- Test helpers (placeholders): SELECT+left/right hour, SELECT+up message (placeholder), SELECT+down fuel -4, SELECT+B
+  radar/police (radar on: traffic contact becomes a police stop), SELECT+A next city/leg, START drift end, SELECT+START pump.
+- Leg route from boot: SELECT+A x2 = leg `$0B`, x3 = `$0C`, x12 = snow, x17 = `$09`, x21 = fog; SELECT+Right x7 = night.
 
-## Tests (2026-12-08, final ROM)
+## Tests (2026-12-08, default ROM after collisions)
 
-- Re-run by the orchestrator: smoke **80/80**, `nes_oam_m1`, `nes_oam_m2_dummies`, `nes_oam_dash <rom1> <rom0>`
-  (ABSOLUTE paths), `tests/host_oam_build.ps1` (293,800 values, 0 mismatches), `nes_zp_check`; `nes_oam_m2` **1 FAIL**
-  (known line-179 spill).
-- Run by the building agent only: host_oam_car/skyline/speed/traffic, car_x, layout, nmi_worst (2,211), curve_repro.
-- Not run: `nes_oam_chrbank`, measure with `OAM_APPROACH=1`, smoke on chrbank0.
-- Gaps: Mesen never saw more than 6 sprites on a line (D36 case untested there); no direct check of the `_rs_dst` clear;
-  the m2 drive finishes its poked 120-mile leg early, so later checkpoints repeat one scene.
-- Use `hardResetPaused()` (nes_probe.mjs). Probes read variables by `.noi` symbol (`g_2D`), not by Atari address.
-  Pad OFF while suites run.
-- Leg route from boot for playtests: SELECT+A x2 = $0B, x3 = $0C, x12 = snow, x17 = $09, x21 = fog; SELECT+Right x7 = night.
+- Re-run by the orchestrator: `build.ps1` PASS; `nes_zp_check` PASS; `tests/host_collision.ps1` PASS (240,431 cases,
+  0 mismatches, 0 violations, `$0F $10 $11 $69 $A9 $5F $15 $17`); `host_speed` PASS; `fuzz` decision 0 mismatches
+  (165,536 states); collision model `check` over 20 captures 0 unexplained; `nes_coll_ref check` 0 FP/FN.
+- Run by the building agent (not re-run by the orchestrator): smoke **74/80**; `nes_oam_m1` PASS (expectation updated to
+  +2 mapper writes per frame for `_coll_call`); `nes_oam_m2_dummies` PASS; `nes_oam_dash` PASS (rom0 = stale chrbank0);
+  `nes_oam_m2` PASS (known line-179 FAIL did not appear).
+- Known smoke fails: see Next step 1. The 7 CHR/nametable FAILs of the first run were a test artefact (fixed:
+  `tests/nes_smoke.mjs` reads the ROM file).
+- Gaps: no live roadside-object contact with `$21 != 0`; police stop/held/release seen once each (radar forced on);
+  traffic crash with radar off seen 6 times; hazard types 1 and 3 not driven live; night sweep capture never ran.
+- Use `hardResetPaused()` (`tests/nes_probe.mjs`). Probes read variables by `.noi` symbol. Pad OFF while suites run.
 
 ## Decisions not to reopen (details: `PORTING_PLAN.md` section 1)
 
@@ -60,27 +67,34 @@ sprites; consider a test helper. Line-179 stray pixels: open in `BUGS&FEATS.md` 
   D22 cars fixed priority · D25 L1 · D26 dashboard M1 · D27-D31 colours · D32 OAM 1 frame late · D33 geometry once per
   pair · D35/D40 CHR bank 1, snap all normal legs · D36 9th sprite = hardware drop, roadside last · D37 4 sprite
   palettes · D38 roadside in front · D39 `*sym` must be `_ZP` · D41 M2 split · D42 grey day road, darker cars · D43 white
-  road borders by day · D44 recode clouds only · D45 roadside tables A in bank 5 · D46 roadside darkened by day.
+  road borders by day · D44 recode clouds only · D45 roadside tables A in bank 5 · D46 roadside darkened by day ·
+  D47 collisions in software, asm, bank 5.
 - User colour rule (G3): black only for night, except D42 black car detail. **The user runs the playtests. No commits.
   Work on `main`.**
 
 ## Facts worth remembering
 
 - Game entry `$A010`; frame: DLI `$8D34` at beam 69, logic `$A272`, VBI `$BD24`. NES line = beam - 7 (OAM Y = beam - 8).
+- Collisions: GTIA latches are reproduced from the display inputs (PMG `$0B00-$0FFF`, `$9B5A`, `$9F58`) over beam lines
+  79-186; the Atari's latch is read by logic one frame after its display (`window` check: 0 mismatches vs +-1 frame 370-540).
+  Only `$10` bit 0 (M0/M3 = roadside missiles) and `$0F` (P1PL, traffic/rain/construction) occur; `$0F` bit 0 never fires.
 - `*sym` = zero-page operand, low byte only. Builder temps that tests trap must be global (`::`).
-- mapper 30 register: CHR bits 5-6 share the PRG write, so any PRG write < 32 selects CHR bank 0.
+- Mapper 30 register: CHR bits 5-6 share the PRG write, so any PRG write < 32 selects CHR bank 0.
 - Altirra: one trace at a time. Mesen: port 9100 (main), 9101 (spikes); never two suites at once; stop only your PID.
-- Orchestration worked as: Python reference + spec agent first, then one building agent, then own re-runs.
+- Orchestration: Python model/spec first, then one building agent (the only one using build.ps1 and Mesen), then the
+  orchestrator re-runs the key checks before reporting.
 
 ## Where to look
 
 | Topic | Where |
 |---|---|
 | Atari RE spec | `docs/ATARI_RE_SPEC.md`; Stage 5: `docs/STAGE5_*_RE.md`, `STAGE5_ORDER.md` |
+| Collisions | `docs/STAGE5_COLLISION_RE.md`, `STAGE5_COLLISION_FORMAT.md`; `tools/atari_collision_*.py`, `tools/nes_coll_*.py` |
+| Tile room | `docs/STAGE5_TILE_ROOM.md`; `tools/nes_tile_room.py` |
 | OAM design, formats | `docs/STAGE5_OAM_DESIGN.md`, `STAGE5_M2_FORMAT.md`, `STAGE5_M2B_FORMAT.md` |
-| Disassembly, labels | `docs/atari_disasm_*.txt`, `docs/atari_labels.json` |
+| Disassembly, labels | `docs/atari_disasm_*.txt`, `docs/atari_labels.json`, `docs/stage5_collision_labels.json` (proposed) |
 | Layout, RAM, measurements | `docs/NES_SCREEN_LAYOUT.md`, `docs/NES_RAM_MAP.md`, `docs/FEASIBILITY.md` |
-| Plan, decisions D1-D46 | `PORTING_PLAN.md` |
+| Plan, decisions D1-D47 | `PORTING_PLAN.md` |
 | Bugs / features | `BUGS&FEATS.md` |
 | Rules, emulators, tools | `AGENTS.md`; `info/LESSONS.md`, `info/MESEN_MCP_NOTES.md`; `tools/README.md` |
 

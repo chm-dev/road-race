@@ -307,3 +307,12 @@ History and rationale log. `HANDOFF.md` is the current state. Do not rewrite or 
 ### 2026-12-08 - M2b playtest passed
 - The user's playtest of `roms/road_race.nes` (sprites incl. roadside, D44-D46) passed; no per-item notes. Copy kept as
   `roms/road_race_m2b_passed.*`. Wrote `NEXT_SESSION_PROMPT.md` for Stage 5 step 4 (collisions). No ROM rebuilt.
+
+### 2026-12-08 - Stage 5 step 4 collisions (session 8)
+- Collision RE + Python model (`tools/atari_collision_model.py`, `check`/`fuzz`/`window`) validated on 20 captures (20,571 frames, 577 contact frames): 0 FP/FN, 0 `$0F`/`$10` mismatches, decision block 0 mismatches vs original 6502 (165,536 states). Latch read one frame after its display (`window`). Captures: `tests/data/re_coll_*`, `tools/atari_collision_capture.py`. Spec `docs/STAGE5_COLLISION_FORMAT.md`, evidence `docs/STAGE5_COLLISION_RE.md`, NES reference `tools/nes_coll_ref.py`, table generator `tools/nes_coll_gen.py`.
+- Tile room study: no crash/skid/police art on the Atari; normal sets 117-118 of 118 pairs; option A (+8 pairs) kept in reserve (`docs/STAGE5_TILE_ROOM.md`, `tools/nes_tile_room.py`).
+- Asm built: `src/nes/coll.s` (bank 5, `_coll_call` trampoline in `_FIXHI`), `src/nes/gen/coll_tab.s` (4,560 B; roadside shift table precomputed, a deviation from the spec for speed), `speed.s` call + skid tick, `road_live.s` `$11` decrement, `traffic.s` `_tr_leg` clears `_rs_dst`. Host differential `tests/host_collision.ps1` (240,431 cases, 0 mismatches). `build.ps1` checks pass.
+- Budgets after: fixed bank 124, `_FIXHI` 178, bank 0 71, bank 5 8,444, RAM 383, ZP 17 real (script 19).
+- Mesen: smoke 74/80 (6 FAIL, see HANDOFF), `nes_oam_m1` / `m2_dummies` / `dash` / `m2` pass; timing even spare 1,330 (was 2,443), odd 3,262; `pal_late_odd` 1,217 (was 528; counted palette writes, not frames). Contact trace 208 frames matches the reference.
+- User playtest passed (2026-12-08). Copy `roms/road_race_coll_passed.*`. Chrbank0 ROM now stale.
+- Not committed.
