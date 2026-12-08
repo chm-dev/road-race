@@ -2,32 +2,18 @@
 
 Short, current, rewritten every session. Rules are in `AGENTS.md`; history is `PROGRESS.md` (append-only; once it is long, grep it, do not read it whole).
 
-**Last updated:** 2026-12-07 (session 6) · **Branch:** `main` · **Phase:** 1 (NES).
-**`roms/road_race.nes` = M2 sprites + new day colours (D42 grey road, darker cars; D43 white markings). NOT PLAY-TESTED.
-NEXT = the user's playtest; then M2b roadside asm (reference ready; 2 user decisions open, below).**
+**Last updated:** 2026-12-08 (session 6 end) · **Branch:** `main` · **Phase:** 1 (NES).
+**PLAYTEST 2 PASSED (user, 2026-12-08): `roms/road_race.nes` = M2 sprites (traffic, police, clouds, car) + D42 grey day road,
+darker cars, black car detail + D43 white road borders / stripes by day. No per-item notes were given.
+NEXT = M2b roadside asm (reference done), after two user decisions (below). Session prompt: `NEXT_SESSION_PROMPT.md`.**
 
-## Playtest checklist (`roms/road_race.nes`, ChrBank 1; keep the pad ON only for the play)
-
-1. Start, throttle (A), shift (Up), steer: road still centred, no drift on curves (D39 fix still holds with traffic).
-2. Traffic: cars appear in the 7 bands, shapes shrink with distance, near cars double width; day / night (SELECT+right
-   to hour 8) tail lights; fog leg (SELECT+A to Cincinnati x21): far bands hidden; construction / rain legs (hazard
-   pages). Police car (SELECT+B for radar/police): colour, no pull-over yet (see postponed).
-3. Colours: one far car may take a "nearest hue" colour when more than 3 car colours are on screen (~11.5 % of displays
-   in the captures): acceptable? Clouds white-ish on the horizon: look right vs the Atari (D27 sky ladder, unchecked)?
-4. Glitches to look for: a few px on the line right under the road (line 179) when a near car crosses it; line 178
-   streak (see `shots/line178_compare.png`); flicker of palettes on the even frames (deadline margin ~670 cycles);
-   leg start (SELECT+A) now 5 NMIs, skyline/horizon one-frame glitch.
-5. Not in this ROM (do not report as bugs): roadside objects, collisions (traffic is cosmetic, no crash), crash/skid
-   art, police pull-over at 120-140 mph and fuel draining while stopped (postponed bugs, need collisions/police logic),
-   `hour_update`/`tod`.
-6. Car look (wheels, fuel marker red, radar light) from playtest 1 is still unconfirmed.
-7. New colours (D42/D43): day road grey, white borders and stripes, cars darker with black detail, own car dark blue.
-   Check fog, the snow leg (white borders vanish into the white ground by day: OK?), police, night and snow night (must look as before).
-   `roms/road_race_m2_unplayed.nes` = the same M2 with the old colours, for comparison.
+Still not in the ROM (not bugs): roadside objects, collisions (traffic is cosmetic), crash/skid art, police pull-over at
+120-140 mph and fuel draining while stopped (postponed, need collisions/police logic), `hour_update`/`tod`.
+Old-colour baseline: `roms/road_race_m2_unplayed.nes` (no .noi).
 
 ## Next steps (session prompt: `NEXT_SESSION_PROMPT.md`)
 
-1. **Playtest results** (above).
+1. **Ask the user the two M2b decisions** (`Waiting for the user`), then start.
 2. **M2b roadside asm** to `docs/STAGE5_M2B_FORMAT.md` (Python reference + `host_oam_build.py --rs` done; asm not written).
    Needs: `rs_dst` RAM byte, `RS_APPS = 7` tile sets, odd-pass palette patch, symbols `_rs_dst`, `_spr_rs_pal`,
    `_oam_roadside_call`. Odd-build max 3,884 of 3,900 (16 cycles left) but demand + patch cost ~100-170: move the patch out of window B,
@@ -35,16 +21,17 @@ NEXT = the user's playtest; then M2b roadside asm (reference ready; 2 user decis
    Roadside colour is NOT darkened by D42 (decide with M2b).
 3. Then collisions (read `$11`), crash/skid, fuel/pump/police rest, `hour_update`/`tod` (`docs/STAGE5_ORDER.md`).
 4. **Sound = Stage 7** (POKEY captures in real play). Optional Altirra-only capture task while a ROM waits.
-5. Open: `nes_oam_m2.mjs` 1 FAIL (12 px on line 179, `BUGS&FEATS.md`).
+5. Open: `nes_oam_m2.mjs` 1 FAIL (12 px on line 179 at cp01, `BUGS&FEATS.md`): compare the traffic state `$43-$59` and OAM 15-30
+   of that checkpoint across two builds to learn whether the checkpoint is reproducible.
 
 ## Waiting for the user
 
-0. M2b: recode cloud + roadside tiles to pixel value 3? (fallback displays 32 % -> 2 %; recommended). Table variant:
-   bank 4 has 1,490 B free, so only B without the parity bit (964 B + ~330-400 B code + ~64 B for 2 more pool
-   tiles) fits, with little or nothing to spare; measure early.
-1. Playtest 2 results (checklist). Line 178 look: judge `shots/line178_compare.png` (ChrBank 0 top, ChrBank 1 bottom).
-2. Older: rest of G3 (timer box vs mph needle, zone contrast rule) deferred to this playtest.
-   Decided 2026-12-06: D35 = 1-px snap on all normal legs (D40), pad rules stay faithful.
+1. **M2b palette pressure:** recode cloud + roadside tiles to pixel value 3? (fallback displays 32 % -> 2 % simulated;
+   recommended yes; changes M1/M2 cloud tiles slightly).
+2. **M2b table variant:** bank 4 has 1,490 B free, so only variant B without the parity bit (964 B + ~330-400 B code
+   + ~64 B for 2 more pool tiles, max 1 px error on odd-clock roadside of hazard legs) fits, with little to spare.
+3. Older: rest of G3 (timer box vs mph needle) was shown in the passed playtest; decided 2026-12-06: D35 = 1-px snap on
+   all normal legs (D40), pad rules stay faithful. Snow day: white borders vanish into the white ground (user passed it).
 
 ## Where we are
 
@@ -66,7 +53,7 @@ NEXT = the user's playtest; then M2b roadside asm (reference ready; 2 user decis
   right hour, SELECT+up message, SELECT+down fuel -4, SELECT+B radar/police, SELECT+A next city/leg, START drift end,
   SELECT+START pump.
 
-## Tests (2026-12-07: all PASS except the `nes_oam_m2` line-179 check)
+## Tests (2026-12-07, final ROM: all PASS except the `nes_oam_m2` line-179 check)
 
 - Mesen: `nes_smoke.mjs` 80/80 (incl. the new car-ON phase; also 80/80 on chrbank0 with `RR_ROM=<rom>`), `nes_oam_m1`,
   `nes_oam_m2` (OAM 15-30/37-42 + palette = reference on live state), `nes_oam_dash <rom1> <rom0>` (ABSOLUTE paths),
@@ -82,8 +69,9 @@ NEXT = the user's playtest; then M2b roadside asm (reference ready; 2 user decis
 - D14 own NMI/crt0 · D15 x rule · D16/D34 LFSR · D17 pad · D19 road = prototype A · D20 skyline A · D21 needles 15 Hz ·
   D22 cars fixed priority · D25 L1 · D26 dashboard M1 · D27-D31 colours · D32 OAM (b) 1 frame late · D33 geometry once
   per pair · D35/D40 CHR bank 1, snap all normal legs · D36 9th sprite = hardware drop, roadside last · D37 4 sprite
-  palettes in the band · D38 day `$00` car grey, roadside in front · D39 `*sym` must be `_ZP` · D41 M2 split.
-- User colour rule (G3): black only for night. **The user runs the playtests. No commits. Work on `main`.**
+  palettes in the band · D38 day `$00` car grey, roadside in front · D39 `*sym` must be `_ZP` · D41 M2 split · D42 grey day road + darker cars + black car detail ·
+  D43 white road borders / stripes by day (snow night and night unchanged).
+- User colour rule (G3): black only for night, except D42 black car detail by day. **The user runs the playtests. No commits. Work on `main`.**
 
 ## Facts worth remembering
 
@@ -102,7 +90,7 @@ NEXT = the user's playtest; then M2b roadside asm (reference ready; 2 user decis
 | OAM design, M1 as built | `docs/STAGE5_OAM_DESIGN.md`; M2 format + reference: `docs/STAGE5_M2_FORMAT.md` |
 | Disassembly, labels | `docs/atari_disasm_*.txt`, `docs/atari_labels.json` |
 | Layout, RAM, measurements | `docs/NES_SCREEN_LAYOUT.md`, `docs/NES_RAM_MAP.md`, `docs/FEASIBILITY.md` |
-| Plan, decisions D1-D41 | `PORTING_PLAN.md` |
+| Plan, decisions D1-D43 | `PORTING_PLAN.md` |
 | Bugs / features | `BUGS&FEATS.md` |
 | Rules, emulators, tools | `AGENTS.md`; `info/LESSONS.md`, `info/MESEN_MCP_NOTES.md`; `tools/README.md` |
 

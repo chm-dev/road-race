@@ -287,3 +287,6 @@ History and rationale log. `HANDOFF.md` is the current state. Do not rewrite or 
 - Checks on the final ROM: build zp/layout, `host_oam_build` OK, `nes_oam_m1`, `m2_dummies`, `dash`, curve, smoke 80/80. FAIL: `nes_oam_m2` line-179 check (12 px, cp01); A/B with old colour code inconclusive (different scene). Before D43 only: `nes_oam_ref check` 0 bugs, `host_oam_car`, host skyline/speed/traffic.
 - NOT play-tested.
 - Addendum: `nes_oam_ref check` (0 bugs), `host_oam_car`, host skyline/speed/traffic were then re-run on the final ROM: all pass.
+
+### 2026-12-08 - Playtest 2 passed (M2 + D42/D43)
+- User: "Playtest passed" for `roms/road_race.nes` (M2 sprites, grey day road, darker cars, white markings). No per-item notes. BUGS&FEATS M1, M2, D42, D43 marked [x]; the `nes_oam_m2` line-179 check stays open (test question). M2b recode / table-variant decisions still open. Docs and `NEXT_SESSION_PROMPT.md` rewritten for the M2b asm session.
