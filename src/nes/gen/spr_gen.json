@@ -1,4 +1,5 @@
 {
+ "spr_data_bytes": 11238,
  "free_pairs": [
   8,
   9,
@@ -131,7 +132,7 @@
   16,
   127
  ],
- "pool_tiles": 226,
+ "pool_tiles": 228,
  "fixed_slots": 14,
  "car_tiles": 7,
  "car_frames": [
@@ -223,75 +224,75 @@
  "car_y_beam": 170,
  "sets": {
   "normal_09": {
-   "tiles": 116,
+   "tiles": 117,
    "snap": true
   },
   "normal_0A": {
-   "tiles": 116,
+   "tiles": 118,
    "snap": true
   },
   "normal_0B": {
-   "tiles": 116,
+   "tiles": 117,
    "snap": true
   },
   "normal_0C": {
-   "tiles": 116,
+   "tiles": 118,
    "snap": true
   },
   "normal_0D": {
-   "tiles": 116,
+   "tiles": 117,
    "snap": true
   },
   "normal_0E": {
-   "tiles": 116,
+   "tiles": 118,
    "snap": true
   },
   "p9D_09": {
-   "tiles": 93,
+   "tiles": 97,
    "snap": false
   },
   "p9D_0A": {
-   "tiles": 93,
+   "tiles": 97,
    "snap": false
   },
   "p9D_0B": {
-   "tiles": 93,
+   "tiles": 97,
    "snap": false
   },
   "p9D_0C": {
-   "tiles": 94,
+   "tiles": 98,
    "snap": false
   },
   "p9D_0D": {
-   "tiles": 93,
+   "tiles": 97,
    "snap": false
   },
   "p9D_0E": {
-   "tiles": 94,
+   "tiles": 98,
    "snap": false
   },
   "p9F_09": {
-   "tiles": 95,
+   "tiles": 99,
    "snap": false
   },
   "p9F_0A": {
-   "tiles": 95,
+   "tiles": 99,
    "snap": false
   },
   "p9F_0B": {
-   "tiles": 95,
+   "tiles": 99,
    "snap": false
   },
   "p9F_0C": {
-   "tiles": 96,
+   "tiles": 100,
    "snap": false
   },
   "p9F_0D": {
-   "tiles": 95,
+   "tiles": 99,
    "snap": false
   },
   "p9F_0E": {
-   "tiles": 96,
+   "tiles": 100,
    "snap": false
   }
  },

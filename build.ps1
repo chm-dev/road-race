@@ -62,9 +62,10 @@ $SkyTabBase     = 0xFA00   # _SKYTAB: page-aligned YT / YC (D20 skyline rows per
 $FixHiBase      = 0xFB00   # _FIXHI: fixed-bank code after _SKYTAB, up to the vectors $FFFA (Stage 5 step 2, traffic.s)
 $RoadInitBase   = 0x8000   # _ROADINIT: PRG bank 0 (the main thread never switches it out): boot VRAM data, dashboard units/tables, city.s
 $AtariZp        = 0x78     # Atari work area $78-$E5 used at its own addresses (atari_road.s, road_live.s)
-$ExpectPrgBanks = 8        # 128 KiB PRG: bank 0, banks 1-3 skyline/mesa sets (D20, mapped only by sky_up.s), 4-6 empty, fixed bank 7
+$ExpectPrgBanks = 8        # 128 KiB PRG: bank 0, banks 1-3 skyline/mesa sets (D20, mapped only by sky_up.s), 4 sprite sets + builders, 5 roadside, 6 empty, fixed bank 7
 $SkyBanks       = 1, 2, 3  # _CODE_1.._CODE_3: gen/sky_data.s
 $SprBank        = 4        # _CODE_4: gen/spr_data.s (per-leg sprite sets, Stage 5 step 3)
+$RsBank         = 5        # _CODE_5: gen/spr_rs.s + roadside.s (Stage 5 M2b)
 $RamEnd         = 0x0600   # C/asm RAM must end below the dashboard stripe queue $0600-$06EF (dash.s); $0700+ = test mailbox
 
 if (-not (Test-Path $lcc)) { throw "GBDK lcc not found at $lcc" }
@@ -74,7 +75,8 @@ if ($Clean) {
     Remove-Item -Force -ErrorAction SilentlyContinue $romPath, $noiPath, $mapPath
 }
 $genFiles = 'road_data.s', 'road_init.s', 'road_kernel.s', 'road_state.s', 'road_gen.h', 'road_gen.json', 'dash_gen.s',
-            'sky_data.s', 'sky_tab.s', 'sky_gen.json', 'spr_data.s', 'spr_tab.s', 'spr_gen.json', 'spr_m2.s', 'spr_m2.json'
+            'sky_data.s', 'sky_tab.s', 'sky_gen.json', 'spr_data.s', 'spr_tab.s', 'spr_gen.json', 'spr_m2.s', 'spr_m2.json',
+            'spr_rs.s', 'spr_rs.json'
 if ($Gen -or ($genFiles | Where-Object { -not (Test-Path (Join-Path $genSrc $_)) })) {
     Write-Host 'GEN tools/nes_road_gen.py gen'
     & python -I (Join-Path $repoRoot 'tools\nes_road_gen.py') gen
@@ -240,11 +242,11 @@ foreach ($a in $bank0) {
 $skyUse = @{}
 foreach ($a in $areas | Where-Object { $_.Size -gt 0 -and $_.Addr -ge 0x10000 }) {
     $b = [int][math]::Floor($a.Addr / 0x10000); $lo = $a.Addr -band 0xFFFF
-    if ($a.Name -ne "_CODE_$b" -or ($SkyBanks -notcontains $b -and $b -ne $SprBank)) { throw "Unexpected banked area $($a.Name) at 0x$('{0:X5}' -f $a.Addr)" }
+    if ($a.Name -ne "_CODE_$b" -or ($SkyBanks -notcontains $b -and $b -ne $SprBank -and $b -ne $RsBank)) { throw "Unexpected banked area $($a.Name) at 0x$('{0:X5}' -f $a.Addr)" }
     if ($lo -ne 0x8000 -or $lo + $a.Size -gt 0xC000) { throw "$($a.Name) does not fit bank $b ($('0x{0:X4}' -f $lo), $($a.Size) bytes)" }
     $skyUse[$b] = $a.Size
 }
-foreach ($b in @($SkyBanks) + $SprBank) { if (-not $skyUse.ContainsKey($b)) { $skyUse[$b] = 0 } }
+foreach ($b in @($SkyBanks) + $SprBank + $RsBank) { if (-not $skyUse.ContainsKey($b)) { $skyUse[$b] = 0 } }
 # Stage 5 M2: asm code in bank 4 (_CODE_4 also holds gen/spr_data.s): the entry must be linked into bank 4 and only be
 # reachable through the fixed-bank trampoline (sprites.s _oam_traffic_call, in _FIXHI)
 if ($ChrBank -eq 1) {
@@ -252,6 +254,16 @@ if ($ChrBank -eq 1) {
     if ($ot -lt ($SprBank * 0x10000 + 0x8000) -or $ot -ge ($SprBank * 0x10000 + 0xC000)) { throw ('_oam_traffic at 0x{0:X5}, not in PRG bank {1}' -f $ot, $SprBank) }
     $oc = Sym '_oam_traffic_call'
     if ($oc -lt $FixHiBase -or $oc -ge 0xFFFA) { throw ('_oam_traffic_call at 0x{0:X4}, not in _FIXHI' -f $oc) }
+}
+# Stage 5 M2b: bank 5 = gen/spr_rs.s + roadside.s.  _rs_place runs in both builds (the logic), the builder is only
+# called with -ChrBank 1; both are entered through fixed-bank trampolines in _FIXHI
+$rsPairs = @(, @('_rs_place', '_rs_place_call'))
+if ($ChrBank -eq 1) { $rsPairs += , @('_oam_roadside', '_oam_roadside_call') }
+foreach ($p in $rsPairs) {
+    $in = Sym $p[0]
+    if ($in -lt ($RsBank * 0x10000 + 0x8000) -or $in -ge ($RsBank * 0x10000 + 0xC000)) { throw ('{0} at 0x{1:X5}, not in PRG bank {2}' -f $p[0], $in, $RsBank) }
+    $tc = Sym $p[1]
+    if ($tc -lt $FixHiBase -or $tc -ge 0xFFFA) { throw ('{0} at 0x{1:X4}, not in _FIXHI' -f $p[1], $tc) }
 }
 # crt0 must be linked first: .identity at $C000, the transfer-buffer copy loop in page $C100
 # (the library encodes jump targets as low bytes inside that page).
@@ -288,7 +300,7 @@ foreach ($a in $areas | Where-Object { $_.Size -gt 0 -and $_.Addr -ge 0x8000 } |
     Write-Host ('       {0,-14} 0x{1:X5}  {2,5} bytes' -f $a.Name, $a.Addr, $a.Size)
 }
 Write-Host ('BANK0 _ROADINIT {0} bytes ({1} free in bank 0)' -f $init.Size, (0x4000 - $init.Size))
-Write-Host ('BANKS skyline/mesa sets: ' + (($SkyBanks | ForEach-Object { 'bank {0} {1} used / {2} free' -f $_, $skyUse[$_], (0x4000 - $skyUse[$_]) }) -join '; ') + ('; bank {0} sprite sets {1} used / {2} free; banks 5-6 empty (32,768 bytes)' -f $SprBank, $skyUse[$SprBank], (0x4000 - $skyUse[$SprBank])))
+Write-Host ('BANKS skyline/mesa sets: ' + (($SkyBanks | ForEach-Object { 'bank {0} {1} used / {2} free' -f $_, $skyUse[$_], (0x4000 - $skyUse[$_]) }) -join '; ') + ('; bank {0} sprite sets {1} used / {2} free; bank {3} roadside {4} used / {5} free; bank 6 empty (16,384 bytes)' -f $SprBank, $skyUse[$SprBank], (0x4000 - $skyUse[$SprBank]), $RsBank, $skyUse[$RsBank], (0x4000 - $skyUse[$RsBank])))
 if (Test-Path (Join-Path $genSrc 'spr_gen.json')) {
     $sg = Get-Content (Join-Path $genSrc 'spr_gen.json') -Raw | ConvertFrom-Json
     $mx = ($sg.sets.PSObject.Properties.Value | Measure-Object -Property tiles -Maximum).Maximum

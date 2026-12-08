@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
-"""Stage 5 step 3 milestone 2: bit-exact Python REFERENCE of the NES OAM build for TRAFFIC (7 bands) and CLOUDS (horizon
-objects), using ONLY the generated tables (build/scratch/m2/spr_m2.s, tools/nes_sprite_chr.py gen --out DIR) and integer
-arithmetic.  The 6502 builder (bank 4) is to mimic `Builder.odd_pass` / `Builder.even_pass` byte for byte.
-Format and algorithm: docs/STAGE5_M2_FORMAT.md.
+"""Stage 5 step 3 milestone 2 + 2b: bit-exact Python REFERENCE of the NES OAM build for TRAFFIC (7 bands), CLOUDS (horizon
+objects) and the ROADSIDE object, using ONLY the generated tables (spr_m2.s, spr_rs.s; tools/nes_sprite_chr.py gen --out DIR)
+and integer arithmetic.  The 6502 builders (bank 4: traffic / clouds, bank 5: roadside) mimic `Builder` byte for byte.
+Formats and algorithm: docs/STAGE5_M2_FORMAT.md, docs/STAGE5_M2B_FORMAT.md.
 
-  python -I tools/nes_oam_ref.py check [--tables DIR] [--json f] [--rs]   # 11,300 captured displays vs the Atari model
+  python -I tools/nes_oam_ref.py check [--tables DIR] [--json f] [--rs-at 0|3] [--no-rs]  # 11,300 captured displays vs the Atari model
+  python -I tools/nes_oam_ref.py place                    # roadside placement ($B30F-$B3C8) rule vs the live $2D / $2E
+  python -I tools/nes_oam_ref.py pf                       # front priority test on the shot displays
 
 API (also used by the check):
     T = Tables(dir)                          # parses spr_m2.s (a mini assembler: .db with <label / >label)
     b = Builder(T)                           # holds the OAM shadow (256 B) and the palette shadow (25 B, +0..+24)
-    b.odd_pass(zp, rs_col=None) -> Result    # traffic region + clouds + palettes 0, 1, 3 (zp = ZP after the odd logic)
-    b.even_pass(zp)             -> Result    # clouds only (their palette was chosen by the last odd pass)
+    b.rsT = RsTables(dir / "spr_rs.s")       # enables the roadside (placement port + builder)
+    b.odd_pass(zp) -> Result                 # roadside colour demand + traffic + clouds + palettes 1, 3, 0 (zp = ZP after the odd logic)
+    b.even_pass(zp) -> Result                # clouds only (palette CLOUD_PAL)
+    b.rs_port(zp, prev_even_zp); b.roadside(zp)   # even logic frames: RAM rs_dst, OAM 31-36
+    b.rs_place(zp, prev_even_zp, sizem)      # as rs_port plus the $2D / $2E the NES placement port computes
     Result.oam: bytes of slots [TRAFFIC0, TRAFFIC0 + 16) and [CLOUD0, CLOUD0 + 6); Result.pal: {shadow index: value}
 """
 from __future__ import annotations
@@ -25,19 +30,21 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_TABLES = ROOT / "build" / "scratch" / "m2"
+DEFAULT_TABLES = ROOT / "src" / "nes" / "gen"
 
 TR0, TR_N = 15, 16                 # traffic region: OAM slots 15-30, band k at TR_SLOT[k] (+ its sprite count)
 TR_SLOT = (0, 3, 6, 8, 10, 12, 14)
 TR_CAP = (3, 3, 2, 2, 2, 2, 2)
-RS0, RS_N = 31, 6                  # roadside region (not built here)
+RS0, RS_N = 31, 6                  # roadside region (slots 34-36 stay hidden: n <= 3)
 CL0, CL_N = 37, 6                  # clouds: 2 objects x 3 sprites
 HIDE_Y = 0xF0
 PAL_ORDER = (1, 3, 0)              # sprite palettes the band hands out (2 = player car); shadow base = 13 + 3 * p
 PAL_BASE = {p: 13 + 3 * p for p in range(4)}
 FB_MODE = "hue"                    # palette fallback rule (see Builder.alloc)
-CLOUD_AT = 0                       # the horizon colour is demanded before band CLOUD_AT (7 = after band 6)
-RS_AT = 3                          # the roadside colour (if on screen) is demanded before band RS_AT
+CLOUD_PAL = 1                      # clouds: pixel value 3 -> entry 3 of this palette (shadow +18), no entry-1 demand
+RS_AT = 0                          # the roadside colour is demanded (every odd pass) before band RS_AT.  0 = first demand =
+                                   # always palette 1, so the odd pass never has to patch OAM 31-36 (--rs-at 3: the
+                                   # alternative with a patch, docs/STAGE5_M2B_FORMAT.md)
 Y_SKIP = 177                       # OAM Y >= 177: the object starts below NES line 177 (dashboard / dummies): not built
 
 
@@ -98,7 +105,6 @@ class Tables:
         return v - 0x10000 if v & 0x8000 else v
 
 
-DEFAULT_RS_TABLES = ROOT / "tests" / "data" / "nes_roadside_tables.s"      # tools/nes_sprite_chr.py rs
 def _row_tab() -> bytes:
     """tab_145C (128 B, the Atari band table the placement port reads): row = tab[(($2C >> 1) & $78) | ($6B & 7)]."""
     import atari_sprite_model as sm
@@ -108,7 +114,6 @@ def _row_tab() -> bytes:
 ROW_TAB = _row_tab()
 RS_NTYPE = 9
 RS_NAPP = 7                       # approach 0-6 are drawn (6 = the far dot); the placement can produce more, never seen
-RS_SNAPALL_TABLES = ROOT / "tests" / "data" / "nes_roadside_tables_snapall.s"
 RS_Y_SKIP = Y_SKIP
 
 
@@ -143,17 +148,22 @@ def asm_db(path: Path, base: int = 0x8000):
 
 
 class RsTables:
-    """The roadside tables (tests/data/nes_roadside_tables*.s, docs/STAGE5_M2B_FORMAT.md): per class a 126-byte index
-    ((type * 7 + approach) * 2 + parity) -> record; records in 5 parallel arrays."""
+    """The bank-5 roadside tables (spr_rs.s, docs/STAGE5_M2B_FORMAT.md): per class a 126-byte index
+    ((type * 7 + approach) * 2 + parity) -> record; records in 5 parallel arrays; copies of _spr_hg / _spr_xn_*."""
 
-    def __init__(self, path: Path = DEFAULT_RS_TABLES):
+    def __init__(self, path: Path = DEFAULT_TABLES / "spr_rs.s"):
         mem, sym = asm_db(path)
         g = lambda name, n: mem[sym[name]:sym[name] + n]
         self.idx = [g(f"_rs_idx{c}", 126) for c in range(3)]
         n = sym["_rs_t0"] - sym["_rs_f"]
         self.a, self.f, self.t = g("_rs_a", n), g("_rs_f", n), [g("_rs_t0", n), g("_rs_t1", n), g("_rs_t2", n)]
         self.nrec, self.size = n, len(mem)
+        self.hg, self.xn_lo, self.xn_hi = g("_rs_hg", 8), g("_rs_xn_lo", 256), g("_rs_xn_hi", 256)
         self.path = Path(path)
+
+    def xn(self, h: int) -> int:
+        v = self.xn_lo[h] | self.xn_hi[h] << 8
+        return v - 0x10000 if v & 0x8000 else v
 
     def record(self, c: int, typ: int, app: int, par: int):
         """(n, t0, x0, snapped, [(OAM tile, attr flip bits $40/$80)]) of a shape, or None when the index says empty."""
@@ -232,13 +242,14 @@ class Builder:
         self.oam = bytearray([HIDE_Y, 0, 0, 0] * 64)   # the 64-entry OAM shadow (all hidden); hidden slots only get their Y byte written
         self.shadow = bytearray(25)               # palette shadow +0..+24 (only owned bytes touched)
         self.prev_pal = PAL_ORDER[0]              # palette of the previous traffic object (fallback 'prev')
-        self.rs_pal = PAL_ORDER[0]                # palette of the roadside demand (hand-off to the roadside builder)
-        self.cloud_pal = PAL_ORDER[0]             # palette of the horizon objects (set by odd_pass, used by even_pass)
+        self.rs_pal = PAL_ORDER[0]                # palette of the roadside demand (constant 1 while RS_AT = 0)
+        self.cloud_pal = CLOUD_PAL                # palette of the horizon objects (fixed)
         self.rsT = None                           # RsTables: roadside build enabled when set (docs/STAGE5_M2B_FORMAT.md)
         self.rs_dst = 0                           # RAM `rs_dst`: Atari missile line of the shape's row 0 (0 = nothing placed / hidden)
         self.rs_known = False                     # reference only: False until the first placement / hide event (state unknown)
-        self.rs_patch_on = True                   # the odd pass rewrites the palette bits of OAM 31-36 (otherwise: stale index)
-        self.sim3 = False                         # SIMULATION: clouds + roadside recoded to pixel value 3 (no entry-1 demand)
+        self.rs_patch_on = RS_AT != 0             # only with RS_AT != 0: the odd pass rewrites the palette bits of OAM 31-36
+        self.rs_x = 0                             # $2D / $2E as the NES placement port leaves them (rs_place; the builder
+        self.rs_app = 0                           # itself reads them from zp)
 
     # --- colour helpers
     def nes(self, atari: int, day: bool, dk: bool = False) -> int:
@@ -332,10 +343,24 @@ class Builder:
         res.stats["odd"] = 0
         return self.collect(res, [(CL0, CL_N)])
 
+    @staticmethod
+    def day_dk(zp) -> bool:
+        """D42 condition of the traffic body (sob_dk): day, not the snow night."""
+        return zp[0x42] != 0 and not (zp[0x42] == 6 and zp[0x30] == 0x0D)
+
+    def rs_colour(self, atari: int, day: bool, dk: bool) -> int:
+        """NES colour of the roadside object: the traffic body rule, except that by day it is never black: where
+        _spr_a2n_dk gives $0F, greys ($22 < $10) take $00 and $10 / $C0 take $09."""
+        v = self.nes(atari, day, dk)
+        if dk and v == 0x0F:
+            v = 0x00 if atari < 0x10 else 0x09
+        return v
+
     def rs_state(self, zp):
-        """Palette demand of the roadside object from game state alone ($2D x != 0: on screen, $22 = its Atari colour byte,
-        night 4 is already in $22): the NES colour or None."""
-        return self.nes(zp[0x22], zp[0x42] != 0) if zp[0x2D] else None
+        """Palette demand of the roadside object: the NES colour of $22 (its Atari colour byte, night 4 is already in $22).
+        Demanded on EVERY odd pass, whether or not an object is on screen ($2D): palette 1 entry 1 then never holds $0F or a
+        car colour when an object appears on the following even frame (user rule: no black roadside by day)."""
+        return self.rs_colour(zp[0x22], zp[0x42] != 0, self.day_dk(zp))
 
     # --- roadside (M2b): docs/STAGE5_M2B_FORMAT.md
     def rs_port(self, zp, prev_zp):
@@ -363,8 +388,38 @@ class Builder:
             self.rs_known = True
         return ev
 
+    def rs_place(self, zp, prev_zp, sizem: int):
+        """The NES placement port _rs_place ($B30F-$B3C8 without the missile copy): rs_dst (as rs_port) plus rs_x ($2D) and
+        rs_app ($2E).  Inputs: $2C $6B $30 $21 $5D $7B and $7B + (row & $FE) (road pair positions), sizem = $9F58."""
+        ev = self.rs_port(zp, prev_zp)
+        if ev == "tune":
+            return ev
+        row = ROW_TAB[(((zp[0x2C] >> 1) & 0x78) | (zp[0x6B] & 7))]
+        if zp[0x30] == 0x0E and row >= 0x54:
+            self.rs_x, self.rs_app = 0, 6
+            return ev
+        if row == 0:
+            return ev
+        self.rs_app = row >> 4
+        push, ty = row >> 2, row & 0xFE
+        pair = zp[0x7B + ty]
+        if zp[0x21] == 0:                                   # $B379
+            v = (((ty >> 1) ^ 0x3F) + 0x19 & 0xFF) + pair
+        elif zp[0x7B] & 0x80:                               # $B366
+            s = ((0x60 - row) & 0xFF) + 0x30
+            s = (s & 0xFF) + (push ^ 0x1F)
+            v = (s & 0xFF) + pair + (s >> 8)
+        else:                                               # $B35D
+            v = push + 4 + pair
+            assert v & 0xFF, "$B364 fall-through (never reached)"
+        x = v & 0xFF
+        if self.rs_app < 2 and sizem:                       # $B3C0: sizem_tab[$2E]; entries 2-5 are 0, approach 6 skips
+            x = (x - 4) & 0xFF
+        self.rs_x = x
+        return ev
+
     def rs_class(self, zp) -> int:
-        return {0xFF: 0, 6: 1, 7: 2}[self.T.hg[zp[0x32] & 7]]
+        return {0xFF: 0, 6: 1, 7: 2}[self.rsT.hg[zp[0x32] & 7]]
 
     def rs_hide_all(self):
         for i in range(RS_N):
@@ -395,7 +450,7 @@ class Builder:
                 if y >= RS_Y_SKIP:
                     info["why"] = "below_band"
                 else:
-                    x16 = self.T.xn(x & (0xFE if snapped else 0xFF))
+                    x16 = self.rsT.xn(x & (0xFE if snapped else 0xFF))
                     p = self.rs_pal if pal is None else pal
                     for i, (tile, fl) in enumerate(ents):
                         xs = x16 + x0 + 8 * i
@@ -411,7 +466,7 @@ class Builder:
         return info
 
     def rs_patch(self):
-        """Odd pass tail: the palette index of the roadside demand may have changed: rewrite bits 0-1 of the attributes of
+        """Only with RS_AT != 0 (not the specified design).  Odd pass tail: the palette index of the roadside demand may have changed: rewrite bits 0-1 of the attributes of
         the roadside sprites that are on screen (Y != $F0)."""
         for i in range(RS_N):
             o = (RS0 + i) * 4
@@ -422,9 +477,9 @@ class Builder:
         return bytes(self.oam[4 * RS0:4 * (RS0 + RS_N)])
 
     def odd_pass(self, zp, cloud_zp=None, rs="state", build_clouds=True):
-        """Traffic (all 7 bands) + clouds + the palettes.  zp: zero page after the odd logic ($00 $02 $30 $32 $42 $43-$49
-        $4C-$52 $53-$59 $62-$68).  rs_col: NES colour of the roadside object if it is on screen (its palette demand, the
-        roadside itself is built elsewhere).  cloud_zp: the zero page whose $31 the clouds use (default zp)."""
+        """Roadside colour demand + traffic (all 7 bands) + clouds + the palettes.  zp: zero page after the odd logic ($00
+        $02 $22 $30 $32 $42 $43-$49 $4C-$52 $53-$59 $62-$68).  rs: "state" (demand from $22), None (no roadside;
+        statistics only) or an NES colour.  cloud_zp: the zero page whose $31 the clouds use (default zp)."""
         T = self.T
         res = Result()
         rs_col = self.rs_state(zp) if rs == "state" else rs
@@ -444,21 +499,12 @@ class Builder:
         slots = [None, None, None]
         self.prev_pal = PAL_ORDER[0]
         res.stats["day"] = int(day)
+        ccol = T.cloud_col[0 if day else 1] if t30 != 0x0E else T.cloud_col[2]
         def demands(k):
             if k == RS_AT and rs_col is not None:                   # roadside demand (built elsewhere)
-                if self.sim3:
-                    p, fb = PAL_ORDER[0], False
-                else:
-                    p, fb = self.alloc(slots, rs_col, res, car_col, True)
+                p, fb = self.alloc(slots, rs_col, res, car_col, True)
                 self.rs_pal = p
                 res.objs.append({"kind": "roadside", "pal": p, "want": rs_col, "fallback": fb, "dist": res.fb_dist[-1] if fb else 0})
-            if k == CLOUD_AT:                                       # horizon objects: always one demand
-                ccol = T.cloud_col[0 if day else 1] if t30 != 0x0E else T.cloud_col[2]
-                if self.sim3:
-                    self.cloud_pal, fb = PAL_ORDER[0], False
-                else:
-                    self.cloud_pal, fb = self.alloc(slots, ccol, res, car_col, True)
-                res.objs.append({"kind": "cloud", "pal": self.cloud_pal, "want": ccol, "fallback": fb, "dist": res.fb_dist[-1] if fb else 0})
         for k in range(7):
             demands(k)
             s0 = TR0 + TR_SLOT[k]
@@ -500,12 +546,13 @@ class Builder:
             res.objs.append({"kind": "traffic", "band": k, "G": G, "idx": idx, "y": y, "n": d[0], "pal": p, "want": want,
                              "fallback": fb, "dist": res.fb_dist[-1] if fb else 0, "c1": c1, "day": day})
         demands(7)
-        # palettes: entry 1 = the allocated colours (unused: $0F), entries 2 and 3 = COLPM3 in all three palettes
+        # palettes: entry 1 = the allocated colours (unused: $0F), entry 2 = COLPM3, entry 3 = COLPM3 except in CLOUD_PAL,
+        # where it is the cloud colour
         for i, p in enumerate(PAL_ORDER):
             b = PAL_BASE[p]
             res.pal[b] = slots[i] if slots[i] is not None else 0x0F
             res.pal[b + 1] = c3n
-            res.pal[b + 2] = c3n
+            res.pal[b + 2] = ccol if p == CLOUD_PAL else c3n
         for a, v in res.pal.items():
             self.shadow[a] = v
         self.shadow[19:22] = bytes((car_col, self.a2n[0x86 >> 1] - (16 if dk else 0), self.a2n[0x86 >> 1] - (16 if dk else 0)))   # M1 _oam_car (decode only)
@@ -519,8 +566,8 @@ class Builder:
 
 # ============================================================================= check against the Atari model
 CLOUDS_EVEN_ONLY = False   # experiment: the odd pass leaves the cloud OAM entries to the even pass (budget option)
-RS_ENABLE = True                  # roadside build + check (needs the tables from `nes_sprite_chr.py rs`)
-RS_TABLES = DEFAULT_RS_TABLES
+RS_ENABLE = True                  # roadside build + check (needs spr_rs.s from `nes_sprite_chr.py gen`)
+RS_TABLES = None                  # None = <tables>/spr_rs.s
 STATE = "zi"            # which zero page feeds the builders: zi = $B55B (input of the shape copy), zo = $B5EF (end of the PMG writes)
 
 
@@ -529,9 +576,9 @@ def check(tables: Path, json_out: Path | None, files=()) -> int:
     import nes_sprite_chr as C
     import spike_a_layout as L
     T = Tables(tables)
-    RT = RsTables(RS_TABLES) if RS_ENABLE and Path(RS_TABLES).exists() else None
+    RT = RsTables(RS_TABLES or Path(tables) / "spr_rs.s") if RS_ENABLE else None
     if RT is not None:
-        C.RS_APPS = 7                    # the sets the roadside tables were generated for (traffic / cloud slots unchanged)
+        assert RT.hg == T.hg and RT.xn_lo == T.xn_lo and RT.xn_hi == T.xn_hi, "bank-5 copies differ from bank 4"
     a2n, a2n_note = load_a2n()
     sky = [int(v) for v in L.sky_a2n(a2n)]
     car, car_ref, car_c, chosen, free, reserved = C.choose()
@@ -621,7 +668,7 @@ def check(tables: Path, json_out: Path | None, files=()) -> int:
                 v = t[rr][c]
                 if v and x + c < 256:
                     tot["rs_tile_pixel_value_not_1"] += int(v != 1)
-                    ref[(ln, x + c)] = b.shadow[PAL_BASE[attr & 3] + 0]
+                    ref[(ln, x + c)] = b.shadow[PAL_BASE[attr & 3] + v - 1]
         return ref
 
     def rs_truth(o, snap):
@@ -652,7 +699,7 @@ def check(tables: Path, json_out: Path | None, files=()) -> int:
                         best[h] = layer
                 for h, layer in best.items():
                     col = o["colours"][layer if len(o["colours"]) > 1 else 0]
-                    v = 1 + layer if o["kind"] == "traffic" else 1
+                    v = 1 + layer if o["kind"] == "traffic" else C.CLOUD_VALUE
                     for c in sm.nes_cols(h):
                         pic[(ln - 7, c)] = (v, col, o["kind"])
         return pic
@@ -660,6 +707,7 @@ def check(tables: Path, json_out: Path | None, files=()) -> int:
     tot = Counter()
     bug_ex = defaultdict(list)
     h_line, h_line_rs, over8 = Counter(), Counter(), Counter()
+    h_line_rom = Counter()
     ncol_hist = Counter()
     cost_odd, cost_even = Counter(), Counter()
     worst_odd = worst_even = worst_fb = (0, None)
@@ -672,10 +720,9 @@ def check(tables: Path, json_out: Path | None, files=()) -> int:
     rs_cost, rs_nhist = Counter(), Counter()
     for path in sm.captures(list(files)):
         bA, bB = Builder(T, a2n), Builder(T, a2n)
-        bN, bS = Builder(T, a2n), Builder(T, a2n)          # N: odd pass does not patch the roadside palette bits; S: SIMULATION value-3 tiles
+        bN = Builder(T, a2n)                               # N: the odd pass never patches the roadside palette bits
         bB.rsT = bN.rsT = RT
         bN.rs_patch_on = False
-        bS.sim3 = True
         prev_even = None
         last_odd = None
         nrec = 0
@@ -695,7 +742,7 @@ def check(tables: Path, json_out: Path | None, files=()) -> int:
             rs_px = 0
             for o in objs:
                 if o["kind"] == "roadside" and any(sm.visible_pixels(o, l) for l in o["rows"]):
-                    model_rs = bA.nes(o["colours"][0] & 0xFE, day)
+                    model_rs = bA.rs_colour(o["colours"][0] & 0xFE, day, Builder.day_dk(zd))
                     rs_px += sum(len(sm.visible_pixels(o, l)) for l in o["rows"])
             if RT is not None and not (zo[0x2F] & 0x80):      # even logic frame: placement port + roadside builder (window A)
                 for b_ in (bB, bN):
@@ -717,6 +764,8 @@ def check(tables: Path, json_out: Path | None, files=()) -> int:
                     fogstat["fog_odd_passes"] += 1
                     fogstat["fog_band5or6_x_nonzero"] += int(any(last_odd[0x43 + k] for k in (5, 6)))
                     fogstat["fog_band5_6_type_nonzero_x_zero"] += int(any(last_odd[0x62 + k] and not last_odd[0x43 + k] for k in (5, 6)))
+                tot["rs_demand_not_palette_1"] += int(any(o["kind"] == "roadside" and o["pal"] != 1 for o in resB.objs))
+                tot["cloud_colour_black_by_day"] += int(Builder.day_dk(last_odd) and resB.pal[PAL_BASE[CLOUD_PAL] + 2] == 0x0F)
                 for (k, ofs, yt) in resA.ytrue:
                     y_ = yrange[k]
                     y_[0], y_[1], y_[2], y_[3] = min(y_[0], ofs), max(y_[1], ofs), min(y_[2], yt), max(y_[3], yt)
@@ -736,8 +785,9 @@ def check(tables: Path, json_out: Path | None, files=()) -> int:
             rs_stat["state_now_differs_from_demand_used"] += int(bB.rs_state(zd) != used)
             anomaly = zd[0x32] == 0 and zd[0xBA:0xC1] != zd[0x62:0x69]   # half-done frame (RE doc section 5)
             tot["anomalous_displays_pixels_not_compared"] += int(anomaly)
-            cntA, whoA, drawnA = sprite_list(bA, zd, objs, False)
-            cntR, whoR, drawnR = sprite_list(bA, zd, objs, True)
+            P, res_p, key_p = (bB, resB, "B") if RT is not None else (bA, resA, "A")     # the builder that matches the ROM
+            cntA, whoA, drawnA = sprite_list(P, zd, objs, False)
+            cntR, whoR, drawnR = sprite_list(P, zd, objs, True)
             mx = max((v for ln, v in cntA.items() if 62 <= ln <= 177), default=0)
             mxr = max((v for ln, v in cntR.items() if 62 <= ln <= 177), default=0)
             h_line[mx] += 1
@@ -746,26 +796,28 @@ def check(tables: Path, json_out: Path | None, files=()) -> int:
                 if v > 8 and 62 <= ln <= 177:
                     over8["+".join(sorted(set(whoR[ln]) - {"dummy"}))] += 1
             ck = cls_key(zd)
-            refA = ref_pic(bA, ck, drawnA)
+            ref_main = ref_pic(P, ck, drawnA)
+            _, _, drawnN = sprite_list(bA, zd, objs, False)
+            refA = ref_pic(bA, ck, drawnN)                          # without the roadside demand (statistics)
             _, _, drawnB = sprite_list(bB, zd, objs, False)
             refB = ref_pic(bB, ck, drawnB)
             exact, snapped = model_pic(objs, zd, False), model_pic(objs, zd, True)
-            spans = [(y + 1, y + 16, xs, xs + 7, kind) for (kind, band, y, xs) in resA.culled]
-            fbA = {("t", o["band"]) if o["kind"] == "traffic" else o["kind"]: o for o in last["A"].objs}
+            spans = [(y + 1, y + 16, xs, xs + 7, kind) for (kind, band, y, xs) in res_p.culled]
+            fbP = {("t", o["band"]) if o["kind"] == "traffic" else o["kind"]: o for o in last[key_p].objs}
 
             def expect(b, key_val, builder):
                 col = key_val[1] & 0xFE
                 return sky[col >> 1] if key_val[2].startswith("cloud") else builder.nes(col, day, key_val[2] == "traffic" and day and not (zd[0x42] == 6 and zd[0x30] == 0x0D))     # D42
-            for key in (set() if anomaly else set(refA) | set(snapped)):
-                a, b = refA.get(key), snapped.get(key)
+            for key in (set() if anomaly else set(ref_main) | set(snapped)):
+                a, b = ref_main.get(key), snapped.get(key)
                 ln, x = key
                 if a and b:
                     tot["px_both"] += 1
                     if a[0] != b[0]:
                         tot["BUG_value"] += 1
                         bug_ex["value"].append((path.name, r["i"], key, a[:2], b[:3]))
-                    elif a[1] != expect(a, b, bA):
-                        o = fbA.get("cloud" if a[2] == "cloud" else ("t", band_of_slot(a[3])))
+                    elif a[1] != expect(a, b, P):
+                        o = fbP.get("cloud" if a[2] == "cloud" else ("t", band_of_slot(a[3])))
                         if o and o["fallback"]:
                             tot["px_colour_fallback_" + a[2]] += 1
                             tot["px_colour_fallback_to_palette2"] += int(a[4] == 2)
@@ -823,14 +875,10 @@ def check(tables: Path, json_out: Path | None, files=()) -> int:
                 maxes["sprites_odd"] = max(maxes["sprites_odd"], len(res.sprites))
                 maxes["clipped_odd"] = max(maxes["clipped_odd"], res.stats["clipped"])
                 maxes["fallbacks_odd_with_rs"] = max(maxes["fallbacks_odd_with_rs"], resB.stats["fallback"])
-            # ----- fallback simulation: clouds + roadside recoded to pixel value 3 (no entry-1 demand)
             if odd:
-                last["S"] = bS.odd_pass(last_odd, cz, build_clouds=False)
-                tot["oddpass_fallback_sim3"] += last["S"].stats["fallback"] > 0
                 tot["oddpass_fallback_with_rs"] += last["B"].stats["fallback"] > 0
                 tot["oddpass_fallback_no_rs"] += last["A"].stats["fallback"] > 0
                 tot["oddpass_total"] += 1
-            tot["disp_fallback_sim3"] += last["S"].stats["fallback"] > 0
             # ----- M2b: roadside pixels (built OAM 31-36 + 8-per-line rule) against the model's missile object
             if RT is not None:
                 o_rs = next((o for o in objs if o["kind"] == "roadside"), None)
@@ -844,16 +892,24 @@ def check(tables: Path, json_out: Path | None, files=()) -> int:
                     tot[pref + "built_sprites"] += info["built"]
                     tot[pref + "disp_" + (info["why"] or "built")] += 1
                     cntS, whoS, drawnS = sprite_list(bb, zd, objs, False, True)
+                    if hard:                                        # the ROM's whole band OAM: car, dummies, traffic, roadside, clouds
+                        mxs = max((v for ln, v in cntS.items() if 1 <= ln <= 177), default=0)
+                        h_line_rom[mxs] += 1
                     rsn = rs_pic(bb, ck, drawnS, tot)
                     truth = rs_truth(o_rs, bool(info.get("snapped"))) if truth_any else {}
                     car_px = {(ln - 7, c) for o in allo if o["kind"] == "car" for ln in o["rows"] for h, _ in sm.pixels(o, ln)
                               for c in sm.nes_cols(h)} if truth or rsn else set()
                     occl_t, occl_n = set(snapped) | car_px, set(refB) | car_px
-                    col_t = bb.nes(o_rs["colours"][0] & 0xFE, day) if truth_any else None
+                    col_t = bb.rs_colour(o_rs["colours"][0] & 0xFE, day, Builder.day_dk(zd)) if truth_any else None
+                    if hard and Builder.day_dk(zd):
+                        nb = sum(1 for v in rsn.values() if v == 0x0F)
+                        if nb:      # black by day: only possible for one display, without a demand in the last odd pass
+                            tot["BUG_rs_black_by_day" if bB.rs_state(zd) == bB.rs_state(last_odd) else "rs_px_black_by_day_stale_demand"] += nb
+                            tot["rs_displays_black_by_day"] += 1
                     # culled sprites: recompute the x positions (the builder keeps only the emitted ones)
                     culled = []
                     if info.get("ents"):
-                        x16 = T.xn(zd[0x2D] & (0xFE if info["snapped"] else 0xFF))
+                        x16 = RT.xn(zd[0x2D] & (0xFE if info["snapped"] else 0xFF))
                         for i in range(info["n"]):
                             xs = x16 + info["x0"] + 8 * i
                             if not 0 <= xs <= 255:
@@ -871,6 +927,7 @@ def check(tables: Path, json_out: Path | None, files=()) -> int:
                                     tot[pref + "px_colour_fallback"] += 1
                                 elif stale:
                                     tot[pref + "px_colour_stale_demand"] += 1
+                                    tot[pref + ("stale_no_demand" if used_rs is None else "stale_colour_changed")] += 1
                                 else:
                                     tot[("BUG_" if hard else "NP_BUG_") + "rs_colour"] += 1
                                     if hard:
@@ -924,18 +981,19 @@ def check(tables: Path, json_out: Path | None, files=()) -> int:
     bad = sum(v for k, v in tot.items() if k.startswith("BUG_"))
     nonempty = [i for i in range(128) if T.desc(T.shp_lo[i] | T.shp_hi[i] << 8)[0] > 0]
     out = {"tables": str(tables), "table_bytes": T.size, "a2n": a2n_note, "state": STATE,
-           "policy": {"FB_MODE": FB_MODE, "CLOUD_AT": CLOUD_AT, "RS_AT": RS_AT}, "counts": dict(tot),
+           "policy": {"FB_MODE": FB_MODE, "CLOUD_PAL": CLOUD_PAL, "RS_AT": RS_AT}, "counts": dict(tot),
            "roadside_demand_from_game_state": dict(rs_stat), "fog": dict(fogstat),
            "demanded_colours_per_odd_pass_with_rs": dict(sorted(ncol_hist.items())),
            "ofs_53_and_true_Y_per_band_[min_ofs,max_ofs,min_Y,max_Y]": yrange,
            "max_sprites_per_line_traffic_cloud_car": dict(sorted(h_line.items())),
+           "max_sprites_per_line_built_oam_incl_roadside": dict(sorted(h_line_rom.items())),
            "max_sprites_per_line_plus_model_roadside": dict(sorted(h_line_rs.items())), "lines_over_8": dict(over8),
            "snap": dict(snapx), "cost_odd_hist": dict(sorted(cost_odd.items())), "cost_even_hist": dict(sorted(cost_even.items())),
            "cost_odd_max": worst_odd, "cost_even_max": worst_even, "cost_odd_max_with_fallbacks": worst_fb,
            "fallback_cycles_assumed": FB_CYCLES, "descriptor_entries_nonempty": len(nonempty),
            "descriptor_entries_exercised": sum(1 for i in nonempty if cover[i]),
            "descriptor_entries_not_exercised": [f"G{i >> 4} par{(i >> 3) & 1} band{i & 7}" for i in nonempty if not cover[i]],
-           "roadside_tables": (str(RS_TABLES) if RT is not None else None), "roadside_table_bytes": (RT.size if RT else 0),
+           "roadside_tables": (str(RT.path) if RT is not None else None), "roadside_table_bytes": (RT.size if RT else 0),
            "roadside_cost_hist_even_builds": dict(sorted(rs_cost.items())), "roadside_sprites_built_hist": dict(sorted(rs_nhist.items())),
            "maxes": dict(maxes), "bug_examples": {k: v[:5] for k, v in bug_ex.items()}, "bugs": bad}
     print(json.dumps(out, indent=1, default=str))
@@ -982,29 +1040,64 @@ def pf_overlap(shotdir: Path, files=()) -> int:
     return 1 if tot["roadside_clock_pixels_hidden_behind_playfield"] else 0
 
 
+def place_check(files=()) -> int:
+    """rs_place (the NES placement port) against the live Atari: on every even non-tune frame $2D, $2E (persistent) of the
+    port = the captured values after the logic (zo)."""
+    import atari_sprite_model as sm
+    a2n = [0] * 128
+    T = Tables(DEFAULT_TABLES)
+    tot = Counter()
+    ex = []
+    for path in sm.captures(list(files)):
+        b = Builder(T, a2n)
+        prev = None
+        started = False
+        for r in sm.records(sm.load(path)):
+            zo = r["zo"]
+            if zo[0x2F] & 0x80:
+                continue
+            if zo[0x5D]:
+                tot["tune_frames"] += 1
+                continue
+            if not started:                                  # unknown history: take the first captured state
+                b.rs_x, b.rs_app, started, prev = zo[0x2D], zo[0x2E], True, zo
+                continue
+            ev = b.rs_place(zo, prev, r["s9f"][0])
+            prev = zo
+            tot["even_frames"] += 1
+            tot["event_" + ev] += 1
+            if (b.rs_x, b.rs_app) != (zo[0x2D], zo[0x2E]):
+                tot["mismatch"] += 1
+                ex.append((path.name, r["i"], ev, b.rs_x, b.rs_app, zo[0x2D], zo[0x2E]))
+                b.rs_x, b.rs_app = zo[0x2D], zo[0x2E]
+    print(json.dumps({"counts": dict(tot), "examples": ex[:10]}, indent=1))
+    return 1 if tot["mismatch"] else 0
+
+
 FB_CYCLES = 130          # per palette fallback of the 'hue' table form (see docs/STAGE5_M2_FORMAT.md, cycle section)
 
 
 def main() -> int:
-    global CLOUD_AT, RS_AT, STATE, FB_MODE, CLOUDS_EVEN_ONLY, RS_ENABLE, RS_TABLES
+    global RS_AT, STATE, FB_MODE, CLOUDS_EVEN_ONLY, RS_ENABLE, RS_TABLES
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=("check", "pf"))
+    ap.add_argument("cmd", choices=("check", "pf", "place"))
     ap.add_argument("files", nargs="*", help="capture files (default: all tests/data/re_sprites_*.json.gz)")
     ap.add_argument("--tables", type=Path, default=DEFAULT_TABLES)
     ap.add_argument("--json", type=Path)
-    ap.add_argument("--cloud-at", type=int, default=CLOUD_AT)
     ap.add_argument("--rs-at", type=int, default=RS_AT)
     ap.add_argument("--state", choices=("zi", "zo"), default=STATE, help="zero page that feeds the builders")
     ap.add_argument("--fb", choices=("hue", "nearest", "prev"), default=FB_MODE)
     ap.add_argument("--clouds-even-only", action="store_true")
-    ap.add_argument("--rs-tables", type=Path, default=DEFAULT_RS_TABLES, help="roadside tables (tools/nes_sprite_chr.py rs)")
+    ap.add_argument("--rs-tables", type=Path, help="roadside tables (default: <tables>/spr_rs.s)")
     ap.add_argument("--no-rs", action="store_true", help="skip the roadside build and its check")
     a = ap.parse_args()
     RS_ENABLE, RS_TABLES = not a.no_rs, a.rs_tables
     CLOUDS_EVEN_ONLY = a.clouds_even_only
-    CLOUD_AT, RS_AT, STATE, FB_MODE = a.cloud_at, a.rs_at, a.state, a.fb
+    RS_AT, STATE, FB_MODE = a.rs_at, a.state, a.fb
     if a.cmd == "pf":
         return pf_overlap(ROOT / "build" / "scratch" / "sprite_shots", a.files)
+    if a.cmd == "place":
+        return place_check(a.files)
     return check(a.tables, a.json, a.files)
 
 

@@ -3,7 +3,9 @@
   "idx": 378,
   "records": 229,
   "record_bytes": 1145,
-  "total": 1523
+  "hg": 8,
+  "xn": 512,
+  "total": 2043
  },
  "format": "docs/STAGE5_M2B_FORMAT.md",
  "shapes": {

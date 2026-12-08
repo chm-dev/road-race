@@ -8,7 +8,8 @@
 ;   _oam_after_kernel window B start (src/main.c, right after rd_kernel): the last logic was odd -> traffic + sprite palettes (bank 4,
 ;                     oam_traffic.s, through the _oam_traffic_call trampoline)
 ;   _oam_after_wait   window A after rd_wait, both parities: clouds (bank 4, _oam_even_call) + the player car (M2: the car moved here from
-;                     window B so that the even logic's palette write keeps its deadline)
+;                     window B so that the even logic's palette write keeps its deadline); M2b: after an even logic also the
+;                     roadside (bank 5, roadside.s _oam_roadside_call)
 ;   _oam_car          OAM entries 4-6 = player car (8x16, double width = 24 px = 3 sprites, tiles from the set's
 ;                     fixed slots, gen/spr_tab.s), sprite palette 2 (P0 colour, P1 $86)
 ;   _spr_upload       per-leg set (gen/spr_data.s, bank 4) -> CHR-RAM bank 1 $1000 pairs; display off only
@@ -27,6 +28,7 @@
         .globl  _pc_wy, _pc_r172, _oc_f, _oc_x, _oc_hide
 .if CHR_BAND_BANK
         .globl  _oam_nocar_mask, _oam_traffic_call, _oam_even_call, _oam_traffic, _oam_even, __current_bank, _spr_cloud_pal, sob_k2
+        .globl  _oam_roadside_call, _rs_dst
 .endif
         .globl  .identity, __crt0_paletteShadow, _rd_a2n, _rd_pad, _rd_porta, _rd_test_ctl
         .globl  _spr_car_t, _spr_car_a, _spr_class, _spr_set_lo, _spr_set_hi, _spr_set_n, _spr_pairs
@@ -125,13 +127,17 @@ _oam_after_kernel::
 .endif
 
 ; window A, after rd_wait, BOTH parities (the logic that just ended is in the same display frame as the next kernel / DMA):
-; clouds (from $30 / $31, palette 1) and the player car (M1; its wheels ran inside the logic).  The odd logic ends by line 11-22
+; clouds (from $30 / $31, palette 1), the player car (M1; its wheels ran inside the logic) and, after an EVEN logic, the
+; roadside object (M2b, bank 5; placed by that logic).  The odd logic ends by line 11-22
 ; (design worst 45): ~1.1k cycles here still end before the hit on line 59.
 _oam_after_wait::
 .if CHR_BAND_BANK
         jsr     _oam_even_call
         jsr     _oam_car
-        jmp     _oam_test_mask
+        bit     g_2F
+        bmi     1$
+        jsr     _oam_roadside_call
+1$:     jmp     _oam_test_mask
 .else
         rts
 .endif
@@ -194,6 +200,8 @@ _oam_dummies_init::
         sta     _spr_cloud_pal
         lda     #0xFF                   ; invalidate the builder's setup cache (oam_traffic.s)
         sta     sob_k2
+        lda     #0x00                   ; no roadside shape (sub_8000 clears the missile page; $2D / $2E stay)
+        sta     _rs_dst
         ldx     #4*DUMMY_SLOT
 1$:     lda     #DUMMY_Y
         sta     OAM,x
@@ -209,7 +217,7 @@ _oam_dummies_init::
         inx
         cpx     #4*(DUMMY_SLOT+DUMMIES)
         bne     1$
-        lda     #HIDE_Y                 ; roadside region 31-36 (not built yet) and the unused 43-63: hidden once
+        lda     #HIDE_Y                 ; roadside region 31-36 and the unused 43-63: hidden (34-36 never used)
         ldx     #4*31
 2$:     sta     OAM,x
         inx

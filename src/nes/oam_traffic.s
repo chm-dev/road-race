@@ -9,11 +9,12 @@
 ;
 ;   _oam_traffic  window B after the odd logic: palette demands + traffic OAM slots 15-30 (band k: first slot
 ;                 {0,3,6,8,10,12,14}, cap {3,3,2,2,2,2,2}) + the 9 sprite palette shadow bytes (palettes 1, 3, 0)
-;   _oam_even     window A after the logic of EITHER parity: the clouds (OAM 37-42, palette chosen by the last odd pass,
-;                 always 1 while the horizon colour is the first demand).  Same display frame as the window B build: the odd
+;   _oam_even     window A after the logic of EITHER parity: the clouds (OAM 37-42, always palette 1: their tiles use
+;                 pixel value 3 and the odd pass puts the cloud colour in entry 3 of palette 1).  Same display frame as the window B build: the odd
 ;                 logic's state is unchanged between its end and window B.  Moved out of window B to save ~600 cycles.
 ;
-; Roadside (OAM 31-36) is NOT built yet: its palette demand ($2D / $22 are not in the NES state) is left out.
+; M2b: the roadside object (OAM 31-36, roadside.s, bank 5) gets its colour ($22) as the FIRST demand of every odd pass,
+; i.e. always palette 1: its OAM attributes never need a patch.
 ;
 ; Speed notes (budget ~3,900 cycles): the sprites of an object are emitted by two tight loops chosen by the sign of the
 ; object's 16-bit x (x16 hi = 0: the first clipped sprite ends the object, descriptors are sorted by dx; hi = $FF: the left
@@ -22,7 +23,7 @@
         .module oam_traffic
 
         .globl  _oam_traffic, _oam_even
-        .globl  g_00, g_02, g_30, g_31, g_32, g_42, g_43, g_4C, g_53, g_62
+        .globl  g_00, g_02, g_22, g_30, g_31, g_32, g_42, g_43, g_4C, g_53, g_62
         .globl  _rd_a2n, __crt0_paletteShadow
         .globl  _spr_shp_lo, _spr_shp_hi, _spr_cloud_dl, _spr_hg, _spr_c3_day, _spr_c3_night, _spr_c2
         .globl  _spr_cloud_col, _spr_xn_lo, _spr_xn_hi, _spr_fb, _spr_a2n_dk
@@ -58,13 +59,14 @@ sob_k0::        .ds 1                   ; setup cache key: $42, $32, $30, $00 >=
 sob_k1::        .ds 1
 sob_k2::        .ds 1
 sob_k3::        .ds 1
+sob_ccol::      .ds 1                   ; horizon (cloud) colour -> palette 1 entry 3
 sob_one::       .ds 1                   ; alloc: non-zero = one-colour object (may fall back to the car palette)
 sob_cl::        .ds 1                   ; non-zero = placing a cloud (palette preset in ob_pa)
 sob_w::         .ds 1                   ; alloc: wanted colour
 sob_wh::        .ds 1                   ; its hue
 sob_best::      .ds 1                   ; alloc fallback: best distance
 sob_bi::        .ds 1                   ; its slot
-_spr_cloud_pal:: .ds 1                  ; palette of the horizon objects (set by the odd pass, used by the even pass)
+_spr_cloud_pal:: .ds 1                  ; palette of the horizon objects (1, set by _oam_dummies_init)
 
         .area   _CODE_4
 
@@ -154,20 +156,20 @@ _oam_traffic::
         jsr     ob_setup
         lda     #0
         sta     sob_cl
-        lda     g_30                    ; demand 0: the horizon colour (always palette 1: nothing loaded yet)
-        cmp     #0x0E
-        bne     1$
-        lda     _spr_cloud_col+2
-        jmp     3$
-1$:     lda     sob_day
-        beq     2$
-        lda     _spr_cloud_col
-        jmp     3$
-2$:     lda     _spr_cloud_col+1
-3$:     ldx     #1
-        stx     sob_one
-        jsr     ob_alloc
-        sta     _spr_cloud_pal
+        lda     g_22                    ; demand 0: the roadside colour, on EVERY odd pass (no test of $2D)
+        jsr     ob_nes                  ; the traffic body rule (D42 / D38)
+        cmp     #0x0F
+        bne     8$
+        ldx     sob_dk
+        beq     8$                      ; night / snow night: black allowed
+        lda     #0x00                   ; by day never black: greys $00-$08 -> $00
+        ldx     g_22
+        cpx     #0x10
+        bcc     8$
+        lda     #0x09                   ; day $10, $C0
+8$:     sta     ob_S                    ; first demand = slot 0 = palette 1 (nothing loaded yet: no fallback)
+        jsr     ob_hue
+        sta     ob_Sh
         BANDM   0, 60, 72, 1
         BANDM   1, 72, 84, 0
         BANDM   2, 84, 92, 0
@@ -175,13 +177,14 @@ _oam_traffic::
         BANDM   4, 100, 108, 0
         BANDM   5, 108, 116, 0
         BANDM   6, 116, 124, 0
-bend:   lda     sob_c3n                 ; palettes: entry 1 = the allocated colour ($0F unused), 2 and 3 = COLPM3
+bend:   lda     sob_c3n                 ; palettes: entry 1 = the allocated colour ($0F unused), 2 and 3 = COLPM3 (+18: below)
         sta     __crt0_paletteShadow+17
-        sta     __crt0_paletteShadow+18
         sta     __crt0_paletteShadow+23
         sta     __crt0_paletteShadow+24
         sta     __crt0_paletteShadow+14
         sta     __crt0_paletteShadow+15
+        lda     sob_ccol                ; palette 1 entry 3 = the cloud colour
+        sta     __crt0_paletteShadow+18
         ldx     #0x0F
         lda     ob_S
         cmp     #0xFF
@@ -341,6 +344,16 @@ ob_setup:
         sta     sob_k3
         jmp     ob_setfull
 ob_setfull:
+        ldx     #2                      ; cloud colour: fog 2, else day 0 / night 1
+        lda     g_30
+        cmp     #0x0E
+        beq     90$
+        ldx     #0
+        lda     g_42
+        bne     90$
+        inx
+90$:    lda     _spr_cloud_col,x
+        sta     sob_ccol
         lda     g_42
         sta     sob_day
         cmp     #6                      ; D42: snow night keeps the night rules

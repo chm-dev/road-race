@@ -3,19 +3,19 @@
  "even_frames": 3030,
  "odd_frames": 3029,
  "nmis": 6573,
- "logic_even_mean": 7077,
+ "logic_even_mean": 7264,
  "logic_odd_mean": 8285,
  "nmi": {
   "min": 880,
-  "max": 2186
+  "max": 2185
  },
  "win_a": {
-  "min": 7352,
+  "min": 7344,
   "max": 65535
  },
  "kpoll": {
-  "min": 2254,
-  "max": 6398
+  "min": 1792,
+  "max": 6391
  },
  "band": {
   "min": 13542,
@@ -26,12 +26,12 @@
   "max": 7078
  },
  "logic_even": {
-  "min": 6548,
-  "max": 7698
+  "min": 6659,
+  "max": 7902
  },
  "logic_odd": {
   "min": 6582,
-  "max": 10986
+  "max": 10987
  },
  "free_b": {
   "min": 35,
@@ -55,7 +55,7 @@
  },
  "colours": {
   "min": 1589,
-  "max": 6812
+  "max": 6810
  },
  "zone": {
   "min": 637,
@@ -110,12 +110,12 @@
   "max": 241
  },
  "overrun_logic": {
-  "min": 6548,
-  "max": 10986
+  "min": 6659,
+  "max": 10987
  },
  "idle": {
-  "min": 2254,
-  "max": 12815
+  "min": 1792,
+  "max": 12471
  },
  "off59_dot": {
   "min": 264,
@@ -143,7 +143,7 @@
  },
  "ds_dash": {
   "min": 373,
-  "max": 3384
+  "max": 3389
  },
  "nmi_stripes": {
   "min": 0,
@@ -171,27 +171,27 @@
  },
  "logic_end_a": {
   "min": 0,
-  "max": 22
+  "max": 24
  },
  "logic_end_b": {
   "min": 237,
   "max": 260
  },
  "nmi_sky": {
-  "min": 1579,
-  "max": 2186
+  "min": 1578,
+  "max": 2185
  },
  "speed": {
   "min": 112,
   "max": 300
  },
  "logic_even_78": {
-  "min": 7020,
-  "max": 7698
+  "min": 7217,
+  "max": 7902
  },
  "logic_odd_78": {
   "min": 7781,
-  "max": 9422
+  "max": 9417
  },
  "counters": {
   "pal179_bad": 0,
@@ -210,7 +210,7 @@
   "frames_78": 675
  },
  "nmi_long": {
-  "cycles": 2186,
+  "cycles": 2185,
   "nmi": 6402,
   "stripes": 0,
   "sky_jobs_in": 3,
@@ -219,14 +219,14 @@
  },
  "logic_end_parity": {
   "even": {
-   "end_a_max": 22,
-   "end_b_max": 260,
-   "frames_ending_in_a": 3019
+   "end_a_max": 24,
+   "end_b_max": 0,
+   "frames_ending_in_a": 3030
   },
   "odd": {
    "end_a_max": 21,
    "end_b_max": 260,
-   "frames_ending_in_a": 1367
+   "frames_ending_in_a": 1366
   }
  },
  "sky_pending": {

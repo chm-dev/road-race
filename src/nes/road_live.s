@@ -37,6 +37,7 @@
         .globl  _rd_jk_build, _atari_geometry, _atari_accumulate, _rd_state_init
         .globl  _rd_road_step, _rd_curve, _rd_curve_step, _rd_even_geo, _rd_ogeo_begin, _rd_ogeo_end
         .globl  _tr_police_hold, _tr_objects, _tr_roadside, _tr_seed, _rd_top_x, _tr_hazard_attr, g_62, _rd_geo_ok, _rd_geo_5E, _rd_geo_60
+        .globl  _rs_place_call
         .globl  __crt0_paletteShadow, _sys_time, _pc_wheels
         .globl  _rd_var, _rd_a2n, _rd_a2n_sky, _rd_ref_t, _rd_kh, _T1400, _T9273, _T90E1, _T91E1
         .globl  g_5E, g_60, g_6D, g_26, g_28, g_5F, g_2F, g_09, g_0A
@@ -177,6 +178,7 @@ _rd_geo_end::
         jsr     _rd_jk_build            ; a0_k = D_k - p_k (replaces road_dl_build $B5F9)
 _rd_jk_end::
         jsr     _tr_roadside            ; B280-B30E roadside step (traffic.s)
+        jsr     _rs_place_call          ; B30F-B3C8 roadside placement (roadside.s, PRG bank 5)
         jmp     rdf_end
 rdf_odd:
         jsr     rd_markings             ; odd frames

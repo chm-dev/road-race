@@ -1,45 +1,45 @@
-# Next-session prompt (paste into a fresh Claude Code session; fill in the USER DECISIONS block first)
-
 You are the orchestrator for the Road Race NES port. Read HANDOFF.md first, then AGENTS.md, then BUGS&FEATS.md (top
-entries), then docs/STAGE5_OAM_DESIGN.md (sec 7), docs/STAGE5_M2_FORMAT.md and PORTING_PLAN.md (D35-D43) as needed.
+entries), then docs/STAGE5_ORDER.md (sec 3), docs/STAGE5_SPEED_RE.md (sec 6) and docs/ATARI_RE_SPEC.md (collision, skid
+5i, hazard sections: grep, do not read whole) as needed.
 
-State (2026-12-08): `roms/road_race.nes` = M2 sprites + D42/D43 colours, PLAYTEST PASSED by the user. Baseline copy with old
-colours: `roms/road_race_m2_unplayed.nes`. The M2b roadside Python reference is DONE and verified (docs/STAGE5_M2B_FORMAT.md,
-tools/nes_oam_ref.py, tools/host_oam_build.py --rs, tests/data/nes_roadside_tables*); do not redo it. The asm is not written.
+State (2026-12-08): `roms/road_race.nes` = M2b (sprites incl. roadside, D44-D46), PLAYTEST PASSED by the user (no
+per-item notes). Copy: `roms/road_race_m2b_passed.nes/.noi/.map`. Do not overwrite it. Check `git status`: session 7 work
+may still be uncommitted (the user commits).
 
-USER DECISIONS (ask first if blank): <recode cloud + roadside tiles to pixel value 3: yes/no (recommended yes, fallback
-displays 32 % -> 2 %)>  <roadside table variant: B without the parity bit is the only one that fits bank 4 (1,490 B free)>
-PLAYTEST NOTES (user may add): <anything seen in play>
+USER DECISIONS / PLAYTEST NOTES (user may add): <stray pixels below the road band: fix or accept? anything else seen>
 
-Work for this session:
-1. Get the two decisions above (recommend, bring the numbers), then M2b roadside asm to docs/STAGE5_M2B_FORMAT.md:
-   persistent `rs_dst`, tile sets regenerated with RS_APPS = 7, odd-pass palette patch of OAM 31-36, `_rs_dst`,
-   `_spr_rs_pal`, `_oam_roadside_call`. Roadside LAST in OAM (D36), in front (D38); roadside colour is not darkened by D42
-   (decide). Budgets: odd build 3,884 of 3,900 cycles (16 left; demand + patch ~100-170: move the patch out of window B
-   or raise the bound with a Mesen pal_late / overrun measurement), even window A deadline (Mesen pal_late_even must stay 0),
-   bank 4 1,490 B, fixed bank 135 B, ZP 19, RAM 420. ZP temps in .area _ZP and global (::); do not touch $A0:$A1, $7C,
-   $7D-$E5. Extend the host differential to OAM 31-36 (host_oam_build.py --rs build) with 0 mismatches.
-2. Open check: nes_oam_m2.mjs line-179 FAIL (12 px, cp01): compare state $43-$59 + OAM 15-30 across builds.
-3. When M2b is built, produce a playtest ROM and an exact checklist; the user runs it. Then collisions (read $11),
-   crash/skid, fuel/pump/police rest (postponed bugs: police pull-over at 120-140 mph, fuel drains while stopped),
-   hour_update/tod (docs/STAGE5_ORDER.md). Sound is Stage 7 (optional: one Altirra agent captures POKEY in real play,
-   Python/docs only).
-Notes: `nes_oam_ref.py check` needs `--tables src/nes/gen`; `build.ps1 -ChrBank 0` overwrites roms/road_race.nes (copy it
-to road_race_chrbank0.*, then rebuild the default); nes_oam_m1/m2 take an output dir, not a ROM; smoke takes > 10 min
-(run it in the background, last); the user keeps the game pad off while Mesen suites run.
+Work for this session: Stage 5 step 4, COLLISIONS (then step 5, crash / skid).
+1. RE + Python model first: `$A319-$A39C` and the DLI latches `$0F` (P1PL) / `$10` (M0PL|M3PL), what reads `$11`, hazard
+   contact `$A344-$A392`, skid `$69`. The latches come from GTIA pixel overlap on the Atari, so the NES needs a software
+   test: P1 outline vs P2/P3, M0/M3 (roadside) vs P0, 13 rows. This was read from the listing only: validate it against
+   Altirra traces in real play (contact with traffic, roadside, rain hazard; `re_rain_drive` setup). One trace at a time.
+2. Spec + byte-exact Python reference, then asm, then host differential, then Mesen, then timing.
+   PLACEMENT: the design put collisions (~0.4 KB code + ~1 KB table) in bank 4, which now has only 1,289 B free. Bank 5
+   has 13,829 B, bank 6 is empty. Decide this in the spec. Cycles: ~0.15k typical, ~1-2k on a contact frame
+   (estimates from FEASIBILITY); odd build is at 3,827 of 3,900, so collisions must not go into window B.
+   Budgets: fixed bank 132 B, _FIXHI 197, ZP 19, RAM 408.
+3. Contact has consequences already ported partly (speed rules): list what turns on when collisions go live, including
+   the police pull-over at 120-140 mph and fuel drain while stopped (BUGS&FEATS, postponed).
+4. BEFORE crash / skid art: normal tile sets are 118 / 117 of 118 pairs. Bring the user options with numbers.
+5. Open, take when cheap: explain `pal_late_odd` 528 (530 before M2b); rain / construction legs cannot be reached in
+   play (nothing sets `$32`): consider a test helper so they can be play-tested.
+6. When built: playtest ROM + exact checklist (take the key presses from the source, only steps that can be done); the
+   user runs it. Later: fuel / pump / police rest, `hour_update`/`tod`, leg arrival. Sound is Stage 7.
 
-Orchestration rules (worked in sessions 5-6):
-- Disjoint file ownership per subagent. Python-only agents (models, tables, references, docs) run in parallel with the
-  building agent; exactly ONE agent runs .\build.ps1 (-Gen rewrites src/nes/gen/*) and uses Mesen (9100; 9101 spikes);
-  Altirra one agent at a time; stop only the emulator PID you started. Subagents never edit HANDOFF.md, PROGRESS.md,
-  BUGS&FEATS.md, PORTING_PLAN.md, AGENTS.md, docs/ATARI_RE_SPEC.md, docs/atari_labels.json. No commits/add/push; work on main.
-- Pattern that worked: spec + byte-exact Python reference first (validated against the Atari model/captures), then the
-  asm written to it and checked by a differential run in the host 6502 harness (tools/host_oam_build.py: store trap,
-  cycle bound, 11,300 displays), then Mesen checks (nes_oam_m2.mjs etc.), then timing (nes_oam_measure.mjs).
+Notes: `build.ps1 -ChrBank 0` overwrites roms/road_race.nes (copy to road_race_chrbank0.*, rebuild the default);
+nes_oam_m1/m2 take an output dir, not a ROM; nes_oam_dash needs ABSOLUTE rom paths; nes_oam_m2 has 1 known FAIL (line
+179); smoke takes > 10 min (background, last; it rewrites tests/data/nes_stage4_*.json); probes read variables by `.noi`
+symbol (`g_2D`), not Atari address; the user keeps the game pad off while Mesen suites run.
+
+Orchestration rules (worked in sessions 5-7):
+- Disjoint file ownership per subagent. Python/spec agent first, then exactly ONE agent runs .\build.ps1 and uses Mesen
+  (9100; 9101 spikes); Altirra one agent at a time; stop only the emulator PID you started. Subagents never edit
+  HANDOFF.md, PROGRESS.md, BUGS&FEATS.md, PORTING_PLAN.md, AGENTS.md, docs/ATARI_RE_SPEC.md, docs/atari_labels.json.
+  No commits/add/push; work on main.
 - Treat subagent reports as claims: re-run the key checks yourself (zp check, host differential, smoke 80/80,
-  nes_oam_m1/m2/dash with ABSOLUTE rom paths) before reporting. Report failures with output, skipped steps as skipped.
-- Tests: use hardResetPaused() (tests/nes_probe.mjs) for a deterministic start; RR_ROM=<rom> runs a suite on another
-  build; ask the user to keep the game pad off while Mesen suites run; run the playtest-ROM smoke LAST (it rewrites
-  tests/data/nes_stage4_*.json and nes_mesa_shots.json).
+  nes_oam_m1/m2/dash) before reporting. Report failures with output, skipped steps as skipped.
+- Verify budget claims before asking the user to choose (session 7: one offered option did not fit, a better one was in
+  an empty bank).
 - Pause only for the user's decisions or a ROM ready to play. At session end: rewrite HANDOFF.md (~100 lines), append
-  one PROGRESS.md entry (Add-Content, do not read it), update BUGS&FEATS.md and PORTING_PLAN.md, say which ROMs were rebuilt.
+  one PROGRESS.md entry (Add-Content, do not read it), update BUGS&FEATS.md and PORTING_PLAN.md, say which ROMs were
+  rebuilt.

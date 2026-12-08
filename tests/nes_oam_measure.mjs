@@ -9,6 +9,7 @@
  *   - every CPU write to the shadow OAM $0200-$02FF: slot, scanline, whether an NMI fell inside one frame's writes;
  *   - palette deadline: cycles _rdk_done -> each logic write to the palette shadow / _rd_mask_top before the NMI, and
  *     the writes that land after it (shown one frame late).
+ *   - spare_* = cycles rd_kernel entry (end of the window A work) -> sprite-0 hit; aw_end_* = scanline of that entry;
  * OAM_APPROACH=1 adds a city approach (START = drift end, rise, skyline upload, arrival).
  * Own Mesen on :9100 (stopped at the end), mailbox RAM $0700-$07FF.  Does NOT write tests/data or shots.
  *
@@ -16,7 +17,7 @@
  */
 import fs from 'node:fs';
 import { callTool, readBytes, writeBytes, symbolsFromNoi, requireSymbol } from './mcp_client.mjs';
-import { ROM, NOI, startMesen, stopMesen, loadRom } from './nes_probe.mjs';
+import { ROM, NOI, startMesen, stopMesen, loadRom, hardResetPaused } from './nes_probe.mjs';
 
 const OUT = process.argv[2] || null;
 const MB = 0x0700;
@@ -27,9 +28,10 @@ const u16 = (b, o) => b[o] | (b[o + 1] << 8);
 
 // min/max pairs (u16 each), then counters, then histograms
 const PAIRS = ['logic_even', 'logic_odd', 'idle_even', 'idle_odd', 'freeA_even', 'freeA_odd', 'win_b', 'nmi',
-    'rs_odd', 'ds_dash', 'odd_minus_rs', 'odd_minus_rs_ds', 'rs_even', 'dash_oam_sl', 'hit_sl', 'kpre', 'palw_even', 'palw_odd', 'nmi_even', 'nmi_odd', 'nmi_sky', 'nmi_end_sl', 'str_even', 'str_odd'];
+    'rs_odd', 'ds_dash', 'odd_minus_rs', 'odd_minus_rs_ds', 'rs_even', 'dash_oam_sl', 'hit_sl', 'kpre', 'palw_even', 'palw_odd', 'nmi_even', 'nmi_odd', 'nmi_sky', 'nmi_end_sl', 'str_even', 'str_odd',
+    'spare_even', 'spare_odd', 'aw_end_even', 'aw_end_odd'];
 const CNTS = ['frames', 'even_n', 'odd_n', 'even_fullpass', 'oam_w0', 'oam_w13', 'oam_w4', 'oam_torn', 'oam_wA', 'oam_wB',
-    'odd_endA', 'even_endA', 'odd_endA_max', 'even_endA_max', 'odd_endB_max', 'even_endB_max', 'kernel_n', 'dispoff', 'dispoff_at', 'anom', 'anom_at', 'anom_kind', 'anom_v', 'anom_sl', 'anom_dn', 'pal_late_even', 'pal_late_odd', 'pal_other'];
+    'odd_endA', 'even_endA', 'odd_endA_max', 'even_endA_max', 'odd_endB_max', 'even_endB_max', 'kernel_n', 'dispoff', 'dispoff_at', 'anom', 'anom_at', 'anom_kind', 'anom_v', 'anom_sl', 'anom_dn', 'pal_late_even', 'pal_late_odd', 'pal_other', 'overrun_even', 'overrun_odd'];
 const NB = 16, BW = 512;     // idle histograms: 16 buckets of 512 cycles
 const P0 = 0, C0 = PAIRS.length * 4, H0 = C0 + CNTS.length * 2, X0 = H0 + 2 * NB * 2;   // X0: odd max per $C2 (8 u16)
 
@@ -95,11 +97,14 @@ on(A.fe, function() local c, sl = now()
   end
   t.last = {c = c, n = nmicyc, odd = odd}
   t.fb = nil end)
-on(A.ke, function() local c = now(); t.ke = c end)
+on(A.ke, function() local c, sl = now(); t.ke = c; t.kpar = nil
+  -- window A ends here (main calls rd_kernel right after oam_after_wait): scanline (0 = still in vblank / pre-render)
+  if t.last then t.kpar = t.last.odd; if sl < 0 or sl >= 178 then sl = 0 end; upd(t.kpar and 'aw_end_odd' or 'aw_end_even', sl) end end)
 on(A.hit, function() local c, sl = now()
   if taint > 0 then taint = taint - 1 end
   upd('hit_sl', sl); inc('kernel_n')
   if t.ke then upd('kpre', c - t.ke) end
+  if t.ke and t.kpar ~= nil then upd(t.kpar and 'spare_odd' or 'spare_even', c - t.ke); t.kpar = nil end
   local L = t.last
   if L and (c - L.c) < 20000 then
     local idle = (c - L.c) - (nmicyc - L.n)
@@ -138,6 +143,8 @@ local function palw(addr, val)
 end
 emu.addMemoryCallback(palw, WR, PS, PS + 24)
 emu.addMemoryCallback(palw, WR, MT, MT)
+-- logic still running at the NMI (road_live.s _rd_wait; the ROM's counter is 8 bit and wraps), by parity
+emu.addMemoryCallback(function() if (rd(G2F) & 0x80) ~= 0 then inc('overrun_odd') else inc('overrun_even') end end, WR, ${S('rd_overruns')}, ${S('rd_overruns')})
 local function w16(a, v) if v > 65535 then v = 65535 end; if v < 0 then v = 0 end
   emu.write(a, v & 255, emu.memType.nesMemory); emu.write(a + 1, (v >> 8) & 255, emu.memType.nesMemory) end
 emu.addEventCallback(function()
@@ -177,7 +184,7 @@ async function main() {
     await startMesen();
     try {
         await loadRom();
-        await callTool('mesen_reset', { type: 'hard' });
+        await hardResetPaused();                 // deterministic start (two ROMs must see the same drive)
         await step(90);
         await writeBytes(S('rd_test_ctl'), [1]);
         await writeBytes(S('rd_test_pad'), [0]);
@@ -218,6 +225,7 @@ async function main() {
         const res = { frames_stepped: frames };
         PAIRS.forEach((n, i) => { res[n] = { min: u16(raw, P0 + i * 4), max: u16(raw, P0 + i * 4 + 2) }; });
         CNTS.forEach((n, i) => { res[n] = u16(raw, C0 + i * 2); });
+        res.overrun_even >>= 1; res.overrun_odd >>= 1;       // the counter is an INC: two bus writes per overrun
         res.hist_idle_even = [...Array(NB).keys()].map(i => u16(raw, H0 + i * 2));
         res.hist_idle_odd = [...Array(NB).keys()].map(i => u16(raw, H0 + NB * 2 + i * 2));
         res.odd_max_by_objects = [...Array(8).keys()].map(i => u16(raw, X0 + i * 2));

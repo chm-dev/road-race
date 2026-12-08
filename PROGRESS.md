@@ -290,3 +290,20 @@ History and rationale log. `HANDOFF.md` is the current state. Do not rewrite or 
 
 ### 2026-12-08 - Playtest 2 passed (M2 + D42/D43)
 - User: "Playtest passed" for `roms/road_race.nes` (M2 sprites, grey day road, darker cars, white markings). No per-item notes. BUGS&FEATS M1, M2, D42, D43 marked [x]; the `nes_oam_m2` line-179 check stays open (test question). M2b recode / table-variant decisions still open. Docs and `NEXT_SESSION_PROMPT.md` rewritten for the M2b asm session.
+
+### 2026-12-08 - Session 7: M2b roadside sprites built (D44-D46), not play-tested
+- Decisions (user): recode cloud tiles only to pixel value 3; faithful roadside tables with the code in empty PRG bank 5;
+  roadside darkened by day like the cars.
+- Found before asking: the planned "recode cloud + roadside" overflowed the 118-pair sets by 2, silently, because
+  `nes_sprite_chr.py choose()` checked size before unifying the fixed block (fixed). Banks 5-6 were empty, so the
+  "only variant B fits" limit applied to bank 4 only.
+- Python/spec agent, then building agent. New `src/nes/roadside.s`; `oam_traffic.s`, `sprites.s`, `road_live.s`,
+  `traffic.s`, `build.ps1`. Roadside colour is now the first palette demand (no OAM patch needed).
+- Checks: smoke 80/80, host differential 293,800 values 0 mismatches, m1/dummies/dash pass, odd build max 3,827/3,900,
+  `pal_late_even` 0. `nes_oam_m2` 1 FAIL = line-179 spill, now explained: rear wheels of a near car, clip dummies start
+  at line 180; deterministic on the passed ROM. No cross-build A/B (old ROM has no .noi).
+- ROMs rebuilt: `roms/road_race.nes`, `roms/road_race_chrbank0.*`. Preserved: `roms/road_race_m2_passed.*`.
+
+### 2026-12-08 - M2b playtest passed
+- The user's playtest of `roms/road_race.nes` (sprites incl. roadside, D44-D46) passed; no per-item notes. Copy kept as
+  `roms/road_race_m2b_passed.*`. Wrote `NEXT_SESSION_PROMPT.md` for Stage 5 step 4 (collisions). No ROM rebuilt.

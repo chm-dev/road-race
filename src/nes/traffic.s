@@ -38,6 +38,7 @@
         .globl  g_02, g_00, g_0B, g_09, g_15, g_16, g_17, g_11, g_1B, g_1F, g_5F, g_76, g_5C, g_5D, g_23, g_63
         .globl  g_FC, g_62, g_4C, g_4D, g_43, g_53, g_68, g_52, g_32, g_34, g_5E, g_24, g_ADD3, g_ADD4, g_3D, g_79
         .globl  g_30, g_75, g_5B, g_26, g_3F, g_BDB6, g_6D, g_2C, g_6B, g_20, g_21, g_22, g_9F58
+        .globl  _rs_dst
 
         .area _BSS
 _tr_lfsr::      .ds 2                   ; D34: shared RANDOM generator state (never 0)
@@ -537,7 +538,8 @@ _tr_roadside::
         cmp     #0x07
         bne     L_B30Fn
         dec     g_6B
-        ; B29E-B2A6: missile rows $0B9C-$0BB8 cleared (Atari PMG memory: step 3)
+        lda     #0x00                   ; B29E-B2A6: missile rows $0B9C-$0BB8 cleared = no shape on screen until the
+        sta     _rs_dst                 ;   placement writes one (roadside.s)
         lda     *0x7B                   ; obj_side ($7B: work area, own address)
         eor     #0xFF
         sta     *0x7B
@@ -588,7 +590,7 @@ L_B2FE: cpx     #0x04
 L_B304: sta     g_22
         lda     _T10F6,y
         sta     g_9F58                  ; B309/B30C STA $9F59 / $9F58
-L_B30F: rts                             ; B30F placement: step 3
+L_B30F: rts                             ; B30F placement: roadside.s _rs_place
 
 ; =====================================================================================================
 ; leg start, object part: sub_8000 $800E-$801A / $803E-$8043 / $8053-$8055, map_start_drive $BA1F-$BA28, $BA3D

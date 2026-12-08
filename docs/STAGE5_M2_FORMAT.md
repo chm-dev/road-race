@@ -1,14 +1,18 @@
 # Stage 5 step 3 milestone 2, track A: traffic + cloud OAM tables and the builder algorithm
 
+**Revised 2026-12-08 for M2b** (`docs/STAGE5_M2B_FORMAT.md`): cloud tiles use pixel value 3 and take no entry-1 palette slot, the
+roadside colour is the first demand. Sections 2, 5 and 8 are updated; the counts of sections 1, 6, 7 are those of the M2 build as
+first written (current fallback numbers: M2b section 1). The asm in `src/` still implements the old rule until M2b is built.
+
 2026-12-06. Python only (no build, no emulator). **[V]** = checked by `python -I tools/nes_oam_ref.py check` against the 11,300
 captured Atari displays (`tests/data/re_sprites_*.json.gz`, validated model `tools/atari_sprite_model.py`); **[S]** static /
 by construction; **[E]** estimate. Nothing here changes `src/`; the generated files are in `build/scratch/m2/` for the
 orchestrator to integrate.
 
 ```powershell
-python -I tools/nes_sprite_chr.py gen --out build/scratch/m2    # M1 files (identical to src/nes/gen: checked) + spr_m2.s + spr_m2.json
+python -I tools/nes_sprite_chr.py gen --out build/scratch/m2    # sprite sets, spr_m2.s/json, spr_rs.s/json (bank 5)
 python -I tools/nes_sprite_chr.py m2  --out build/scratch/m2    # only spr_m2.s / spr_m2.json
-python -I tools/nes_oam_ref.py check [--json f] [--state zi|zo] [--fb hue|nearest|prev] [--clouds-even-only] [captures...]
+python -I tools/nes_oam_ref.py check [--tables DIR] [--json f] [--state zi|zo] [--fb hue|nearest|prev] [--clouds-even-only] [captures...]
 ```
 `tools/nes_oam_ref.py` parses `spr_m2.s` itself (a mini assembler for `.db` with `<label` / `>label`), so the reference reads the
 bytes the 6502 will read. `Builder.odd_pass` / `Builder.even_pass` are the byte-exact spec of the 6502 builder.
@@ -38,8 +42,9 @@ and starts it all hidden. Hardware priority = slot order = band order (near firs
 
 **Sprite palettes.** Palette 2 = player car (M1, shadow +19..+21, untouched; the reference only reads its entry 1). The builder
 owns palettes 1, 3, 0 = shadow +16..18, +22..24, +13..15, handed out in that order. Palette 0 is restored by the kernel tail at
-line 178 for the dashboard (D37). All three get entry 2 = entry 3 = COLPM3 (NES), entry 1 = the allocated colour (`$0F` if unused).
-The odd pass writes all 9 bytes every time; the even pass writes none.
+line 178 for the dashboard (D37). All three get entry 2 = COLPM3 (NES), entry 1 = the allocated colour (`$0F` if unused); entry 3 =
+COLPM3 in palettes 3 and 0 and **the cloud colour in palette 1** (shadow +18). The odd pass writes all 9 bytes every time; the even
+pass writes none.
 
 ## 3. Inputs (zero page of the Atari port, state after the odd logic = at window B start)
 
@@ -98,11 +103,10 @@ NES colour of an Atari colour byte `a`: `a & $FE == 0 && day ? $2D : _rd_a2n[a >
 1. Frame setup (once): `day = $42 != 0`; `night = ($32 == 0 && $00 < 4)`; `hg = _spr_hg[$32]`; `blink = (($02 - 1) & 2) != 0`;
    COLPM3 Atari byte `c3` = 4 if `$30 == $0E` or (`$30 == $0D` and `$42 == 6`), else `(day ? c3_day : c3_night)[$32]`; `c3n = nes(c3)`;
    car colour `carcol = day ? $2D : _rd_a2n[1]` (M1's palette-2 entry 1). Three palette slots `S[0..2] = free` (palettes 1, 3, 0).
-2. **Demand 0 = the horizon colour** (before band 0, `CLOUD_AT = 0`): `col = fog ? cloud_col[2] : cloud_col[day ? 0 : 1]` -> `alloc` -> remember the palette
-   in RAM `spr_cloud_pal` (the even pass needs it).
+2. **First demand = the roadside colour** (before band 0, `RS_AT = 0`), on every odd pass: `col` = the roadside colour rule of M2b
+   section 4 applied to `$22`; it is the first demand, so it is always palette 1. No cloud demand: the cloud colour
+   `fog ? cloud_col[2] : cloud_col[day ? 0 : 1]` goes to entry 3 of palette 1 (step 4); `spr_cloud_pal` is the constant 1.
 3. For band k = 0..6 (slots `15 + {0,3,6,8,10,12,14}[k]`, cap `{3,3,2,2,2,2,2}[k]`):
-   - **Demand before band 3 = the roadside colour** (`RS_AT = 3`) when `$2D != 0`: `col = nes($22)`; `alloc`; store its palette in RAM `spr_rs_pal`
-     (hand-off to the roadside builder; it is valid until the next odd pass; see open question 3).
    - `x = $43+k`; `x == 0` -> hide the cap slots, next band. (**This alone hides fog bands 5-6** [V]: on all 600 fog odd passes `$43+5` and `$43+6` are 0
      while their type bytes are non-zero in 335 of them; no fog test is needed for traffic.)
    - `G = hg != $FF ? hg : (((attr - $97) >> 1) + (night ? 3 : 0)) & 7` with `attr = $4C+k`; `band = (k == 0 && G == 1 && blink) ? 7 : k`;
@@ -117,12 +121,14 @@ NES colour of an Atari colour byte `a`: `a & $FE == 0 && day ? $2D : _rd_a2n[a >
      "clipped" sprite: hidden, no slot used (whole-column cull, the same rule as the car). If no sprite of the object is emitted: no palette demand.
    - Else: `c1 = $32 == 0 ? $62+k : c2[$32*8 + k]`; `col = nes(c1)`; `p = alloc(col)`; for each emitted sprite write
      `OAM = (y, d.tile_i, d.flip_i | p, xs)`; hide the remaining cap slots (Y only).
-4. Demand 7 (nothing). Palettes: for slot i (palette `PAL = 1, 3, 0`): shadow `+13+3*PAL` = `S[i]` (or `$0F`), `+1` and `+2` = `c3n`.
+4. Palettes: for slot i (palette `PAL = 1, 3, 0`): shadow `+13+3*PAL` = `S[i]` (or `$0F`), `+1` = `c3n`, `+2` = `c3n`, except
+   palette 1 whose `+2` (shadow +18) = the cloud colour.
 5. **Clouds** (also run by the even pass): `fog = $30 == $0E`; for object k = 0, 1: `h = ($31 + 0x70*k) & $FF`; kind = fog ? 1 + (h & 1) : 0; `y = d.ycal + k`;
-   `x16 = xn[h]`; up to 3 sprites at slots `37 + 3k + i`, attribute `flip | $20 | spr_cloud_pal`, same emit rule (clipped -> hide).
+   `x16 = xn[h]`; up to 3 sprites at slots `37 + 3k + i`, attribute `flip | $20 | spr_cloud_pal` (= 1), same emit rule (clipped -> hide).
+   The cloud tiles hold pixel value 3.
 
 **`alloc(col)`**: if `col == S[i]` for some i -> that palette; else first free slot (`S[i] = col`); else **fallback**: the loaded colour of smallest `_spr_fb` hue distance
-(ties to the earlier slot of the order 1, 3, 0); a **one-colour** object (cloud / roadside, pixel value 1 only) may also pick the car palette 2
+(ties to the earlier slot of the order 1, 3, 0); a **one-colour** object (the roadside, pixel value 1 only) may also pick the car palette 2
 (entry 1 = `carcol`, hue-distance with the same table, 4th candidate); a traffic car must not (its body pixel is value 2 = the car's `$86`).
 Worst case 3 (traffic) or 4 (one-colour) table look-ups.
 
@@ -175,6 +181,8 @@ present, model none) 192, missed demand 31, colour differs 48; `$22 / $2D` now d
 the even frame shows with the previous odd pass's palette for one display: unmeasured at pixel level, the check does not compare roadside pixels).
 
 ## 8. Open questions / decisions for the user
+
+(1 and 3 are settled by M2b, 2026-12-08: cloud tiles only recoded to value 3; the roadside demand is first, palette 1, no hand-off byte.)
 
 1. **Palette pressure (31 % of displays with a fallback when the roadside is counted).** Options: accept (far cars get the nearest loaded hue); recode cloud + roadside tiles to value 3
    (-> 2 % [simulation]); or dedicate palette 2's entry 3 / more palettes (no). Needs the user (G3 variety rule); the fallback rule (`hue`) is my proposal.

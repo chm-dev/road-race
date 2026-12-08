@@ -5,7 +5,8 @@ for CHR-RAM bank 1 ($1000 = the band's sprite table), uploaded at boot / leg sta
 Art from the validated Atari sprite model (tools/atari_sprite_model.py, read only) and the extracted slices
 (assets/atari/extracted/sprites/index.json); tiles at the D15 1.5x rule; 8x16 tiles (one aligned pair each).
 
-  python -I tools/nes_sprite_chr.py gen      # -> src/nes/gen/spr_data.s (bank 4), spr_tab.s (_FIXHI), spr_gen.json
+  python -I tools/nes_sprite_chr.py gen      # -> src/nes/gen/spr_data.s + spr_m2.s (bank 4), spr_tab.s (_FIXHI),
+                                             #    spr_rs.s (bank 5: roadside tables, M2b), *.json
   python -I tools/nes_sprite_chr.py report   # set sizes only
 
 Sets: one per (terrain $30 = $09..$0E) x (class: normal / $9D steering+construction / $9F rain+condemned, from
@@ -13,7 +14,9 @@ tab_91C5[$32]).  Normal legs carry the day AND the night pages (a leg can cross 
 night pages by day).  Roadside types {0, 1, 2, terrain - 6} (types 7/8 only show at night, 0 only by day: the union
 is the day set).  Player car (6 frames) and clouds (16 cc and 8 cc) in every set at FIXED slots (same in every set).
 Dedupe: identical tiles and H-flips (the car: H only, so its OAM Y never moves); traffic / roadside / clouds also
-V and HV (the builder adds the Y offset for a V-flipped strip).  Snap (one colour-clock parity for single-width
+V and HV (the builder adds the Y offset for a V-flipped strip).
+Pixel values (M2b, user 2026-12-08): traffic / car / roadside tiles use 0-2, CLOUD tiles use 0 and 3 (entry 3 of the one
+builder-owned sprite palette CLOUD_PAL holds the cloud colour, so the clouds need no entry-1 slot).  Snap (one colour-clock parity for single-width
 shapes) is used only if a set does not fit: the generator reports which sets needed it (none, or listed).
 
 Bank 1 $1000 pairs that must stay blank: the tile indices the top-region BG shows on lines 61-62 after the line-60
@@ -126,11 +129,20 @@ def car_frames():
     return frames
 
 
+CLOUD_VALUE = 3      # pixel value of the cloud tiles (M2b): palette entry 3
+CLOUD_PAL = 1        # the sprite palette whose entry 3 is the cloud colour (shadow +18); cloud OAM attr = flip | $20 | 1
+
+
+def cloud_rows(mult, par):
+    """NES pixel rows of the horizon object ($10E6, 7 rows) in pixel value CLOUD_VALUE."""
+    return nes_rows([[CLOUD_VALUE * v for v in bits(b, mult)] for b in IMG[0x10E6:0x10E6 + 7]], par)
+
+
 def cloud_tiles(snap):
     out = []
     for mult in (2, 1):
         for par in ((0,) if (snap and mult == 1) else (0, 1)):
-            out += [t for _, t in cut(nes_rows([bits(b, mult) for b in IMG[0x10E6:0x10E6 + 7]], par))]
+            out += [t for _, t in cut(cloud_rows(mult, par))]
     return out
 
 
@@ -159,7 +171,7 @@ def traffic_tiles(pages, snap):
     return out
 
 
-RS_APPS = 6          # approach classes whose tiles the sets carry: 6 = M1 as built; 7 = + app 6 (the far dot, M2b: `rs` command)
+RS_APPS = 7          # approach classes whose tiles the sets carry: 0-5 + app 6 (the far dot, M2b)
 
 
 def roadside_tiles(types, snap):
@@ -268,7 +280,35 @@ def choose():
         extra = [t for t in s["fixed"] if t not in fixed0]
         s["rest"] = extra + [t for t in s["rest"] if t not in fixed0]
         s["fixed"] = fixed0
+    # AFTER the unification: a snap set grows by the other sets' fixed tiles, so the size test above is not enough
+    for key, s in chosen.items():
+        tiles = s["fixed"] + s["rest"]
+        if len(tiles) > len(free):
+            raise SystemExit(f"set {key}: {len(tiles)} tiles > {len(free)} free pairs after the fixed block was unified")
+        if len(set(tiles)) != len(tiles):
+            raise SystemExit(f"set {key}: duplicate tiles")
+    check_pixel_values(car_c, chosen)
     return car, car_ref, car_c, chosen, free, reserved
+
+
+def values_of(t):
+    return {v for r in t for v in r} - {0}
+
+
+def check_pixel_values(car_c, chosen):
+    """Entry 3 of the builder palettes belongs to the clouds: no car / traffic / roadside tile may use pixel value 3, and
+    every cloud tile uses only value 3."""
+    cloud = {canon(t)[0] for snap in (False, True) for t in cloud_tiles(snap)}
+    assert all(values_of(t) == {CLOUD_VALUE} for t in cloud)
+    assert all(values_of(t) <= {1, 2} for t in car_c)
+    for cls in CLASSES:
+        for ter in TERRAINS:
+            for snap in (False, True):
+                for t in traffic_tiles(page_of_class(cls), snap) + roadside_tiles({0, 1, 2, ter - 6}, snap):
+                    assert values_of(t) <= {1, 2}, "value 3 in a traffic / roadside tile"
+    for key, s in chosen.items():
+        for t in s["fixed"] + s["rest"]:
+            assert (t in cloud) == (CLOUD_VALUE in values_of(t)), f"{key}: pixel value 3 outside the cloud tiles"
 
 
 def report():
@@ -343,7 +383,8 @@ def gen(out_dir=None):
         cm.append(6 if pg == 0x9D else 12 if pg == 0x9F else 0)
     t.append("        .db " + ",".join(str(v) for v in cm))
     (out_dir / "spr_tab.s").write_text("\n".join(t) + "\n")
-    meta = {"free_pairs": free, "reserved_pairs": reserved, "pool_tiles": len(pool), "fixed_slots": nfix,
+    data_bytes = len(free) + 2 * sum(len(chosen[k]["fixed"]) + len(chosen[k]["rest"]) for k in keys) + 32 * len(pool) + 3 * len(keys)
+    meta = {"spr_data_bytes": data_bytes, "free_pairs": free, "reserved_pairs": reserved, "pool_tiles": len(pool), "fixed_slots": nfix,
             "car_tiles": len(car_c),
             "car_frames": [{"wheel_y": f["wheel_y"], "r172": f["r172"], "oam_tile": ct[3 * i:3 * i + 3],
                             "attr": ca[3 * i:3 * i + 3]} for i, f in enumerate(car)],
@@ -352,14 +393,16 @@ def gen(out_dir=None):
                                       "snap": chosen[(c, t)]["snap"]} for c, t in keys},
             "class_of_32": cm}
     (out_dir / "spr_gen.json").write_text(json.dumps(meta, indent=1) + "\n")
-    print(f"spr_data.s: pool {len(pool)} tiles ({32 * len(pool)} B), {len(keys)} sets; spr_tab.s; free pairs {len(free)}")
+    print(f"spr_data.s: pool {len(pool)} tiles ({32 * len(pool)} B), {len(keys)} sets, {data_bytes} bytes in bank 4; spr_tab.s; free pairs {len(free)}")
     for k in keys:
         s = chosen[k]
         print(f"  {k[0]:6s} ${k[1]:02X}: {len(s['fixed']) + len(s['rest'])}{' snap' if s['snap'] else ''}")
+    emit_rs(rs_tables(chosen, free), out_dir, "spr_rs")
+    check_rs_colours()
 
 
 # ============================================================================= Milestone 2: traffic + cloud tables
-# docs/STAGE5_M2_FORMAT.md.  Everything below only READS the M1 sets (choose()); gen() output is unchanged.
+# docs/STAGE5_M2_FORMAT.md.  Everything below only READS the sets (choose()).
 M2_PAGE = {0: 0x97, 1: 0x99, 2: 0x9B, 3: 0x91, 4: 0x93, 5: 0x95, 6: 0x9D, 7: 0x9F}   # shape group G -> actual P2 page
 M2_CLASS = ["normal"] * 6 + ["p9D", "p9F"]
 M2_SLOT = {"traffic": 15, "roadside": 31, "clouds": 37}      # first OAM slot of each region
@@ -418,6 +461,48 @@ def day_car_table(a2n):
     t = [dk(int(v)) for v in a2n]
     assert len(t) == 128 and 0x2D not in t and 0x0D not in t and t[0] == 0x0F
     return t
+
+
+def hg_table():
+    """$32 -> shape group of a hazard leg (6 = $9D, 7 = $9F), $FF = normal leg (_spr_hg; bank-5 copy _rs_hg)."""
+    hg = []
+    for k in range(8):
+        pg = IMG[0x91C5 + k] if k else 0
+        hg.append(6 if pg == 0x9D else 7 if pg == 0x9F else 0xFF)
+    return hg
+
+
+def x_table():
+    """D15 x of colour clock h, signed (_spr_xn_lo/hi; bank-5 copy _rs_xn_lo/hi)."""
+    return [(((h - 0x2C) * 3) >> 1) + 2 for h in range(256)]
+
+
+# every Atari colour byte the roadside object can have in $22: tab_9116[type 0-2, 4-8], type 3 = (RANDOM & $F0) | 8,
+# night spawn ($00 < 4) = $04 ($B2EC-$B304)
+def rs_colour_bytes():
+    return sorted({IMG[0x9116 + t] for t in (0, 1, 2, 4, 5, 6, 7, 8)} | {h << 4 | 8 for h in range(16)} | {4})
+
+
+def rs_day_colour(a2n_dk, a):
+    """NES colour of roadside colour byte `a` by day (not the snow night): D42 table _spr_a2n_dk; where that says black
+    ($0F) the roadside keeps the darkest non-black step: greys -> $00, $10 / $C0 -> $09 (= the first non-black entry of
+    the table going up in luminance within the hue; asserted by check_rs_colours)."""
+    v = a2n_dk[a >> 1]
+    if v == 0x0F:
+        v = 0x00 if a < 0x10 else 0x09
+    return v
+
+
+def check_rs_colours():
+    """No reachable $22 value is black by day, and the two-constant form equals the luminance-step rule."""
+    import spike_a_layout as L
+    dk = day_car_table(L.palette_maps()[1])
+    for a in rs_colour_bytes():
+        j = a >> 1
+        while dk[j] == 0x0F:
+            assert (j & 7) < 7
+            j += 1
+        assert rs_day_colour(dk, a) == dk[j] and dk[j] != 0x0F, f"roadside colour ${a:02X}"
 
 
 def m2_tables(chosen, free):
@@ -508,17 +593,13 @@ def m2_tables(chosen, free):
     # clouds: 7 rows x 2 objects; 16 cc (day / night) or 8 cc (fog); exact in every set (fixed block holds both parities)
     cloud = {}
     for kind, (mult, par) in enumerate(((2, 0), (1, 0), (1, 1))):
-        rows = nes_rows([bits(b, mult) for b in IMG[0x10E6:0x10E6 + 7]], par)
-        t0, ents = make_desc("normal", rows, 3)
+        t0, ents = make_desc("normal", cloud_rows(mult, par), 3)
         cloud[kind] = reg(pack(len(ents), CLOUD_Y0 + t0, 0xFF, ents))
         if mult == 2:                                        # parity invariant (checked)
-            t1, e1 = make_desc("normal", nes_rows([bits(b, mult) for b in IMG[0x10E6:0x10E6 + 7]], 1), 3)
+            t1, e1 = make_desc("normal", cloud_rows(mult, 1), 3)
             assert (t1, e1) == (t0, ents), "16 cc cloud differs by parity"
     # classes of $32 (set index of the fixed _spr_class table is the same)
-    hg = []
-    for k in range(8):
-        pg = IMG[0x91C5 + k] if k else 0
-        hg.append(6 if pg == 0x9D else 7 if pg == 0x9F else 0xFF)
+    hg = hg_table()
     c3_night = list(IMG[0x1056:0x1056 + 5]) + [0] * 3
     c3_day = list(IMG[0x105B:0x105B + 5]) + [0] * 3
     c2 = []
@@ -538,10 +619,7 @@ def m2_tables(chosen, free):
         d = abs(ha - hb)
         return min(d, 12 - d) * 4
     fb = [hd(a, b) for a in range(16) for b in range(16)]
-    xn = []
-    for h in range(256):
-        d = h - 0x2C
-        xn.append(((d * 3) >> 1) + 2)
+    xn = x_table()
     return {"descs": order, "desc_index": descs, "ptr": ptr, "cloud": cloud, "hg": hg, "c3_night": c3_night,
             "c3_day": c3_day, "c2": c2, "cloud_col": cloud_col, "fb": fb, "xn": xn, "info": info, "a2n": [int(v) for v in a2n],
             "sky": sky, "a2n_dk": day_car_table(a2n)}
@@ -613,8 +691,8 @@ def gen_m2(out_dir):
 
 # ============================================================================= Milestone 2b: roadside tables
 # docs/STAGE5_M2B_FORMAT.md.  The roadside object (Atari missiles M0-M3 = one 8-bit-wide bitmap, 17 rows from
-# tab_86F1[type]:tab_87F8[approach], approach 0-6 on screen) as NES sprites OAM 31-33.  Needs the sets of `RS_APPS = 7`
-# (app 6 = the far dot): `rs` regenerates them (slots of every traffic / cloud tile unchanged, checked by `rs`).
+# tab_86F1[type]:tab_87F8[approach], approach 0-6 on screen) as NES sprites OAM 31-33.  Tables + the lookups duplicated
+# from bank 4 go to PRG bank 5 (spr_rs.s, _CODE_5) next to the roadside code.
 RS_NTYPE, RS_NAPP = 9, 7
 RS_CLASS = {"normal": 0, "p9D": 1, "p9F": 2}
 
@@ -691,15 +769,17 @@ def rs_tables(chosen, free, snap_all=False):
 
 def rs_sizes(tab):
     n = len(tab["recs"])
-    return {"idx": 3 * RS_NTYPE * RS_NAPP * 2, "records": n, "record_bytes": 5 * n, "total": 3 * RS_NTYPE * RS_NAPP * 2 + 5 * n}
+    idx = 3 * RS_NTYPE * RS_NAPP * 2
+    return {"idx": idx, "records": n, "record_bytes": 5 * n, "hg": 8, "xn": 512, "total": idx + 5 * n + 8 + 512}
 
 
-def emit_rs(tab, out_dir, note="", suffix=""):
-    o = [";", "; nes_roadside_tables.s - GENERATED by tools/nes_sprite_chr.py rs (do not edit).  Stage 5 step 3 M2b: roadside sprite",
-         "; tables (docs/STAGE5_M2B_FORMAT.md).  Data only, bank 4 (_CODE_4)." + note, ";",
+def emit_rs(tab, out_dir, name="spr_rs", note=""):
+    labels = ["_rs_idx0", "_rs_idx1", "_rs_idx2", "_rs_a", "_rs_f", "_rs_t0", "_rs_t1", "_rs_t2", "_rs_hg", "_rs_xn_lo", "_rs_xn_hi"]
+    o = [";", f"; {name}.s - GENERATED by tools/nes_sprite_chr.py (do not edit).  Stage 5 step 3 M2b: roadside sprite tables",
+         "; and the lookups duplicated from bank 4 (docs/STAGE5_M2B_FORMAT.md).  Data only, PRG bank 5 (_CODE_5)." + note, ";",
          "        .module spr_rs",
-         "        .globl  _rs_idx0, _rs_idx1, _rs_idx2, _rs_a, _rs_f, _rs_t0, _rs_t1, _rs_t2",
-         "        .area   _CODE_4"]
+         "        .globl  " + ", ".join(labels),
+         "        .area   _CODE_5"]
 
     def db(vals, per=14):
         return ["        .db " + ",".join(f"0x{int(v) & 255:02X}" for v in vals[i:i + per]) for i in range(0, len(vals), per)]
@@ -714,41 +794,36 @@ def emit_rs(tab, out_dir, note="", suffix=""):
     for i in range(3):
         o.append(f"_rs_t{i}::       ; OAM tile number of sprite {i} (2 * pair + 1; 0 = none)")
         o += db(tab[f"t{i}"])
-    (Path(out_dir) / f"nes_roadside_tables{suffix}.s").write_text("\n".join(o) + "\n")
+    o.append("_rs_hg::       ; bank-5 copy of _spr_hg: $32 -> 6 ($9D class), 7 ($9F class), $FF normal")
+    o += db(hg_table(), 8)
+    o.append("_rs_xn_lo::    ; bank-5 copy of _spr_xn_lo: D15 x of colour clock h, 16 bit signed (lo)")
+    o += db([v & 255 for v in x_table()], 16)
+    o.append("_rs_xn_hi::    ; bank-5 copy of _spr_xn_hi (hi)")
+    o += db([(v >> 8) & 255 for v in x_table()], 16)
+    (Path(out_dir) / f"{name}.s").write_text("\n".join(o) + "\n")
     sz = rs_sizes(tab)
     meta = {"bytes": sz, "format": "docs/STAGE5_M2B_FORMAT.md",
             "shapes": {f"c{c}_t{t}_a{a}_p{p}": {"snapped": bool(sn), "t0": t0, "x0": x0, "tiles": [[e[0], e[1]] for e in ents]}
                        for (c, t, a, p), (sn, t0, x0, ents) in tab["shapes"].items()}}
-    (Path(out_dir) / f"nes_roadside_tables{suffix}.json").write_text(json.dumps(meta, indent=1) + "\n")
+    (Path(out_dir) / f"{name}.json").write_text(json.dumps(meta, indent=1) + "\n")
+    print(f"{name}.s: {sz['records']} records, {sz['total']} bytes in bank 5 ({sz['idx']} index + {sz['record_bytes']} records + 520 duplicated lookups)")
     return sz
 
 
-def gen_rs(out_dir, sets_out=None, snap_all=False):
-    """Roadside tables for the sets with approach 6 (RS_APPS = 7).  sets_out: also write the regenerated M1 + M2 files
-    (spr_data.s, spr_tab.s, spr_gen.json, spr_m2.s/json) of those sets to that directory."""
-    global RS_APPS
-    keep, RS_APPS = RS_APPS, 7
-    try:
-        car, car_ref, car_c, chosen, free, reserved = choose()
-        tab = rs_tables(chosen, free, snap_all)
-        sz = emit_rs(tab, out_dir, "  Sets: RS_APPS = 7" + (" (snap all)" if snap_all else ""), "_snapall" if snap_all else "")
-        print(f"nes_roadside_tables{'_snapall' if snap_all else ''}.s: {sz['records']} records, {sz['total']} bytes ({sz['idx']} index + {sz['record_bytes']} records)")
-        if sets_out:
-            gen(sets_out)
-            gen_m2(sets_out)
-        return tab, chosen, free, sz
-    finally:
-        RS_APPS = keep
+def gen_rs(out_dir):
+    """The tracked copy of the roadside tables (tests/data/nes_roadside_tables.s/json); `gen` writes the ROM's spr_rs.s."""
+    car, car_ref, car_c, chosen, free, reserved = choose()
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    return emit_rs(rs_tables(chosen, free), out_dir, "nes_roadside_tables")
 
 
 if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", nargs="?", default="report", choices=("gen", "report", "m2", "rs"))
-    ap.add_argument("--out", help="output directory (gen: M1 files + spr_m2.s/json; default src/nes/gen, M1 files only; "
+    ap.add_argument("--out", help="output directory (gen: default src/nes/gen; m2: build/scratch/m2; "
                     "rs: nes_roadside_tables.s/json, default tests/data)")
-    ap.add_argument("--sets-out", help="rs: also write the regenerated sets (RS_APPS = 7: spr_data.s ... spr_m2.s) there")
-    ap.add_argument("--snap-all", action="store_true", help="rs: snap the single-width roadside on hazard legs too")
     a = ap.parse_args()
     if a.cmd == "gen":
         gen(a.out)
@@ -756,6 +831,6 @@ if __name__ == "__main__":
     elif a.cmd == "m2":
         gen_m2(a.out or ROOT / "build" / "scratch" / "m2")
     elif a.cmd == "rs":
-        gen_rs(Path(a.out) if a.out else ROOT / "tests" / "data", a.sets_out, a.snap_all)
+        gen_rs(Path(a.out) if a.out else ROOT / "tests" / "data")
     else:
         report()
