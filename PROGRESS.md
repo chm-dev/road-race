@@ -316,3 +316,12 @@ History and rationale log. `HANDOFF.md` is the current state. Do not rewrite or 
 - Mesen: smoke 74/80 (6 FAIL, see HANDOFF), `nes_oam_m1` / `m2_dummies` / `dash` / `m2` pass; timing even spare 1,330 (was 2,443), odd 3,262; `pal_late_odd` 1,217 (was 528; counted palette writes, not frames). Contact trace 208 frames matches the reference.
 - User playtest passed (2026-12-08). Copy `roms/road_race_coll_passed.*`. Chrbank0 ROM now stale.
 - Not committed.
+
+### 2026-12-08 - session 8 end: fuel rule, step 5 spec, map destination port, tests
+- Fuel rule (user): `fuel_burn` skips at speed 0 (`src/nes/dash.s`). Playtest passed. Atari traces show a burn while stopped; recorded.
+- Step 5 spec `docs/STAGE5_STEP5_RE.md` (fuel/pump/station, police rest, tod, arrival, `$32` writer = map `$B8D8`).
+- Map destination port `$B8A7-$B929` (`src/nes/map.s`, `tools/nes_road_gen.py`, `docs/STAGE5_MAP_PORT.md`). First playtest: nothing happened: bank switch used `sta .identity` (bus conflict); fixed with `.identity,x`. Rebuilt; playtest pending.
+- Police car confirmed drawn (spec wrong on that point; corrected).
+- Tests after the playtest: host_collision/speed/traffic/skyline PASS; smoke 62/17 (17 = SELECT+A placeholders + known + new D31/D29/D30/D20-mesa, not diagnosed); nes_oam_m1 2 FAIL (mapper writes from the map trampoline), nes_oam_m2 1 FAIL (known line-179).
+- Budgets: fixed bank 105 free, `_FIXHI` 147, bank 0 91, bank 5 7,662, RAM 368.
+- ROMs: `roms/road_race.nes` rebuilt (map port + fuel rule). Passed ROMs untouched.

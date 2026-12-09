@@ -151,6 +151,8 @@ _ds_every::
         bpl     39$
         bit     g_20
         bvs     39$
+        lda     *g_5F                   ; user rule: no fuel burn while stopped (speed 0)
+        beq     39$
         lda     g_02
         and     #0x1F
         bne     39$

@@ -266,6 +266,8 @@ $rsPairs = @(, @('_rs_place', '_rs_place_call'))
 if ($ChrBank -eq 1) { $rsPairs += , @('_oam_roadside', '_oam_roadside_call') }
 # Stage 5 step 4: collisions (coll.s, bank 5) in both builds, entered through the _FIXHI trampoline _coll_call
 $rsPairs += , @('_coll', '_coll_call')
+# Stage 5 step 5: map destination (map.s, bank 5; entry _map_entry through the _FIXHI trampoline _map_call)
+$rsPairs += , @('_map_entry', '_map_call')
 foreach ($p in $rsPairs) {
     $in = Sym $p[0]
     if ($in -lt ($RsBank * 0x10000 + 0x8000) -or $in -ge ($RsBank * 0x10000 + 0xC000)) { throw ('{0} at 0x{1:X5}, not in PRG bank {2}' -f $p[0], $in, $RsBank) }

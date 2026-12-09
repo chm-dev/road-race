@@ -226,6 +226,12 @@ screen so far: speed/rpm and engine, steering and road position, distance/miles,
 other traffic, radar (police?), weather and night. Frame loop shape (60 Hz render vs 30 Hz logic) decided from
 measured costs, as on River Raid.
 
+**Status (2026-12-08, session 8 end):** steps 1-4 playtested (speed, traffic/police, roadside, collisions). Step 5 in
+progress: fuel-while-stopped rule (user's, playtest passed); map destination port built (`src/nes/map.s`, input = no
+map screen, SELECT+A starts the leg; playtest pending). Still open: pump (faithful, while pushing), gas station and
+gas sign (`$AA56`), police rest timing, `tod`/hour (map/OPTION step), leg arrival (sound stage), beep. Spec:
+`docs/STAGE5_STEP5_RE.md`; map port: `docs/STAGE5_MAP_PORT.md`.
+
 ### Stage 6 - Map screen and game flow
 Map screen (tiles, gate G5 if needed), route/city selection, leg start and end, results, game over, the
 transitions between screens, any options/difficulty found in Stage 1.

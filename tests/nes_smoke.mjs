@@ -165,6 +165,12 @@ const SNAP = ['nb', '02', '5F', '1E', '1F', '12', '19', '25', '2A', 'AC', '1B', 
 const SNAP_DEST = [...Array(20).keys()].map(i => 0x07EC + i).concat([...Array(16).keys()].map(i => 0x06F0 + i));
 const snapSym = n => n === 'nb' ? S('rd_nbegin') : n === 'AC' ? S('ds_ac') : n === 'CA' ? 0xCA : n === '8F10' ? S('ds_hposp3')
     : n === 'porta' ? S('rd_porta') : n === 'pad' ? S('rd_pad') : S(`g_${n}`);
+// Speed-model inputs of the collision decision ($A319-$A39E, atari_speed_model.py DEC_WATCH): $0F/$10 are the frame's
+// _coll results (BSS on the NES, not zero page: the old $0F/$10 watch read 0 and never excluded a contact).  Own ring at
+// $0490 (free RAM above s__HEAP; asserted in main): 4 x XTRA.length bytes, same slot index as RING.
+const XTRA = ['0F', '10', '11', '17', '21', '7B', '32', '6D'];
+const XRING = 0x0490;
+const xtraSym = n => n === '0F' ? S('_coll_0F') : n === '10' ? S('_coll_10') : n === '7B' ? 0x7B : S(`g_${n}`);
 
 function probeLua() {
     const dp = GEN.dash_palettes;
@@ -185,6 +191,7 @@ local A = {nmix=${S('nmi_exit')}, wi=${S('rd_wait')}, wx=${S('rd_wait_exit')}, k
   zb=${S('rd_zone_begin')}, ze=${S('rd_zone_end')}, eb=${S('ds_every')}, ee=${S('ds_every_end')},
   db=${S('ds_dash_begin')}, de=${S('ds_dash_end')}, sp=${S('rd_speed')}, spe=${S('rd_speed_end')}}
 local SNS = {${SNAP.map(snapSym).join(',')}}
+local XS = {${XTRA.map(xtraSym).join(',')}}
 local SND = {${SNAP_DEST.slice(0, SNAP.length).join(',')}}
 local G5F = ${S('g_5F')}
 local V = {qh=${S('ds_qh')}, sh=${S('_crt0_paletteShadow')}, road=${S('rd_road_z')}, a2n=${S('rd_a2n')}, g02=${S('g_02')},
@@ -256,7 +263,8 @@ on(A.band, function()
   local map = {[0]=0, [1]=1, [2]=2, [3]=3, [5]=4, [6]=5, [7]=6, [9]=7, [10]=8, [13]=10, [14]=11, [15]=12}
   for i, k in pairs(map) do if pr(i) ~= rd(V.sh + k) then bad = bad + 1 end end
   if pr(11) ~= rd(V.road) then bad = bad + 1 end
-  if bad > 0 then inc('pal63_bad') end end)
+  if bad > 0 then inc('pal63_bad'); if cn.pal63_bad == 1 then   -- diagnostic: first bad frame (probe count) -> $04B0
+    emu.write(0x04B0, frames & 255, emu.memType.nesMemory); emu.write(0x04B1, (frames >> 8) & 255, emu.memType.nesMemory) end end end)
 on(A.tail, function()
   -- only count a band whose entry we saw (the hook can attach mid-band: tail first, counts 0)
   if inband then upd('x_count', xc); upd('vt_count', vc); upd('c2000_count', cc) end
@@ -285,6 +293,8 @@ on(A.ee, function() local c = now(); if t.eb and (t.stolen or 0) == t.est then u
   for i = 1, #SNS do emu.write(SND[i], rd(SNS[i]), emu.memType.nesMemory) end
   local rb = ${RING} + (ri % 4) * ${SNAP.length}            -- Stage 5 step 2: ring of the last 4 snapshots
   for i = 1, #SNS do emu.write(rb + i - 1, rd(SNS[i]), emu.memType.nesMemory) end
+  local xb = ${XRING} + (ri % 4) * ${XTRA.length}
+  for i = 1, #XS do emu.write(xb + i - 1, rd(XS[i]), emu.memType.nesMemory) end
   ri = ri + 1; emu.write(${RING + 4 * SNAP.length}, ri & 255, emu.memType.nesMemory) end)
 on(A.sp, function() t.sp = now(); t.spst = t.stolen or 0; t.s78 = (rd(G5F) >= 0x78) end)
 on(A.spe, function() local c = now(); if t.sp and (t.stolen or 0) == t.spst then upd('speed', c - t.sp) end; t.sp = nil end)
@@ -400,6 +410,7 @@ async function readProbe() {
     NAMES.forEach((n, i) => { res[n] = { min: u16(raw, i * 4), max: u16(raw, i * 4 + 2) }; });
     res.counters = {};
     COUNTERS.forEach((n, i) => { res.counters[n] = u16(raw, CNT0 + 2 * i); });
+    res.pal63_first_frame = u16(await readBytes(0x04B0, 2), 0);   // diagnostic (lua band hook); 0 = none
     res.nmi_long = { cycles: u16(raw, 0xD8), nmi: u16(raw, 0xDA), stripes: raw[0xDC], sky_jobs_in: raw[0xDD], sky_jobs_out: raw[0xDE], end_sl: raw[0xDF] };
     return res;
 }
@@ -515,6 +526,7 @@ function drivePad(pad, g) {
 let ringSeen = null;
 async function readSnaps() {
     const raw = await readBytes(RING, 4 * SNAP.length + 1);
+    const xr = await readBytes(XRING, 4 * XTRA.length);
     const cnt = raw[4 * SNAP.length];
     if (ringSeen === null) { ringSeen = cnt; return []; }
     const d = (cnt - ringSeen) & 0xFF;
@@ -523,6 +535,7 @@ async function readSnaps() {
     for (let k = 0; k < d; k++) {
         const slot = (ringSeen + k) % 4, o = {};
         SNAP.forEach((n, i) => { o[n] = raw[slot * SNAP.length + i]; });
+        XTRA.forEach((n, i) => { o[n] = xr[slot * XTRA.length + i]; });
         out.push(o);
     }
     ringSeen = cnt;
@@ -541,11 +554,18 @@ async function readSnap() {
 // `atari_speed_model.py check` (one-step: NES state of frame k-1 + inputs of frame k -> 13 bytes of frame k).
 const PORTA_NAME = { 0xF: 'centre', 0xE: 'up', 0xD: 'down', 0xB: 'left', 0x7: 'right', 0xA: 'upleft', 0x6: 'upright',
     0x9: 'downleft', 0x5: 'downright' };
-const WATCH = SNAP.filter(n => !['nb', 'porta', 'pad'].includes(n)).concat(['0F', '10', '11', '17']);
+const WATCH = SNAP.filter(n => !['nb', 'porta', 'pad'].includes(n)).concat(XTRA);
 async function speedRules() {
     const segs = [[]];
     const ev = { shift: [], lock_after_shift: null, gear_after_shift: null, brake0: false, blown: false, dead: false,
-        push: false, push_taps: 0, repaired: null, floor: [], floor_hold: 0, offroad_dec_to0: false, max_speed: 0 };
+        push: false, push_taps: 0, repaired: null, floor: [], floor_hold: 0, offroad_dec_to0: false, max_speed: 0,
+        excl: { cap: 0, brake: 0, floor: 0 } };
+    // crash / skid window (game state, STAGE5_COLLISION_FORMAT.md): $69 (skid timer) or $11 (contact input hold).  A
+    // frame inside it is not a stop, not a cap and not floor evidence; it is counted in ev.excl per check, never dropped
+    // silently.  recs: every recorded logic frame of this drive (for the phase counts)
+    const inWin = s => s['69'] !== 0 || s['11'] !== 0;
+    const recs = [];
+    const winCount = from => recs.slice(from).filter(r => r.win).length;
     let last = null, curPad = -1, f = 0;
     const dp = l => (l ? drivePad(PAD.A, { g_1F: l['1F'], g_12: l['12'], g_5F: l['5F'], g_3F: l['3F'], g_26: l['26'] }).pad : PAD.A);
     const sa = l => (l ? drivePad(PAD.A, { g_1F: 3, g_12: 1, g_5F: 0, g_3F: l['3F'], g_26: l['26'] }).pad : PAD.A);   // A + autopilot steering, no shift
@@ -567,7 +587,8 @@ async function speedRules() {
                 // $3F as the speed code saw it = before this frame's _rd_car_x ($B177 runs after $A306): the previous snapshot's
                 segs[segs.length - 1].push({ f, in: PORTA_NAME[nib] + ((s.pad & PAD.A) ? '+F' : ''),
                     v: WATCH.map(w => (w === '3F' && prev3F !== null ? prev3F : s[w] ?? 0)) });
-                ev.max_speed = Math.max(ev.max_speed, s['5F']);
+                recs.push({ s5F: s['5F'], win: inWin(s) });
+                if (!inWin(s)) ev.max_speed = Math.max(ev.max_speed, s['5F']);
                 if (last && s['1F'] === last['1F'] + 1 && s['12'] === 0x2A) ev.shift.push([last['1F'], s['1F']]);
                 last = s; prev3F = s['3F'];
                 if (until && until(s)) return s;
@@ -581,12 +602,16 @@ async function speedRules() {
     // radar "done for this leg" ($17 = 1, as after a release $ACA5), so none starts here (host_traffic.ps1 covers them)
     await writeBytes(S('g_15'), [0]); await writeBytes(S('g_16'), [0]); await writeBytes(S('g_17'), [1]);
     if ((SYM.s__HEAP ?? 0) > RING) throw new Error(`RAM end $${SYM.s__HEAP.toString(16)} reaches the snapshot ring $0580`);
+    if ((SYM.s__HEAP ?? 0) > XRING) throw new Error(`RAM end $${SYM.s__HEAP.toString(16)} reaches the decision ring $0490`);
     await readSnaps();                                      // ring position now
     brk();
     // brake to 0 (B = stick down, fire released), stay stopped
-    await run(400, PAD.B, s => s['5F'] === 0);
+    const brakeStart = recs.length;
+    await run(400, PAD.B, s => s['5F'] === 0 && !inWin(s));
     let s = await run(8, PAD.B);
-    ev.brake0 = s['5F'] === 0;
+    ev.brake0 = s['5F'] === 0 && !inWin(s);
+    for (let a = 0; a < 3 && !ev.brake0; a++) { s = await run(8, PAD.B, s => s['5F'] === 0 && !inWin(s)); ev.brake0 = s['5F'] === 0 && !inWin(s); }
+    ev.excl.brake = winCount(brakeStart);
     // gear 0 to its cap $0F, 20 frames over-revving at the cap; shift (Up alone), Up held in the lock, Up+A in the lock
     await run(200, sa, s => s['5F'] >= 0x0F);
     await run(20, sa);
@@ -598,11 +623,16 @@ async function speedRules() {
     await run(300, sa, s => s['12'] === 0 && s['5F'] >= 0x1F);
     await run(12, PAD.UP | PAD.A);
     // gears 2 and 3 (drivePad shifts), absolute cap #$78; up-left with fire (no shift); coast; B with A (ignored)
-    await run(900, dp, s => s['5F'] >= 0x78);
+    // the cap is reached on a frame outside a crash / skid window; a crash in the climb restarts the climb (retries)
+    const capStart = recs.length;
+    for (let a = 0; a < 4 && !recs.slice(capStart).some(r => !r.win && r.s5F >= 0x78); a++)
+        await run(900, dp, s => s['5F'] >= 0x78 && !inWin(s));
+    ev.excl.cap = winCount(capStart);
     await run(12, sa);
     await run(5, PAD.UP | PAD.LEFT | PAD.A);
     await run(15, 0);
     await run(10, PAD.B | PAD.A);
+    await run(10, PAD.DOWN | PAD.A);                    // stick down with fire: ignored (down_fire_ignored)
     // over-rev -> ENGINE BLOWN: brake to 0 (gear 0), Up+A (rpm #$13) for 128+ frames; dead coast, brake to 0 -> push
     await run(400, PAD.B, s => s['5F'] === 0);
     await run(170, PAD.UP | PAD.A, s => (s['19'] & 0x80) !== 0);
@@ -646,16 +676,35 @@ async function speedRules() {
     // off road by real input (car x $3F: speed.s _rd_car_x): from gear 2 above #$14, steer LEFT with fire held until
     // $25 = $FF, keep LEFT + A (left clamp $38, $27 = 0) -> -2 per gate borrow to the floor #$12/#$13 and held there;
     // fire released -> down to 0; then the autopilot steers back onto the road
-    await run(600, dp, s => s['1F'] === 2 && s['5F'] >= 0x28);
+    // precondition (gear 2, speed above #$27) retried: a crash or the pump's push state can leave the car in gear 0
+    for (let a = 0; a < 3 && !(last && last['1F'] === 2 && last['5F'] >= 0x28); a++) await run(600, dp, s => s['1F'] === 2 && s['5F'] >= 0x28);
     s = await run(400, PAD.LEFT | PAD.A, s => s['25'] === 0xFF);
+    for (let a = 0; a < 3 && !(last && last['25'] === 0xFF); a++) s = await run(400, PAD.LEFT | PAD.A, s => s['25'] === 0xFF);
     ev.off_by_steer = { g_25: s['25'], g_3F: s['3F'], g_26: s['26'], g_5F: s['5F'] };
+    // the floor is judged on the last 60 frames outside a crash / skid window (the window frames are counted in
+    // ev.excl.floor); more off-road holding is run until there are 60 such frames
+    const winRec = r => r.v[WATCH.indexOf('69')] !== 0 || r.v[WATCH.indexOf('11')] !== 0;
+    // the evidence is 60 CONSECUTIVE frames, each outside a window and off road ($25 = $FF): a crash, or the car
+    // drifting back onto the road on a curve, restarts the count; the frames not used are counted in ev.excl
+    const offRec = r => r.v[WATCH.indexOf('25')] === 0xFF;
+    const floorTail = seg => {
+        const out = [];
+        for (let i = seg.length - 1; i >= 0 && !winRec(seg[i]) && offRec(seg[i]) && out.length < 60; i--) out.unshift(seg[i]);
+        return out;
+    };
+    const floorOK = t => t.length === 60 && t.every(r => [0x12, 0x13].includes(r.v[WATCH.indexOf('5F')]));
+    const offStart = recs.length, holdIdx = segs[segs.length - 1].length;
     s = await run(240, PAD.LEFT | PAD.A);
-    const tail = segs[segs.length - 1].slice(-60);
+    for (let a = 0; a < 8 && !floorOK(floorTail(segs[segs.length - 1])); a++)
+        s = await run(60, PAD.LEFT | PAD.A);
+    const tail = floorTail(segs[segs.length - 1]);
+    ev.excl.floor = winCount(offStart);                 // window frames of the whole off-road hold
+    ev.excl.floor_road = segs[segs.length - 1].length - holdIdx - tail.length - ev.excl.floor;   // on the road / not yet floor
     ev.floor = [...new Set(tail.map(r => r.v[WATCH.indexOf('5F')]))];
     ev.floor_off = tail.every(r => r.v[WATCH.indexOf('25')] === 0xFF);
     ev.floor_hold = tail.length;
-    await run(200, 0, s => s['5F'] === 0);
-    ev.offroad_dec_to0 = last['5F'] === 0;
+    await run(200, 0, s => s['5F'] === 0 && !inWin(s));
+    ev.offroad_dec_to0 = last['5F'] === 0 && !inWin(last);
     s = await run(600, dp, s => s['25'] === 0 && s['5F'] >= 0x10);
     ev.back_on_road = s['25'] === 0 && s['5F'] >= 0x10 && !(s['19'] & 0x80);
     await run(30, dp);
@@ -764,7 +813,10 @@ async function main() {
         if (!/probe armed/.test(log)) throw new Error(`Lua: ${String(log).slice(0, 300)}`);
         const ov0 = (await readBytes(S('rd_overruns'), 1))[0];
         const seen = { speed: new Set(), curve: new Set(), view: new Set(), hz: new Set(), phase: new Set(), hour: new Set(),
-            msg: new Set(), fuel: new Set(), radar: new Set(), lowfuel: new Set(), odo: new Set() };
+            msg: new Set(), fuel: new Set(), radar: new Set(), lowfuel: new Set(), odo: new Set(), excl: 0 };
+        // crash / skid window of the speed samples ($69 skid, $11 contact hold): such a sample is not speed evidence;
+        // it is counted in seen.excl (reported by the speed cap check), never dropped silently
+        const winNow = gg => gg.g_69 !== 0 || gg.g_11 !== 0;
         const script = [   // [frames, pad, captures every n frames]
             [30, 0, 0], [420, PAD.A, 140], [150, PAD.A | PAD.LEFT, 75], [300, PAD.A | PAD.RIGHT, 100], [450, PAD.A, 150],
             [150, PAD.B, 75], [200, PAD.A | PAD.LEFT, 100],
@@ -793,7 +845,8 @@ async function main() {
                 await step(c);
                 left -= c; frame += c;
                 g = await readState();
-                seen.speed.add(g.g_5F); seen.curve.add(g.g_5E); seen.view.add(g.g_6D); seen.hz.add(g.g_hzlo * 8 + g.g_07);
+                if (winNow(g)) seen.excl++; else seen.speed.add(g.g_5F);
+                seen.curve.add(g.g_5E); seen.view.add(g.g_6D); seen.hz.add(g.g_hzlo * 8 + g.g_07);
                 seen.phase.add(g.g_2B >> 4); seen.hour.add(g.g_79); seen.fuel.add(g.g_23); seen.radar.add(g.g_17 >> 7);
                 seen.odo.add(g.g_3A * 256 + g.g_39);
                 seen.msg.add((await readBytes(S('ds_msg_want'), 1))[0]);
@@ -803,6 +856,20 @@ async function main() {
                     await capture(frame, cur, states, dashStates);
                     g = await readState();
                 }
+            }
+        }
+        // speed cap of the main drive: throttle (A alone, drivePad shifts) until the speed is #$78 outside a window; a
+        // traffic crash restarts the climb, so up to 6 climbs of 600 frames (the samples above are the evidence)
+        await writeBytes(S('g_23'), [0x29]);                  // fuel (the dashboard part ran it down): the climb must not stall
+        for (let tries = 0; tries < 6 && !seen.speed.has(0x78); tries++) {
+            let left = 600, cur = -1;
+            while (left > 0 && !seen.speed.has(0x78)) {
+                const d = drivePad(PAD.A, g);
+                if (d.pad !== cur) { await writeBytes(S('rd_test_pad'), [d.pad]); cur = d.pad; }
+                const c = Math.min(left, 10, d.n ?? 10);
+                await step(c); left -= c; frame += c;
+                g = await readState();
+                if (winNow(g)) seen.excl++; else seen.speed.add(g.g_5F);
             }
         }
         // ---- Stage 5 step 1: speed rules on the NES vs the Atari model (one logic frame per step, real inputs)
@@ -895,7 +962,7 @@ async function main() {
         check('4 mid-frame $2001 writes per frame, none elsewhere', p.w2001_count.min === 4 && p.w2001_count.max === 4 && k.w2001_other === 0,
             `${fmt(p.w2001_count)}, other ${k.w2001_other}`);
         check('palette at line 179 = dashboard palettes (black backdrop, P0-P2 on BG1-BG3) every frame', k.pal179_bad === 0, `${k.pal179_bad} bad frames`);
-        check('palette at line 63 = band shadow, $3F0B restored to the road colour, every frame', k.pal63_bad === 0, `${k.pal63_bad} bad frames`);
+        check('palette at line 63 = band shadow, $3F0B restored to the road colour, every frame', k.pal63_bad === 0, `${k.pal63_bad} bad frames, first at probe frame ${probe.pal63_first_frame} (diagnose: tests/nes_pal_odd_probe.mjs, changed late write to the band slots)`);
         check('message colour above line 59 = Atari COLPF0 (frame counter) every frame', k.msgcol_bad === 0, `${k.msgcol_bad} bad frames`);
         check('message colour cycles (>= 24 distinct NES colours seen)', k.msgcol_distinct >= 24, `${k.msgcol_distinct}`);
         check('needle steps = Atari rule ($BB21 rpm +-1 to target, $BB5C mph one step the short way) on every update',
@@ -911,12 +978,12 @@ async function main() {
         check('logic always done before the sprite-0 line (window B or early window A)', p.logic_end_b.max <= 261 &&
             (p.logic_end_a.max === 0 || p.logic_end_a.max < hit.line), `end scanlines B ${fmt(p.logic_end_b)}, A ${p.logic_end_a.min > p.logic_end_a.max ? 'none' : fmt(p.logic_end_a)}, overrun frames ${p.overruns}`);
         check('both frame parities ran', p.even_frames > 100 && p.odd_frames > 100, `${p.even_frames}/${p.odd_frames}`);
-        check('speed moved 0 -> absolute cap #$78 -> down (A + Up shifts / B)', seen.speed.has(0) && Math.max(...seen.speed) === 0x78 && seen.speed.size > 20, `${seen.speed.size} values, max ${Math.max(...seen.speed)}`);
+        check('speed moved 0 -> absolute cap #$78 -> down (A + Up shifts / B)', seen.speed.has(0) && Math.max(...seen.speed) === 0x78 && seen.speed.size > 20, `${seen.speed.size} values, max ${Math.max(...seen.speed)}; excluded in crash/skid window: ${seen.excl} samples`);
         // ---- Stage 5 step 1 speed rules (speedRules above)
         {
             const { ev, res } = spd, mm = Object.values(res.mismatch).reduce((a, b) => a + b, 0), cv = res.coverage;
             check(`speed rules: NES = Atari model (atari_speed_model.py check, 13 bytes) on ${res.frames} logic frames`,
-                res.frames > 900 && mm === 0 && Object.keys(res.mismatch).length === 13,
+                res.frames > 900 && mm === 0 && Object.keys(res.mismatch).length === 16,
                 `mismatches ${JSON.stringify(res.mismatch)}, excluded ${JSON.stringify(res.excluded)}`);
             const need = ['shift_to1', 'shift_to2', 'shift_to3', 'lock', 'lock_up', 'lock_up_fire', 'up_fire_rev', 'up_diag_noshift',
                 'accel0', 'cap0', 'abs_cap', 'coast', 'brake', 'brake_at0', 'down_fire_ignored', 'overrev_inc', 'engine_blown',
@@ -928,7 +995,8 @@ async function main() {
             check('speed rules: gear shift with lock (Up alone: gear +1, lock #$2A), gears 0->1->2->3',
                 ev.gear_after_shift === 1 && ev.lock_after_shift === 0x2A && ev.shift.some(s => s[1] === 2) && ev.shift.some(s => s[1] === 3),
                 `first shift gear ${ev.gear_after_shift} lock $${(ev.lock_after_shift ?? 0).toString(16)}; shifts ${JSON.stringify(ev.shift)}`);
-            check('speed rules: B brakes to 0; absolute cap reached', ev.brake0 && ev.max_speed === 0x78, `max $${ev.max_speed.toString(16)}`);
+            check('speed rules: B brakes to 0; absolute cap reached', ev.brake0 && ev.max_speed === 0x78,
+                `max $${ev.max_speed.toString(16)}; brake0 ${ev.brake0}; excluded in window: cap ${ev.excl.cap}, brake ${ev.excl.brake}, floor ${ev.excl.floor}`);
             check('speed rules: over-rev -> ENGINE BLOWN ($19 = $80) -> dead coast -> push state; push taps', ev.blown && ev.dead && ev.push && ev.push_taps >= 4,
                 `blown ${ev.blown} dead ${ev.dead} push ${ev.push} taps +${ev.push_taps}`);
             check('speed rules: PLACEHOLDER pump (SELECT+START) clears $19 and $1B', ev.repaired && ev.repaired.g_19 === 0 && ev.repaired.g_1B === 0,
@@ -936,7 +1004,7 @@ async function main() {
             check('speed rules: steering off the road (real input, car x $3F live) sets $25 = $FF; with A held the speed slows to and holds the #$12/#$13 floor; released: down to 0; autopilot back on the road',
                 ev.off_by_steer && ev.off_by_steer.g_25 === 0xFF && ev.floor_off && ev.floor.length === 1 && [0x12, 0x13].includes(ev.floor[0]) &&
                 ev.floor_hold >= 60 && ev.offroad_dec_to0 && ev.back_on_road,
-                `off road at ${JSON.stringify(ev.off_by_steer)}; floor ${ev.floor.map(x => '$' + x.toString(16))} over the last ${ev.floor_hold} frames (all off road ${ev.floor_off}), to 0 ${ev.offroad_dec_to0}, back ${ev.back_on_road}`);
+                `off road at ${JSON.stringify(ev.off_by_steer)}; floor ${ev.floor.map(x => '$' + x.toString(16))} over the last ${ev.floor_hold} frames outside a window (all off road ${ev.floor_off}; excluded: window ${ev.excl.floor}, on road / before the floor ${ev.excl.floor_road}), to 0 ${ev.offroad_dec_to0}, back ${ev.back_on_road}`);
             probe.speed_rules = { ev, res };
         }
         console.log(`INFO  logic frames at speed #$78: ${k.frames_78} (even ${fmt(p.logic_even_78)}, odd ${fmt(p.logic_odd_78)} cycles); ` +

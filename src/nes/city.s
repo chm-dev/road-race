@@ -28,7 +28,7 @@
         .globl  _sky_start, _sky_jobs, _sky_cur, _ds_distance
         .globl  _sky_YT, _sky_YC, _sky_dm3, _sky_mesa_c, _sky_col, _sky_leg_terr
         .globl  SKY_SET_SKY0, SKY_DS_M, SKY_DS_S, SKY_C_S, SKY_M_BASE, SKY_M_XMAX, SKY_S_BASE, SKY_S_XMAX
-        .globl  g_5C, g_3A, g_39, g_34, g_hzlo, g_hzhi, g_6C, g_5D, g_5F, g_5E, g_33, g_07, g_3D, g_30, g_42
+        .globl  g_5C, g_3A, g_39, g_34, g_hzlo, g_hzhi, g_6C, g_5D, g_5F, g_5E, g_33, g_07, g_3D, g_30, g_42, g_A8
 
 NCITY = 25
 
@@ -334,22 +334,22 @@ _rd_sky_init::
         rts
 
 ; =====================================================================================================
-; PLACEHOLDER test helpers (Stage 5 replaces them with the map / leg start)
-; next destination + its leg terrain + leg start state (main thread, display off; then the mesa set): the Atari
-; leg start map_start_drive $B9BF-$B9CB (LMS $2267, $33 = 8), city_near cleared, 131.0 miles to go (the
-; approach starts after one mile), no tune
+; leg start state (main thread, display off; then the mesa set): the Atari leg start map_start_drive $B9BF-$B9E2
+; (LMS $2267, $33 = 8, city_near cleared, terrain $30 from the picked leg); the destination, distance and timer
+; come from the map (map.s).  No tune.
+; Stage 5 step 5: city_to, distance $3A/$39, leg miles $F3/$F4 and the timer $37/$38 were written by the map
+; destination (map.s map_select, Atari $B8A7-$B929); the terrain $30 is the Atari's map_start_drive $B9D9-$B9E2:
+; (terrain row $A8 >> 4) + 8.  $A8 = the picked leg's $8700 byte (matches atari_legs.json: json terrain = byte >> 4).
 _rd_leg_state::
-        ldx     g_3D
-        inx
-        cpx     #NCITY
-        bcc     1$
-        ldx     #0
-1$:     stx     g_3D
-        lda     _sky_leg_terr,x         ; terrain of a real leg to this city (atari_legs.json; $FF = keep)
-        cmp     #0xFF
-        beq     2$
+        lda     g_A8
+        lsr     a
+        lsr     a
+        lsr     a
+        lsr     a
+        clc
+        adc     #8
         sta     g_30
-2$:     lda     #0x22
+        lda     #0x22
         sta     g_hzhi
         lda     #0x67
         sta     g_hzlo
@@ -359,10 +359,6 @@ _rd_leg_state::
         sta     g_34
         sta     g_5D
         sta     g_6C
-        lda     #0x13
-        sta     g_3A
-        lda     #0x10
-        sta     g_39
         jmp     _rd_speed_leg           ; sub_8000 / $BA3D: speed, gear 0, shift lock #$10 (speed.s, Stage 5 step 1)
 
 ; SELECT+A from the main loop (src/main.c): the Stage 5 map will start legs this way, display off

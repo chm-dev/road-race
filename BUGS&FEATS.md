@@ -5,6 +5,12 @@ Each entry: who reported it and when, what happens, the cause once known, and wh
 
 # BUGS
 
+- [ ] **Smoke after the map port: 17 FAIL** (test run 2026-12-08, after the user's fuel playtest). Expected from the
+  SELECT+A change (test expectations to update with the user): D20 SELECT+A terrain/mesa checks, Stage 5 leg start
+  (SELECT+A), D20 approach checks. Not yet diagnosed: D31 day ground ladder, D29 fog leg ground grey, D30 fog at night
+  hour 8, D20 mesa horizon lines 63-75. Known from session 8: speed rules (4), palette line 63 (1 frame), message colour (4 frames).
+  `nes_oam_m1` FAIL: mapper writes per frame (the map trampoline on pending frames). `nes_oam_m2` FAIL: line-179 stray pixels (known).
+
 - [x] **Stage 5 step 4: collisions (traffic crash, police stop, roadside contact, skid)** (agent, 2026-12-08, `roms/road_race.nes` = `roms/road_race_coll_passed.*`, D47; playtest passed, user 2026-12-08, no per-item notes). Ported: `$A319-$A39C` decision, skid tick `$A5AD`, `$11` decrement, police stop/hold/release (existing). Checks: collision model on 20 captures 0 FP/FN/mismatches (`tools/atari_collision_model.py check`); decision block vs original 6502 0 mismatches (`fuzz`); host differential 240,431 cases 0 mismatches (`tests/host_collision.ps1`); Mesen contact trace 208 frames matches the reference. **Open from this build (not failures seen in play):** smoke 74/80 (6 FAIL: 4 scripted-drive expectations because the drive now crashes into traffic, 2 speed-model frames with a same-frame contact, 1 palette-at-line-63 frame undiagnosed); `pal_late_odd` 528 -> 1,217 of 5,669 odd frames (possible one-frame colour lag on odd frames, not seen in play per the playtest); even-frame line-59 margin ~1,330 cycles measured (worst host call 1,854). Not reached in play: rain/construction hazards (nothing sets `$32`), roadside contact with `$21 != 0`, night skids. Messages, siren and sounds are not ported (Stage 7).
 - [x] **Road drifts off centre / wraps when the curve changes or the car is steered** (user, 2026-12-06, playtest 1;
   fix confirmed in play by the user 2026-12-06). Cause: `oc_t` (2-byte temp of `_oam_car`, `src/nes/sprites.s`) was
@@ -105,9 +111,9 @@ Each entry: who reported it and when, what happens, the cause once known, and wh
   1,271 straight frames). Residual: 1-px zigzag when k is odd (car steered off centre) = whole-pixel scroll limit;
   options (parity row variants: 88 rows/four-screen; kernel parity select: band cycles; sprites) not built.
   Confirmed by the user 2026-12-04; 1-px dashes and the residual accepted. Costs unchanged (CHR 49 -> 48). Shots `shots/spike_a_stripes/`; FEASIBILITY "centre-line stripes".
-- [ ] Fuel is being drained even when car stops (not the case on atari) - Leave after cars and driving is ready
+- [x] **Fuel is drained even when the car is stopped** (user, earlier; user's rule 2026-12-08; playtest passed, user). Fix (user's direct request, NOT the Atari behaviour): `fuel_burn` in `src/nes/dash.s` skips the 32-frame burn when speed `$5F` = 0. Note: Altirra traces (`build/state_trace_scratch/idle_standstill.json`, `brake_stop.json`) show the Atari DOES burn fuel at standstill (20 units / 32 frames; the user's play check may have been too short to see the slow gauge). Playtest: stop the car, wait ~60 s and check the gauge does not move; then report whether it matches the Atari check you did.
 - [ ] **At 120-140 mph the car brakes and shifting stops working, recovers later** (user, 2026-12-05). Most likely the
-  faithful police pull-over with the police car still invisible: the radar starts by itself on an empty road when the
+  faithful police pull-over (the police car is drawn since step 3; the user confirmed it acts as the spec describes, 2026-12-08): the radar starts by itself on an empty road when the
   player is faster than traffic; police alongside sets `$15` bit7, the speed code (`$A7B2`) takes the brake path and
   skips shifting, gears drop to 0, hold ~9 s, release (Atari capture `re_traffic_police`: f728 radar, f1032 stop,
   f1140 speed 0, f1665 release). Not matching: user saw recovery "at some lower speed" (Atari brakes to 0). **Postponed
@@ -115,6 +121,8 @@ Each entry: who reported it and when, what happens, the cause once known, and wh
   SELECT+B?
 
 # FEATURES
+
+- [~] **Stage 5 map destination port (`$B8A7-$B929`): real hazard, distance, timer, terrain per leg** (agent, 2026-12-08, `roms/road_race.nes`, not play-tested). Files: `src/nes/map.s` (bank 5, `_map_call` trampoline in `_FIXHI`), `src/nes/gen/map_tab.s` (`tools/nes_road_gen.py`), `road_live.s` (SELECT+A edge, map frame call), `city.s` (`_rd_leg_state`). Input: no map screen; pending destination (boot, after arrival stand-in); stick sampled every 8th frame; SELECT+A starts the leg (or arrival stand-in while driving). Not done: beep, status line, U.S. Tour, leg-end miles, world freeze while pending. Spec `docs/STAGE5_STEP5_RE.md` sec 10, design `docs/STAGE5_MAP_PORT.md`. Checklist: `docs/STAGE5_MAP_PORT.md`. Smoke's old SELECT+A check will fail (not run, not edited). **Playtest 1 (user): nothing happened.** Cause: `_map_call` switched bank 5 with `sta .identity` (absolute), which reads $00 at $C000 and keeps bank 0 mapped, so the map code never ran; fixed with `.identity,x` as coll.s:165-166 (`src/nes/map.s`). Rebuilt, not re-tested.
 
 - [x] **White road borders and stripes by day (D43)** (user, 2026-12-07). `road_live.s` `rd_band_n`, `spike_a_layout.py`. Playtest passed (user, 2026-12-08, `roms/road_race.nes` = M2 + D42/D43; no per-item notes given). The user keeps the `$2D` road (no dimming).
 - [x] **Darker cars, dark grey day road (D42)** (user, 2026-12-07: cars darker, own car looks too light, road grey). `road_live.s` (day road `$2D`, zone bands in the road's colour follow it, contrast `$2D`->`$00` on a grey road), `oam_traffic.s` (`_spr_a2n_dk`, `sob_dk`), `sprites.s` `_oam_car`, generator `nes_sprite_chr.py`, models `nes_oam_ref.py` / `spike_a_layout.py` / `nes_road_gen.py` / `host_oam_car.py`. Playtest passed (user, 2026-12-08, `roms/road_race.nes` = M2 + D42/D43; no per-item notes given).

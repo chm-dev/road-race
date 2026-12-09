@@ -38,6 +38,7 @@
         .globl  _rd_road_step, _rd_curve, _rd_curve_step, _rd_even_geo, _rd_ogeo_begin, _rd_ogeo_end
         .globl  _tr_police_hold, _tr_objects, _tr_roadside, _tr_seed, _rd_top_x, _tr_hazard_attr, g_62, _rd_geo_ok, _rd_geo_5E, _rd_geo_60
         .globl  _rs_place_call
+        .globl  _map_call, g_map_pend
         .globl  g_11
         .globl  __crt0_paletteShadow, _sys_time, _pc_wheels
         .globl  _rd_var, _rd_a2n, _rd_a2n_sky, _rd_ref_t, _rd_kh, _T1400, _T9273, _T90E1, _T91E1
@@ -101,6 +102,8 @@ _rd_geo_60::    .ds 1
 ; =====================================================================================================
 ; reset: start state (gen/road_state.s), zone colours unset, marking pointer
 _rd_reset::
+        lda     #0                      ; map.s mode 0: pending at boot, route_mode 4, no destination picked
+        jsr     _map_call
         jsr     _rd_state_init
         jsr     _rd_speed_leg           ; leg-start speed / gear / shift lock, idle rpm, objects (speed.s, traffic.s)
         jsr     _tr_seed                ; D34 RANDOM generator
@@ -309,11 +312,11 @@ rd_placeholder:
         lda     g_17
         eor     #0x80
         sta     g_17
-44$:    txa                             ; city test helpers (PLACEHOLDER, D20; city.s):
-        and     #PAD_A                  ;   SELECT+A: next destination city, leg start at 131.0 miles (src/main.c
-        beq     45$                     ;   restarts the leg with the display off: mesa set upload)
+44$:    txa                             ; SELECT+A (edge): map.s mode 1 (PLACEHOLDER input, no map screen, D20 / Stage 5 step 5):
+        and     #PAD_A                  ;   pending -> start the picked leg (src/main.c road_leg_start, display off);
+        beq     45$                     ;   driving -> arrival stand-in (pending again). X and Y are preserved.
         lda     #1
-        sta     _rd_leg_req
+        jsr     _map_call
 45$:    txa                             ;   SELECT+START: PLACEHOLDER pump (engine repaired, push state off,
         and     #PAD_START              ;   empty tank refilled; Stage 5 step 6 ports the pump)
         beq     9$
@@ -340,7 +343,11 @@ rd_placeholder:
         ora     #0x01                   ; B wins over Up: up released
         and     #0xFD                   ; B = stick down
 53$:    sta     _rd_porta
-        rts
+        lda     g_map_pend              ; Stage 5 step 5 (map.s, bank 5): pending -> map frame (stick every 8th frame).
+        beq     54$                     ;   Not run while SELECT is held (the stick is neutral then, no pick).
+        lda     #2
+        jsr     _map_call
+54$:    rts
 ; PORTA for pad & $0B (bit 0 right, bit 1 left, bit 3 up; 4-7 unused): $F0 | stick, 0 = pressed
 rd_stick:
         .db     0xFF, 0xF7, 0xFB, 0xF3, 0xFF, 0xF7, 0xFB, 0xF3, 0xFE, 0xF6, 0xFA, 0xF2

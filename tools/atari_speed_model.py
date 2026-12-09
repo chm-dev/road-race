@@ -67,6 +67,8 @@ PORTA = {"centre": 0xF, "up": 0xE, "down": 0xD, "left": 0xB, "right": 0x7,
 
 STATE = ("5F", "1E", "1F", "12", "19", "2A", "1B", "1C")      # carried from frame to frame
 OUT = ("5F", "1E", "1F", "12", "19", "25", "2A", "AC", "1B", "1C", "CA", "BB22", "8F10")
+DEC_OUT = ("69", "15", "11")                             # collision decision outputs (compared when modelled)
+DEC_WATCH = ("0F", "10", "11", "15", "17", "69", "21", "7B", "32", "6D", "3E")   # decision inputs in the trace
 
 
 def rpm_lookup(addr: int) -> int:
@@ -107,8 +109,23 @@ def frame(st: dict, inp: dict, tags: list | None = None) -> dict:
     s25 = 0xFF if off else 0x00
     if off:
         t.append("offroad")
+    tags_dec: list = []
+    dec = inp.get("dec")
+    if dec is not None:
+        # $A288 input_hold (pre-decrement) and $A319-$A39E the collision decision (tools/atari_collision_model.decision):
+        # inputs = $0F/$10 of THIS frame (_coll), the rest as the previous frame left them.  Sets $5F $1F $69 $15 $11.
+        cm = _collision_model()
+        d = cm.decision({0x10: dec["hit10"], 0x0F: dec["hit0F"], 0x69: dec["p69"], 0x21: dec["p21"], 0x7B: dec["p7B"],
+                         0x11: cm.input_hold_pre(dec["p11"]), 0x32: dec["p32"], 0x17: dec["p17"], 0x15: dec["p15"],
+                         0x6D: dec["p6D"], 0x5F: st["5F"], 0xA9: st["5F"], 0xAA: st["5F"], 0x1F: st["1F"],
+                         0x3E: dec["p3E"]})
+        st["5F"], st["1F"] = d[0x5F], d[0x1F]
+        # $A5AD skid tick (speed.s L_A5AD, end of car_dead_check, after the decision and before the speed code)
+        dec_out = {"69": cm.skid_tick(d[0x69], inp["f02"]), "15": d[0x15], "11": d[0x11]}
+        tags_dec = [f"dec_{p}" for p in d["path"]]
+        t.extend(tags_dec)
     gear0 = st["1F"]
-    # ($A319-$A39C collisions: excluded by the caller)
+    # ($A319-$A39C collisions: modelled above when the caller gives the decision inputs)
     # $A578 car_dead_check: tune off, player game
     if inp["s5D"] == 0 and inp["p5C"] & 0x80:
         if st["19"] & 0x80 or inp["s23"] == 0:
@@ -126,7 +143,7 @@ def frame(st: dict, inp: dict, tags: list | None = None) -> dict:
     g = st["1F"]
     sp = st["5F"]
     ac = IDLE_RPM if sp == 0 else rpm_lookup(0x1400 + TAB_10A6[g] + (sp & TAB_9373[g]))
-    skid = inp["s69"]
+    skid = dec_out["69"] if dec is not None else inp["s69"]     # the skid as the speed code sees it (after the tick)
     if skid:
         t.append("skid_skip")                         # $A745 -> $A761 JMP $A8C2: no throttle/brake/shift
     else:
@@ -206,7 +223,19 @@ def frame(st: dict, inp: dict, tags: list | None = None) -> dict:
     bb22 = 0 if st["1B"] & 0x80 else (0x54 - ac) & 0xFF
     out = dict(st)
     out.update({"25": s25, "AC": ac, "CA": ca, "BB22": bb22, "8F10": y})
+    if dec is not None:
+        out.update(dec_out)
     return out
+
+
+def _collision_model():
+    """tools/atari_collision_model.py (imports its neighbours by bare name: put tools/ on the path; lazy because that
+    module imports sprite / traffic models, not this one)."""
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import atari_collision_model
+    return atari_collision_model
 
 
 def _throttle(st, inp, ca, s25, ac, t):              # $A801
@@ -310,6 +339,9 @@ def check(paths: list[str], verbose: int = 10) -> int:
 
         fr = d["frames"]
         pokes = script_pokes(d.get("script", ""))
+        # the collision decision is modelled when the trace has its inputs ($0F/$10 of the frame, $11 $15 $17 $69 and
+        # $21 $7B $32 $6D $3E of the previous frame); otherwise a contact frame is excluded as before
+        has_dec = all((k.lstrip("0") or "0") in ix for k in DEC_WATCH)  # ix keys: watch names without "$" and leading 0s
         bad = Counter()
         cov = Counter()
         excl = Counter()
@@ -321,8 +353,8 @@ def check(paths: list[str], verbose: int = 10) -> int:
                 why = "map"
             elif g(r, "5D"):
                 why = "tune"
-            elif g(r, "0F") or g(r, "10") & 1:
-                why = "contact"                       # $A319-$A39C collisions (not modelled)
+            elif (g(r, "0F") or g(r, "10") & 1) and not has_dec:
+                why = "contact"                       # $A319-$A39C collisions: no decision inputs in this capture
             elif g(r, "15") & 0x80 or g(p, "15") & 0x80:
                 why = "police"
             elif g(r, "20") & 0x40 or g(p, "20") & 0x40:
@@ -339,12 +371,18 @@ def check(paths: list[str], verbose: int = 10) -> int:
             inp = {"porta": porta, "fire": fire, "f02": g(r, "02"), "x3F": g(r, "3F"), "x26": g(r, "26"),
                    "s69": g(r, "69"), "p5C": g(r, "5C"), "s15": g(r, "15"), "s20": g(r, "20"), "s23": g(r, "23"),
                    "s5D": g(r, "5D")}
+            if has_dec:
+                inp["dec"] = {"hit0F": g(r, "0F"), "hit10": g(r, "10") & 1, "p11": g(p, "11"), "p17": g(p, "17"),
+                              "p15": g(p, "15"), "p69": g(p, "69"), "p21": g(p, "21"), "p7B": g(p, "7B"),
+                              "p32": g(p, "32"), "p6D": g(p, "6D"), "p3E": g(p, "3E")}
             tags: list = []
             out = frame(st, inp, tags)
             n += 1
             for tg in tags:
                 cov[tg] += 1
             mism = [k for k in OUT if k in ix and out[k] != g(r, k)]
+            if has_dec:
+                mism += [k for k in DEC_OUT if out[k] != g(r, k)]
             for k in mism:
                 bad[k] += 1
             if mism and shown < verbose:
@@ -352,10 +390,11 @@ def check(paths: list[str], verbose: int = 10) -> int:
                 print(f"  f{r['f']} in={r['in']} $02={g(r, '02'):02X} tags={tags}: "
                       + ", ".join(f"${k} model {out[k]:02X} live {g(r, k):02X}" for k in mism)
                       + f"  (prev $5F={g(p, '5F'):02X} $1F={g(p, '1F'):02X} $1E={g(p, '1E'):02X})")
+        keys = [k for k in OUT + DEC_OUT if k in ix and (has_dec or k in OUT)]
         print(f"{path}: {n} frames checked, excluded {dict(excl)}; mismatches per byte "
-              + (", ".join(f"${k}={bad[k]}" for k in OUT if k in ix)))
+              + (", ".join(f"${k}={bad[k]}" for k in keys)))
         total_bad += sum(bad.values())
-        report[Path(path).name] = {"checked": n, "excluded": dict(excl), "mismatch": {k: bad[k] for k in OUT if k in ix},
+        report[Path(path).name] = {"checked": n, "excluded": dict(excl), "mismatch": {k: bad[k] for k in keys},
                                    "coverage": dict(sorted(cov.items()))}
     print(json.dumps({k: v["coverage"] for k, v in report.items()}, indent=1))
     Path(ROOT / "build" / "speed_scratch").mkdir(parents=True, exist_ok=True)
