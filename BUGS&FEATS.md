@@ -5,6 +5,8 @@ Each entry: who reported it and when, what happens, the cause once known, and wh
 
 # BUGS
 
+- [x] **Stage 5 step 5: map destination port (SELECT+A starts the leg)** (agent, 2026-12-08/09, `roms/road_race.nes`; `docs/STAGE5_MAP_PORT.md`). Playtest passed (user, 2026-12-09: all checks as expected). Beep, status line, U.S. Tour and leg-end miles are not ported (sound/display stages).
+
 - [ ] **Smoke after the map port: 17 FAIL** (test run 2026-12-08, after the user's fuel playtest). Expected from the
   SELECT+A change (test expectations to update with the user): D20 SELECT+A terrain/mesa checks, Stage 5 leg start
   (SELECT+A), D20 approach checks. Not yet diagnosed: D31 day ground ladder, D29 fog leg ground grey, D30 fog at night

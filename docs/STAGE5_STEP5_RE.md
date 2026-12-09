@@ -116,7 +116,7 @@ explains a difference, so the drain on a braked stop is the same mechanism (`fue
 ### 2.5 Gas station: due, spawn, entry, pump, fill
 | step | routine | listing | NES |
 |---|---|---|---|
-| gas sign due: `$20` bit7 when the tens digit of `$3A` changes; or 3 units changes while pushing (`$1A`) | `gas_due_check $AA56-$AA7A` | [S] | `N` (`src/nes/city.s:94` "not carried over") |
+| gas sign due: `$20` bit7 when the tens digit of `$3A` changes; or 3 units changes while pushing (`$1A`) | `gas_due_check $AA56-$AA7A` | [S] | `P` (`src/nes/city.s` `gas_due_check`; hi nibble of `$3A` = every 100 miles, see `docs/STAGE5_GAS_PORT.md`) |
 | station spawn: next roadside object becomes `$21 = 2`, side flipped (`$20` bit0 -> `$7B` bit7) | `$B280-$B2EC` (roadside_pick) | [S] | `P` (`src/nes/traffic.s:546-579`) |
 | station entry: speed < `$15`, `$25` bit7, side test, `$49` range: speed/gear/`$1B`/`$1A` = 0, `$20 |= $40` | `pump_entry $B3CA` | [S] | `N` |
 | pump fill: every 8 frames; blown engine repaired first (beep `$FF`); fuel +1 per beep end up to `$29`; then `$20 = ($20 & ~$40) | $20`, `$19 = 0` | `pump_fill $A992` | [S] | `N` |

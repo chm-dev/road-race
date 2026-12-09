@@ -8,7 +8,7 @@
 ;                 $AA04-$AA1A distance snapshot ($A7 = dist_lo & $F0 before the step), $AA20-$AA55 distance (dash.s
 ;                 _ds_distance, BCD without decimal mode), $AA7C-$AACE skyline rise: per mile on a straight road
 ;                 $33 8 -> 6 -> 4 -> 2 (first step LMS lo = $4E - ($7C >> 2)), then LMS += $30 up to $2756.
-;                 NOT carried over (Stage 5): $AA56-$AA7A gas sign / pump flag.
+;                 $AA56-$AA7A gas_due_check (Stage 5 step 5 part 1, after the distance step): $20 bit7 (GAS sign due).
 ;   _rd_city_col  VBI $BE70-$BECB: while $33 != 8 the horizon colours are the city's (fog terrain $0E: $04 x 3; night
 ;                 = ground colour $42 of 0 or 6: tab_45DD/45F6/460F, else day tab_4592/45AB/45C4).
 ; NES-only (replacing the Atari display list):
@@ -29,6 +29,7 @@
         .globl  _sky_YT, _sky_YC, _sky_dm3, _sky_mesa_c, _sky_col, _sky_leg_terr
         .globl  SKY_SET_SKY0, SKY_DS_M, SKY_DS_S, SKY_C_S, SKY_M_BASE, SKY_M_XMAX, SKY_S_BASE, SKY_S_XMAX
         .globl  g_5C, g_3A, g_39, g_34, g_hzlo, g_hzhi, g_6C, g_5D, g_5F, g_5E, g_33, g_07, g_3D, g_30, g_42, g_A8
+        .globl  g_1B, g_20
 
 NCITY = 25
 
@@ -46,6 +47,7 @@ ck_c:           .ds 1
 ck_t:           .ds 1
 ck_np:          .ds 1
 ck_lastnp:      .ds 1                   ; extension pairs of the last frame ($FF after a reset: rows rewritten)
+g_1A::          .ds 1                   ; Atari $1A gas_sign_tbd: units changes counted while pushing (gas_due_check)
 
         .area _ROADINIT
 
@@ -91,7 +93,7 @@ L_AA04: lda     g_3A
         and     g_5C
         beq     ck_ret
         jsr     _ds_distance            ; AA20-AA55
-        ; AA56-AA7A gas sign / pump flag: Stage 5
+        jsr     gas_due_check           ; AA56-AA7A
         lda     g_hzhi                  ; AA7C skyline up?
         cmp     #0x24
         bcc     ck_ret
@@ -135,6 +137,35 @@ L_AAC3: clc
         inc     g_hzhi
 L_AACB: sta     g_hzlo
         rts
+
+; =====================================================================================================
+; $AA56-$AA7A gas_due_check (called after _ds_distance, as the Atari falls through from the distance step;
+; $A8 / $A9 = the tens / units nibbles of $3A before the step, written by L_AA04 above).
+; Listing: tens nibble of $3A changed -> $1A = 0, $20 |= $80.  Else, only while pushing ($1B bit7): units
+; nibble changed -> $1A += 1; $1A >= 3 -> as above.  The listing tests $F0 (hi nibble of $3A): with $3A =
+; miles to go / 10 (BCD, CITY LIMITS at $13/$12), that is every 100 miles, not every 10 as the spec labels say.
+; Uses only $20 bit7 and $1A (g_1A) as writes; reads $3A, $1B, $A8, $A9.
+gas_due_check:
+        lda     g_3A
+        and     #0xF0
+        cmp     *0xA8
+        bne     gd_set                  ; AA5C BNE L_AA72
+        bit     g_1B                    ; AA5E BIT car_state: BPL = not pushing
+        bpl     gd_ret
+        lda     g_3A
+        and     #0x0F
+        cmp     *0xA9
+        beq     gd_ret                  ; AA68 units unchanged
+        inc     g_1A                    ; AA6A INC gas_sign_tbd
+        lda     g_1A
+        cmp     #0x03
+        bcc     gd_ret                  ; AA70 BCC L_AA7C
+gd_set: lda     #0x00                   ; AA72 (A = 0)
+        sta     g_1A
+        lda     g_20                    ; AA76 pump_flags_tbd |= $80
+        ora     #0x80
+        sta     g_20
+gd_ret: rts
 
 ; =====================================================================================================
 ; VBI $BE70-$BECB: in A = PF0, X = PF1, Y = PF2 (the normal horizon colours of rd_colours); out: the same, or the
