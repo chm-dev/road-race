@@ -112,3 +112,8 @@ Source: `C:\dev\AI\!ATARI_PORTS\river-raid-port`. Each hard-codes River Raid's X
 | `tools/nes_nmi_worst.py` | D28: enumerates `_nmi_handler` of a built ROM in the host 6502 interpreter (`host_speed.py`) over every skyline/mesa set, 8-byte position and 0-6 stripes; worst NMI cycles and cases past line 260; optional `units` patches `SKY_UNITS` in the host copy |
 
 png2asset (`-map -pack_mode nes -use_nes_attributes -noflip`) gives the same tile count on a clean image but uses its own RGB->NES table (not Mesen's) and does not share colour 0 across BG palettes; `nes_chr.py` is the reference.
+
+## Stage 5 step 5 part 2: gas station pump (docs/STAGE5_PUMP_PORT.md)
+- `atari_pump_model.py check <trace.json ...>` - Python model of the Atari pump (beep count, dead check, fill, entry) checked against the Altirra state traces (0 mismatches on `$20` bits 6-5, `$23`, `$1B`, `$19`, `$03` in the pump window).
+- `host_pump.py [--fuzz N]` - host 6502 differential of the built bank 5 `pump.s` against the model (0 mismatches expected).
+- `nes_pump_trace.mjs` (Mesen, starts its own emulator) then `nes_pump_trace_check.py` - per-frame NES log of the fill and repair checked against the model.

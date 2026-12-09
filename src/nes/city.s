@@ -390,6 +390,9 @@ _rd_leg_state::
         sta     g_34
         sta     g_5D
         sta     g_6C
+        lda     g_20                    ; sub_8000 $8060-$8064 (the leg start, also the arrival): $20 &= $9F (at the pump
+        and     #0x9F                   ; bit6 and filled-here bit5 off). Bit7 and $1A are NOT written there (listing).
+        sta     g_20
         jmp     _rd_speed_leg           ; sub_8000 / $BA3D: speed, gear 0, shift lock #$10 (speed.s, Stage 5 step 1)
 
 ; SELECT+A from the main loop (src/main.c): the Stage 5 map will start legs this way, display off

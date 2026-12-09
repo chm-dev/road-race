@@ -108,7 +108,7 @@ Measured slices (rows = height, P2 source range; P3 identical offsets in page - 
   (HPOSP0=P1). Only the wheel rows animate (section 2); no change for skid, crash, steering or night lights: lines
   170-182 matched the wheel rule on 11,291 / 11,291 frames (crashes included in `dense7`) [M].
 - **Roadside object** (missiles as one 8-wide object, 2 bits per missile): types `$21` 0 (day, R >= `$F8/$FC/$FE`; own
-  x formula `$B379`), 1 (R < `$10`), 2 (the object due every 10 miles, `$20` bit7, `$B2B2`; the pump stop `$B3D6` needs
+  x formula `$B379`), 1 (R < `$10`), 2 (the object due every 100 miles, `$20` bit7, `$B2B2`; the pump stop `$B3D6` needs
   `$21 = 2`, i.e. the gas station), 3-8 = terrain - 6 (3 random colour `R&$F0|8`); colour COLPF3 = `$22` (`tab_9116`: 00
   0A 48 rnd C0 10 C6 08 06; night 4). Width: approach 0-1 SIZEM `tab_10F6[type]` (`$55` = 16 cc, types 1-2 8 cc),
   approach 2-5 8 cc. Heights 1-16 lines [M]. Seen by colour: types 0-6 by day, 7-8 only at night/fog (colour 4) [M].

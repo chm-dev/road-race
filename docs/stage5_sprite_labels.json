@@ -34,7 +34,7 @@
   "zp": {
     "2D": ["roadside_x", "HPOSM3 of the roadside object (M2/M1/M0 at + k*spacing); 0 = hidden"],
     "2E": ["obj_approach", "roadside size class 0 (near) .. 5 (far), 6 = hidden in fog; indexes sizem_tab and roadside_lo"],
-    "21": ["roadside_obj", "roadside type: 0 (day, R >= threshold), 1 (R < $10), 2 the gas station due every 10 miles ($20 bit7; pump stop needs $21 = 2), 3-8 terrain scenery ($30 - 6)"],
+    "21": ["roadside_obj", "roadside type: 0 (day, R >= threshold), 1 (R < $10), 2 the gas station due every 100 miles ($20 bit7; pump stop needs $21 = 2), 3-8 terrain scenery ($30 - 6)"],
     "22": ["roadside_colour", "COLPF3 (fifth player) of the roadside object: tab_9116[type], type 3 RANDOM&$F0|8, night 4"],
     "7A": ["wheel_phase", "player car wheel animation 0..2"],
     "A7": ["shape_day_flag", "bit7 (ROR at $B56C): 1 = day/hazard shape pages, 0 = night/fog pages ($4C - 6)"],

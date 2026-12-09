@@ -98,7 +98,7 @@ New roadside objects seen: types 0, 1, 2, 4, 7.
    `$AF85` sample shows it). The road traces never saw it because their input side was the DLI zero page (after
    `$B55B`). **Port consequence:** with `$32 != 0` the projection's `$4C,Y != $97` test (-3 x offset, bands 0-1)
    always applies, and the shape attribute per band is the hazard constant. Spec 5d / `obj_attr` label: worth adding.
-2. **`$AA56-$AA7A` sets `$20` bit7 (GAS sign due)** when the tens digit of `dist_hi $3A` changes (every 10 miles,
+2. **`$AA56-$AA7A` sets `$20` bit7 (GAS sign due)** when the hi nibble of `dist_hi $3A` changes (`AND #$F0` / `CMP $A8` at `$AA56`; every 100 miles to go, not every 10,
    `BNE L_AA72`), early in the frame, i.e. inside the `$AF85 -> $AF85` window but outside the roadside step. Seen
    4 times (A 1, A2 2, B 1); the checker accepts exactly that case (`$20` = model `| $80` and `$3A & $F0` changed)
    and counts it.
@@ -116,7 +116,7 @@ frames (A / A2 / B / C / D), and `hand_emu` on the same frames. So the bit4-clea
 ## 5. Open questions
 
 - Proposed spec / label additions (not made here): `$B55B` hazard-leg `$4C-$52` overwrite (`sub_9227`,
-  `tab_91C5`) for spec 5d and the `obj_attr` label; `$AA56-$AA7A` GAS-due rule (`$20` bit7 every 10 miles) for the
+  `tab_91C5`) for spec 5d and the `obj_attr` label; `$AA56-$AA7A` GAS-due rule (`$20` bit7 every 100 miles) for the
   `pump_flags_tbd` label; `run_all`'s `$15` (finding 3).
 
 - **7 objects** not reached live (6 at most, 3 frames, with the cap at 7 by poke): the 7-object projection stays

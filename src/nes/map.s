@@ -45,6 +45,9 @@ g_A8::          .ds 1                   ; Atari $A8 terrain row of the picked le
 g_A9::          .ds 1                   ; Atari $A9 status line index (hazard + 9; display not ported)
 g_F3::          .ds 1                   ; Atari $F3 leg miles hi
 g_F4::          .ds 1                   ; Atari $F4 leg miles lo
+ms_t2::         .ds 1                   ; map_b2n / map_n2b scratch (binary BCD helpers, timer)
+ms_t3::         .ds 1                   ; timer: the second BCD operand (binary)
+ms_c::          .ds 1                   ; timer: hour carry from the minutes (0/1)
 
 ; =====================================================================================================
 ; trampoline (fixed bank): A = mode.  X and Y are preserved.  Bank switch as coll.s / roadside.s.
@@ -209,26 +212,86 @@ ms_a9:
         lsr     a
         ora     g_A7                    ; B906 ORA $A7
         sta     g_F4                    ; B908 STA $F4
-        sed                             ; B90A SED
-        lda     _map_tim_min,x          ; B90B LDA tab_87E8,X
-        clc                             ; B90E CLC
-        adc     g_A2                    ; B90F ADC carry_min
-        bcc     ms_low                  ; B911 BCC L_B918
-        sbc     #0x60                   ; B913 SBC #$60
-        sec                             ; B915 SEC
-        bcs     ms_tay                  ; B916 BCS L_B91D
-ms_low:
-        sta     g_A7                    ; B918 STA $A7
-        sec                             ; B91A SEC
-        sbc     #0x60                   ; B91B SBC #$60
-ms_tay:
-        tay                             ; B91D TAY
-        bcs     ms_sty                  ; B91E BCS L_B922
-        ldy     g_A7                    ; B920 LDY $A7
-ms_sty:
-        sty     g_37                    ; B922 STY timer_lo
-        lda     _map_tim_hr,x           ; B924 LDA tab_87D8,X
-        adc     g_A3                    ; B927 ADC carry_hours
-        sta     g_38                    ; B929 STA timer_hi
-        cld                             ; B92B CLD
+        ; B90A-B929 leg timer, BCD.  2026-12-09 FIX: the 2A03 has NO decimal mode (SED/ADC/SBC are binary), so the
+        ; Atari's BCD ADC/SBC lines gave non-BCD timer digits ($38 = $5F seen in the smoke run).  Now the same results
+        ; in binary: minutes s = BCD(tab_min) + BCD(carry_min) (0-198); s >= 60 -> minutes = (s - 60) mod 100 and the
+        ; hour carry = 1 (the Atari's SBC #$60 path); else minutes = s.  Hours = (BCD(tab_hr) + BCD(carry_hours) + carry)
+        ; mod 100.  Checked against the Atari decimal semantics on all cases (1,536,000, tools/ check, 0 mismatches).
+        ; X (the table index) is preserved; the helpers use A, Y and ms_t2.
+        lda     g_A2
+        jsr     map_b2n
+        sta     ms_t3                   ; carry_min, binary
+        lda     _map_tim_min,x
+        jsr     map_b2n
+        clc
+        adc     ms_t3                   ; s, binary 0-198
+        cmp     #100
+        bcs     ms_noA7                 ; the Atari writes $A7 only on its no-carry path (s < 100)
+        sta     g_A7
+ms_noA7:
+        ldy     #0
+        sty     ms_c                    ; hour carry
+        cmp     #60
+        bcc     ms_mset                 ; s < 60: minutes = s, no carry
+        inc     ms_c                    ; (INC leaves C alone)
+        sbc     #60                     ; C = 1 here (s >= 60)
+        cmp     #100
+        bcc     ms_mset
+        sbc     #100                    ; C = 1 here (s >= 100 after the -60)
+ms_mset:
+        jsr     map_n2b
+        sta     g_37                    ; timer_lo, BCD
+        lda     _map_tim_hr,x
+        jsr     map_b2n
+        sta     ms_t3
+        lda     g_A3
+        jsr     map_b2n
+        clc
+        adc     ms_t3                   ; hours sum (0-198); C stays 0
+        adc     ms_c                    ; + hour carry
+        cmp     #100
+        bcc     ms_hset
+        sbc     #100                    ; C = 1 here
+ms_hset:
+        jsr     map_n2b
+        sta     g_38                    ; timer_hi, BCD
         rts                             ; (B92C-B942: status line, sub_83AD: display, not ported)
+
+; ---- binary BCD helpers for the leg timer (the 2A03 has no decimal mode).  map_b2n: A = BCD (0-99) -> A = binary.
+; map_n2b: A = binary (0-99) -> A = BCD (uses Y, not X).
+map_b2n:
+        pha
+        and     #0xF0                   ; 16 x tens
+        lsr     a                       ; 8 x tens
+        sta     ms_t2
+        pla
+        pha
+        and     #0xF0
+        lsr     a
+        lsr     a
+        lsr     a                       ; 2 x tens
+        clc
+        adc     ms_t2                   ; 10 x tens
+        sta     ms_t2
+        pla
+        and     #0x0F
+        clc
+        adc     ms_t2
+        rts
+map_n2b:
+        ldy     #0
+mn_div:
+        cmp     #10
+        bcc     mn_units
+        sbc     #10                     ; C = 1 (A >= 10)
+        iny
+        bne     mn_div                  ; Y <= 9: never 0 here
+mn_units:
+        sta     ms_t2
+        tya
+        asl     a
+        asl     a
+        asl     a
+        asl     a
+        ora     ms_t2
+        rts

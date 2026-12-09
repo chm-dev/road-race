@@ -44,7 +44,7 @@ Cycle figures are instruction counts times the 6502 timing of the listing, not m
 | radar | `$17` | bit7 radar on, bit6 police car on screen, bit0 no more radar this leg [S] |
 | police stop | `$15` | bit7 pulled over, bit6 contact (`$C0`), `$80` alongside [S] |
 | radar timer | `$16` | police-car countdown, and the hold counter while pulled over [S] |
-| stop timer | `$63` | non-zero while the police object is alongside; hold needs it [S] |
+| police slot 1 | `$63` | road-object slot 1 (`$62-$68` array), not a timer; non-zero while the police object is in slot 1; hold needs it [S] (corrected 2026-12-09, see `STAGE5_POLICE_REST.md`) |
 | over-rev | `$19` | bit7 engine blown [S] |
 | tod | `$75`, `$74` `tod_sub`, `$18` `tod_div4`, hour `$79` | section 4 [S] |
 | miles to go | `$3A:$39` BCD x10; `$6C` sub-tenth | section 5 [S] |
@@ -118,9 +118,9 @@ explains a difference, so the drain on a braked stop is the same mechanism (`fue
 |---|---|---|---|
 | gas sign due: `$20` bit7 when the tens digit of `$3A` changes; or 3 units changes while pushing (`$1A`) | `gas_due_check $AA56-$AA7A` | [S] | `P` (`src/nes/city.s` `gas_due_check`; hi nibble of `$3A` = every 100 miles, see `docs/STAGE5_GAS_PORT.md`) |
 | station spawn: next roadside object becomes `$21 = 2`, side flipped (`$20` bit0 -> `$7B` bit7) | `$B280-$B2EC` (roadside_pick) | [S] | `P` (`src/nes/traffic.s:546-579`) |
-| station entry: speed < `$15`, `$25` bit7, side test, `$49` range: speed/gear/`$1B`/`$1A` = 0, `$20 |= $40` | `pump_entry $B3CA` | [S] | `N` |
-| pump fill: every 8 frames; blown engine repaired first (beep `$FF`); fuel +1 per beep end up to `$29`; then `$20 = ($20 & ~$40) | $20`, `$19 = 0` | `pump_fill $A992` | [S] | `N` |
-| SELECT+START placeholder: `$19 = 0`, `$1B = 0`, refill to `$29` only when fuel is 0 | - | - | `Ph` (`src/nes/road_live.s:317-327`) |
+| station entry: speed < `$15`, `$25` bit7, side test, `$49` range: speed/gear/`$1B`/`$1A` = 0, `$20 |= $40` | `pump_entry $B3CA` | [S] | `Y` `src/nes/pump.s` (mode 1, after the placement; `road_live.s`) |
+| pump fill: every 8 frames; blown engine repaired first (beep `$FF`); fuel +1 per beep end up to `$29`; then `$20 = ($20 & ~$40) | $20`, `$19 = 0` | `pump_fill $A992` | [S] | `Y` `src/nes/pump.s` (mode 0, with the beep count `$BDCD`; `road_live.s` after `_ds_every`) |
+| SELECT+START placeholder: `$19 = 0`, `$1B = 0`, refill to `$29` only when fuel is 0 | - | - | removed (Stage 5 step 5 part 2: the faithful input is the entry; `docs/STAGE5_PUMP_PORT.md`) |
 
 ### 2.6 Live evidence for the pump
 `pump_right2.json` [L], Atari trace, the car driven into the station:
@@ -150,7 +150,7 @@ helper, not the faithful input (section 7). [S]
 Conditions, in order: `$1B` bit6 and bit7 clear (not dead, not pushing); speed in `[$23, $77]`, i.e. `$23 <= $5F < $78`;
 radar `$17 & $FE` non-zero (bit7 or bit6). Then `$15 |= $80`, the VBI police lights patch `$BDB6 = $B8`. Otherwise
 `$17 = 1` (chase over, no more radar this leg). If speed >= `$78` or < `$23` the chase ends the same way. [S]
-- Live: `re_traffic_police.json.gz` [L] per BUGS&FEATS: radar f728, stop f1032, speed 0 f1140, release f1665.
+- Live: `re_traffic_police.json.gz` [L] per BUGS&FEATS: radar f728, stop f1032, speed 0 ~f1120 (brake), release f1665.
 - NES: `P` (`police_alongside` in traffic.s).
 
 ### 3.3 Contact `$A353` [S]
@@ -160,12 +160,12 @@ radar `$17 & $FE` non-zero (bit7 or bit6). Then `$15 |= $80`, the VBI police lig
 ### 3.4 Hold `police_hold $AC77` [S]
 While `$15` bit7 and `$63 != 0`: `speed = gear = traffic_speed = 0`; `$16` +1 every 4 frames with `$C0` (contact), or
 every 2 frames with `$80` (alongside). Live: `police.json` [L]: `$16` 2 -> 239 in 950 frames (3323 - 2373), i.e. 1 per 4
-frames. The `$80` case: about 510 frames. The BUGS&FEATS note for `re_traffic_police.json.gz` gives speed 0 at f1140 and
+frames. The `$80` case: 509 frames from the first increment to release (verified, `STAGE5_POLICE_REST.md`). The BUGS&FEATS note for `re_traffic_police.json.gz` gives speed 0 at ~f1120 (brake) and
 release at f1665 (525 frames), close to the 510 predicted [L per BUGS&FEATS].
 
 ### 3.5 Release `$ACA1-$ACB1` [S]
 At the frame `$16 = $FF` (checked before the increment): `$16 = 0`, `$15 = 0`, `$17 = 1` (no more radar this leg),
-`$11 = 5` (input held 5 frames), `$76 = $3A`. From the first increment to release: 255 increments = 1,020 frames (`$C0`)
+`$11 = 5` (input held 5 frames), `$76 = $3A`. From the first increment to release: 254 x 4 + 1 = 1,017 frames (`$C0`, verified)
 or 510 frames (`$80`), plus one frame. Live release seen in `re_traffic_police.json.gz` [L] (per BUGS); no full
 `$C0` hold is in the local traces ([?]). NES: `P` (traffic.s header: the whole `$AC77-$ACDB` block, byte-exact on host).
 
@@ -250,7 +250,7 @@ Timeout path `timer_out $A5E4`: `$5C = 0`, tune with SORRY, status line 5, then 
 | gas sign due `$AA56` | N | `city.s:94` |
 | station spawn consumer `$B280` | P | `traffic.s:546-579` |
 | station entry `$B3CA`, pump fill `$A992` | N | - |
-| SELECT+START pump | Ph | `road_live.s:317-327` |
+| SELECT+START placeholder | removed (pump ported) | was `road_live.s:317-327` |
 | over-rev, car dead | P | `dash.s:98`, `speed.s:9/67` |
 | radar trigger, countdown, alongside, contact, hold, release | P | `traffic.s` (header lines 10-12) |
 | tod tick `$A5BF` | N | - (`$75` fixed value at `traffic.s:264`) |

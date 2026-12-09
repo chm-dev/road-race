@@ -31,6 +31,14 @@
  * tests/nes_emphasis_cal.mjs).
  * Output: tests/data/nes_stage4_probe.json, tests/data/nes_stage4_states.json, tests/data/nes_stage4_dash.json,
  * shots/stage4/*.png.
+ * Stage 5 step 5 harness changes (2026-12-09, map port + pump):
+ *   - Leg selection: SELECT+A starts a leg only after a stick pick while pending (src/nes/map.s). startLeg(origin) holds
+ *     the stick directions (LEG_DIRS, 10 frames each) until g_map_pick is set, optionally sets the origin city $3C through
+ *     the test mailbox, then SELECT+A. The "every destination" loop is now 25 legs with origin cities 0-24 (INFO line
+ *     lists origin->destination); the mesa-terrain loop uses the same helper.
+ *   - Pump: the SELECT+START placeholder and its "clears $19 and $1B" check are removed (the pump is entered by the car,
+ *     pump.s). The engine repair before the speed rules is a poke of $19/$1B; the pump is checked by tests/host_pump.ps1
+ *     and tools/nes_pump_trace.mjs.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -149,6 +157,35 @@ async function step(n) {
     }
 }
 
+// ---- leg selection (Stage 5 step 5, map port; docs/STAGE5_MAP_PORT.md section 2).  SELECT+A starts a leg only when a
+// destination was picked while pending (g_map_pick).  The pick comes from the stick: map_frame reads _rd_porta on every
+// 8th pending frame, so each stick direction is held for 10 frames until g_map_pick is set.  startLeg(origin):
+//   driving -> SELECT+A is the arrival stand-in (pending again, city_from = city_to);
+//   origin (optional) -> $3C = city_from written through the test mailbox, as the map's own city_from would be;
+//   then the first stick direction that picks a destination is held, and SELECT+A starts that leg.
+// Returns { city: city_to, dir } or { city: null } when no direction picked (the caller's checks then fail; nothing is skipped).
+const LEG_DIRS = [PAD.UP, PAD.UP | PAD.LEFT, PAD.LEFT, PAD.LEFT | PAD.B, PAD.B, PAD.B | PAD.RIGHT, PAD.RIGHT, PAD.UP | PAD.RIGHT];
+async function startLeg(origin) {
+    const byte = async n => (await readBytes(S(n), 1))[0];
+    if (!(await byte('g_map_pend'))) {
+        await writeBytes(S('rd_test_pad'), [PAD.SEL]); await step(2);
+        await writeBytes(S('rd_test_pad'), [PAD.SEL | PAD.A]); await step(2);
+        await writeBytes(S('rd_test_pad'), [0]); await step(2);
+    }
+    if (origin !== undefined) await writeBytes(S('g_3C'), [origin]);
+    let dir = null;
+    for (const d of LEG_DIRS) {
+        await writeBytes(S('rd_test_pad'), [d]); await step(10);
+        await writeBytes(S('rd_test_pad'), [0]); await step(1);
+        if (await byte('g_map_pick')) { dir = d; break; }
+    }
+    if (dir === null) return { city: null, dir: null };
+    await writeBytes(S('rd_test_pad'), [PAD.SEL]); await step(2);
+    await writeBytes(S('rd_test_pad'), [PAD.SEL | PAD.A]); await step(2);
+    await writeBytes(S('rd_test_pad'), [0]); await step(8);
+    return { city: await byte('g_3D'), dir };
+}
+
 const NAMES = ['nmi', 'win_a', 'kpoll', 'band', 'win_b', 'logic_even', 'logic_odd', 'free_b', 'frame',
     'geo', 'jk', 'steer', 'colours', 'zone', 'pre_geo', 'logic_end_sl', 'hit_sl', 'hit_dot',
     'x_dot', 'vt_dot', 'c2000_dot', 'x_count', 'vt_count', 'c2000_count', 'dma', 'nmi_sl', 'overrun_logic', 'idle',
@@ -167,9 +204,10 @@ const snapSym = n => n === 'nb' ? S('rd_nbegin') : n === 'AC' ? S('ds_ac') : n =
     : n === 'porta' ? S('rd_porta') : n === 'pad' ? S('rd_pad') : S(`g_${n}`);
 // Speed-model inputs of the collision decision ($A319-$A39E, atari_speed_model.py DEC_WATCH): $0F/$10 are the frame's
 // _coll results (BSS on the NES, not zero page: the old $0F/$10 watch read 0 and never excluded a contact).  Own ring at
-// $0490 (free RAM above s__HEAP; asserted in main): 4 x XTRA.length bytes, same slot index as RING.
+// $04C0 (2026-12-09: moved from $0490, the map port's BSS reached $0493; free RAM above s__HEAP, asserted in main;
+// $04B0-$04B1 is the pal63 diagnostic): 4 x XTRA.length bytes, same slot index as RING.
 const XTRA = ['0F', '10', '11', '17', '21', '7B', '32', '6D'];
-const XRING = 0x0490;
+const XRING = 0x04C0;
 const xtraSym = n => n === '0F' ? S('_coll_0F') : n === '10' ? S('_coll_10') : n === '7B' ? 0x7B : S(`g_${n}`);
 
 function probeLua() {
@@ -602,7 +640,7 @@ async function speedRules() {
     // radar "done for this leg" ($17 = 1, as after a release $ACA5), so none starts here (host_traffic.ps1 covers them)
     await writeBytes(S('g_15'), [0]); await writeBytes(S('g_16'), [0]); await writeBytes(S('g_17'), [1]);
     if ((SYM.s__HEAP ?? 0) > RING) throw new Error(`RAM end $${SYM.s__HEAP.toString(16)} reaches the snapshot ring $0580`);
-    if ((SYM.s__HEAP ?? 0) > XRING) throw new Error(`RAM end $${SYM.s__HEAP.toString(16)} reaches the decision ring $0490`);
+    if ((SYM.s__HEAP ?? 0) > XRING) throw new Error(`RAM end $${SYM.s__HEAP.toString(16)} reaches the decision ring $${XRING.toString(16)}`);
     await readSnaps();                                      // ring position now
     brk();
     // brake to 0 (B = stick down, fire released), stay stopped
@@ -666,11 +704,11 @@ async function speedRules() {
     for (let k = 0; k < 6; k++) { await run(3, PAD.A); await run(3, 0); }
     ev.push_taps = last['5F'] - sp0;
     await run(40, 0);
-    // PLACEHOLDER pump (SELECT+START): engine repaired, push state off (not an Atari frame: outside the traces)
+    // Engine repair by state poke ($19 = $1B = 0, what the faithful pump's fill ends with).  The SELECT+START placeholder
+    // is gone (Stage 5 step 5 part 2): the pump is entered by the car pushed into a station (pump.s), not by a button.
+    // Its checks are tests/host_pump.ps1 (host 6502 vs tools/atari_pump_model.py) and tools/nes_pump_trace.mjs (Mesen).
     brk();
-    await writeBytes(S('rd_test_pad'), [PAD.SEL]); await step(2);
-    await writeBytes(S('rd_test_pad'), [PAD.SEL | PAD.START]); await step(2);
-    await writeBytes(S('rd_test_pad'), [0]); await step(2); curPad = 0;
+    await writeBytes(S('g_19'), [0]); await writeBytes(S('g_1B'), [0]); await step(2); curPad = 0;
     const gr = await readState();
     ev.repaired = { g_19: gr.g_19, g_1B: gr.g_1B, g_23: gr.g_23 };
     // off road by real input (car x $3F: speed.s _rd_car_x): from gear 2 above #$14, steer LEFT with fire held until
@@ -806,8 +844,12 @@ async function main() {
         const nt0 = await readBytes(0x2000 + 28 * 32, 64, 'NesPpuMemory');
         check('no label rows: T28-T29 hold the sky tile', nt0.every(v => v === gen.l1.sky_tile));
 
-        // ---- drive under the probe
-        await writeBytes(S('rd_test_ctl'), [1 | NOCAR]);
+        // ---- drive under the probe.  Stage 5 step 5 (2026-12-09): the car starts a leg first (startLeg, LA = city 12).  At boot
+        //      the map is pending, and while pending the stick (the autopilot steers) picks a destination on every 8th pending
+        //      frame: map_select then rewrites the distance $3A:$39, the timer and $32 during the drive tests.
+        await writeBytes(S('rd_test_ctl'), [1 | NOCAR]);       // the test pad drives the stick (startLeg needs it)
+        const lg0 = await startLeg(12);
+        console.log(`INFO  leg start for the drive tests: city_to ${lg0.city}, stick dir $${(lg0.dir ?? 0).toString(16)}`);
         await writeBytes(S('rd_test_pad'), [0]);
         const log = await callTool('mesen_run_lua_script', { code: probeLua(), waitMs: 500, persistent: true });
         if (!/probe armed/.test(log)) throw new Error(`Lua: ${String(log).slice(0, 300)}`);
@@ -886,6 +928,11 @@ async function main() {
         await writeBytes(S('g_34'), [0]); await writeBytes(S('g_hzhi'), [0x22]); await writeBytes(S('g_hzlo'), [0x67]);
         await writeBytes(S('g_33'), [8]); await writeBytes(S('g_5D'), [0]);
         await writeBytes(S('g_23'), [0x29]);                                 // full tank for the approach (Stage 5)
+        // precondition (2026-12-09): the speed rules end blown and at rest in gear 0 (throttle at rest in gears 0-2 blows the
+        // engine, dash.s overrev_check; the pump repair is not reached from there). Repaired, 70 mph in gear 3 by poke, as the
+        // 25-leg loop does; the approach is then throttle only
+        await writeBytes(S('g_19'), [0]); await writeBytes(S('g_1B'), [0]); await writeBytes(S('g_12'), [0]);
+        await writeBytes(S('g_5F'), [0x46]); await writeBytes(S('g_1F'), [3]);
         await writeBytes(S('rd_test_pad'), [PAD.A]);
         await writeBytes(S('rd_test_ctl'), [1 | NOCAR]);
         let apad = PAD.A;
@@ -999,8 +1046,8 @@ async function main() {
                 `max $${ev.max_speed.toString(16)}; brake0 ${ev.brake0}; excluded in window: cap ${ev.excl.cap}, brake ${ev.excl.brake}, floor ${ev.excl.floor}`);
             check('speed rules: over-rev -> ENGINE BLOWN ($19 = $80) -> dead coast -> push state; push taps', ev.blown && ev.dead && ev.push && ev.push_taps >= 4,
                 `blown ${ev.blown} dead ${ev.dead} push ${ev.push} taps +${ev.push_taps}`);
-            check('speed rules: PLACEHOLDER pump (SELECT+START) clears $19 and $1B', ev.repaired && ev.repaired.g_19 === 0 && ev.repaired.g_1B === 0,
-                JSON.stringify(ev.repaired));
+            // (the old "PLACEHOLDER pump (SELECT+START) clears $19 and $1B" check is removed: the placeholder is gone; the
+            //  repair above is a poke, so that check would only test the poke. The pump's own checks: tests/host_pump.ps1)
             check('speed rules: steering off the road (real input, car x $3F live) sets $25 = $FF; with A held the speed slows to and holds the #$12/#$13 floor; released: down to 0; autopilot back on the road',
                 ev.off_by_steer && ev.off_by_steer.g_25 === 0xFF && ev.floor_off && ev.floor.length === 1 && [0x12, 0x13].includes(ev.floor[0]) &&
                 ev.floor_hold >= 60 && ev.offroad_dec_to0 && ev.back_on_road,
@@ -1048,10 +1095,13 @@ async function main() {
         //      end of the drift), upload through the NMI; VRAM = ROM record; colours day / night / fog by poke ($33 = 2)
         const perCity = [], fogCaps = [], groundCaps = [], groundBad = [];
         let mesaBad = 0, colBad = 0, upMax = 0, upBad = 0, legStart = null;
+        const legCities = [];
+        // precondition (2026-12-09): repaired before the first leg start (the shift-lock check needs a car that is not dead)
+        await writeBytes(S('g_19'), [0]); await writeBytes(S('g_1B'), [0]);
         for (let k = 0; k < 25; k++) {
-            await writeBytes(S('rd_test_pad'), [PAD.SEL]); await step(2);
-            await writeBytes(S('rd_test_pad'), [PAD.SEL | PAD.A]); await step(2);
-            await writeBytes(S('rd_test_pad'), [0]); await step(8);
+            const leg = await startLeg(k);                   // origin city k (test mailbox $3C), stick picks, SELECT+A starts
+            legCities.push(`${k}->${leg.city}`);
+            if (leg.city === null) console.log(`INFO  origin ${k}: no stick direction picked a destination`);
             let g = await readState();
             const ms = await vramSet(SKYGEN.sets[g.g_30 - 9]);
             if (ms.bad) mesaBad++;
@@ -1124,7 +1174,8 @@ async function main() {
             perCity.push({ city: g.g_3D, name: s.name, terrain: g.g_30, upload_frames: upAt - swAt, rise_frames: riseAt - swAt, hidden, vram_bad: vs.bad, cols });
         }
         check('D20 SELECT+A: mesa set restored in VRAM on every leg restart (25)', mesaBad === 0, `${mesaBad} bad`);
-        check(`D20 all 25 destinations: START -> skyline set uploaded by the NMI = ROM record (max ${upMax} frames after the switch)`,
+        console.log(`INFO  legs origin->destination (stick-picked, 25 origins): ${legCities.join(' ')}`);
+    check(`D20 all 25 legs (origin cities): START -> skyline set uploaded by the NMI = ROM record (max ${upMax} frames after the switch)`,
             upBad === 0 && perCity.length === 25, `${upBad} bad`);
         check('D20 all 25 destinations: skyline colours day / night / fog = static tables (by poke, $33 = 2)', colBad === 0,
             colBad ? JSON.stringify(perCity.find(c => c.cols.some(x => !x.want || x.got.join() !== x.want.join()))).slice(0, 400) : '');
@@ -1168,9 +1219,7 @@ async function main() {
         //      for tools/nes_skyline_gen.py shots (Atari model render of lines 70-82 in the DLI/VBI model colours)
         const seenT = new Set();
         for (let k = 0; k < 25 && seenT.size < 6; k++) {
-            await writeBytes(S('rd_test_pad'), [PAD.SEL]); await step(2);
-            await writeBytes(S('rd_test_pad'), [PAD.SEL | PAD.A]); await step(2);
-            await writeBytes(S('rd_test_pad'), [0]); await step(10);
+            await startLeg(k); await step(2);
             const t = (await readState()).g_30;
             if (seenT.has(t)) continue;
             seenT.add(t);

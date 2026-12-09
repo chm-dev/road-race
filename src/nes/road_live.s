@@ -39,6 +39,7 @@
         .globl  _tr_police_hold, _tr_objects, _tr_roadside, _tr_seed, _rd_top_x, _tr_hazard_attr, g_62, _rd_geo_ok, _rd_geo_5E, _rd_geo_60
         .globl  _rs_place_call
         .globl  _map_call, g_map_pend
+        .globl  _pump_call, _pump_beep, g_20                 ; pump.s (Stage 5 step 5 part 2)
         .globl  g_11
         .globl  __crt0_paletteShadow, _sys_time, _pc_wheels
         .globl  _rd_var, _rd_a2n, _rd_a2n_sky, _rd_ref_t, _rd_kh, _T1400, _T9273, _T90E1, _T91E1
@@ -175,6 +176,16 @@ _rd_steer_end::
         jsr     _rd_road_step
 _rd_pal_end::
         jsr     _ds_every              ; dashboard inputs, every frame (dash.s)
+        ; pump (pump.s, bank 5, mode 0): beep count $BDCD + fill $A992, after the dead check and fuel burn as on the Atari.
+        ; Called at the pump ($20 bit6) or while a beep runs ($03 & $7F); the early-out keeps the bank switch off otherwise.
+        bit     g_20
+        bvs     96$
+        lda     _pump_beep
+        and     #0x7F
+        beq     97$
+96$:    lda     #0
+        jsr     _pump_call
+97$:
         bit     *g_2F
         bmi     rdf_odd
 _rd_geo_begin::
@@ -186,6 +197,12 @@ _rd_geo_end::
 _rd_jk_end::
         jsr     _tr_roadside            ; B280-B30E roadside step (traffic.s)
         jsr     _rs_place_call          ; B30F-B3C8 roadside placement (roadside.s, PRG bank 5)
+        ; pump entry (pump.s mode 1): the Atari's B3CA follows the placement on the same frame; tune frames skip both (B282)
+        lda     g_5D
+        bne     98$
+        lda     #1
+        jsr     _pump_call
+98$:
         jmp     rdf_end
 rdf_odd:
         jsr     rd_markings             ; odd frames
@@ -267,8 +284,8 @@ rd_pad_read:
 ;   left = bit 2, right = bit 3; TRIG0 = pad A (read from _rd_pad bit 7 by speed.s / dash.s).  Up and B together
 ;   (impossible on an Atari stick): B wins (up bit left high).  The speed logic is speed.s (Stage 5 step 1).
 ;   PLACEHOLDER test helpers while SELECT is held (stick centred; A still = trigger): SELECT + left/right: hour
-;   index $79 +1/-1 (0-15; night 3-8); up: message; down: fuel -4; B: radar; A: next city; START: "pump"
-;   (PLACEHOLDER until the pump, Stage 5 step 6: $19 = 0, $1B = 0, empty tank refilled to #$29).
+;   index $79 +1/-1 (0-15; night 3-8); up: message; down: fuel -4; B: radar; A: next city.
+;   SELECT+START: no longer a helper (removed in Stage 5 step 5 part 2: the pump is pump.s, entered by the car, not a button).
 rd_placeholder:
         lda     #0xFF
         sta     _rd_porta               ; stick released
@@ -314,20 +331,10 @@ rd_placeholder:
         sta     g_17
 44$:    txa                             ; SELECT+A (edge): map.s mode 1 (PLACEHOLDER input, no map screen, D20 / Stage 5 step 5):
         and     #PAD_A                  ;   pending -> start the picked leg (src/main.c road_leg_start, display off);
-        beq     45$                     ;   driving -> arrival stand-in (pending again). X and Y are preserved.
+        beq     9$                      ;   driving -> arrival stand-in (pending again). X and Y are preserved.
         lda     #1
         jsr     _map_call
-45$:    txa                             ;   SELECT+START: PLACEHOLDER pump (engine repaired, push state off,
-        and     #PAD_START              ;   empty tank refilled; Stage 5 step 6 ports the pump)
-        beq     9$
-        lda     #0
-        sta     g_19
-        sta     g_1B
-        lda     g_23
-        bne     9$
-        lda     #0x29
-        sta     g_23
-9$:     rts
+9$:     rts                             ; (SELECT+START pump placeholder removed: the pump is pump.s, faithful input)
 5$:     lda     _rd_pad_prev            ;   START: jump to the end of the drift (skyline switch next frame)
         eor     #0xFF
         and     _rd_pad

@@ -1,21 +1,21 @@
 {
- "frames_band": 8018,
- "even_frames": 3724,
- "odd_frames": 3723,
- "nmis": 8017,
- "logic_even_mean": 7529,
- "logic_odd_mean": 8534,
+ "frames_band": 13161,
+ "even_frames": 6295,
+ "odd_frames": 6295,
+ "nmis": 13160,
+ "logic_even_mean": 7740,
+ "logic_odd_mean": 8793,
  "nmi": {
   "min": 880,
   "max": 2093
  },
  "win_a": {
-  "min": 7248,
+  "min": 7548,
   "max": 65535
  },
  "kpoll": {
-  "min": 1043,
-  "max": 6391
+  "min": 112,
+  "max": 6342
  },
  "band": {
   "min": 13542,
@@ -23,23 +23,23 @@
  },
  "win_b": {
   "min": 7067,
-  "max": 7078
+  "max": 7079
  },
  "logic_even": {
-  "min": 6902,
-  "max": 8682
+  "min": 7018,
+  "max": 8991
  },
  "logic_odd": {
-  "min": 7082,
-  "max": 10521
+  "min": 7226,
+  "max": 10911
  },
  "free_b": {
   "min": 65535,
   "max": 0
  },
  "frame": {
-  "min": 29776,
-  "max": 29785
+  "min": 29775,
+  "max": 29786
  },
  "geo": {
   "min": 3050,
@@ -51,19 +51,19 @@
  },
  "steer": {
   "min": 233,
-  "max": 574
+  "max": 575
  },
  "colours": {
-  "min": 1590,
-  "max": 6821
+  "min": 1561,
+  "max": 7662
  },
  "zone": {
-  "min": 637,
-  "max": 1600
+  "min": 639,
+  "max": 2523
  },
  "pre_geo": {
-  "min": 2459,
-  "max": 8589
+  "min": 2439,
+  "max": 9476
  },
  "logic_end_sl": {
   "min": 0,
@@ -74,19 +74,19 @@
   "max": 59
  },
  "hit_dot": {
-  "min": 241,
+  "min": 240,
   "max": 260
  },
  "x_dot": {
-  "min": 264,
+  "min": 263,
   "max": 285
  },
  "vt_dot": {
-  "min": 276,
+  "min": 275,
   "max": 297
  },
  "c2000_dot": {
-  "min": 294,
+  "min": 293,
   "max": 313
  },
  "x_count": {
@@ -110,27 +110,27 @@
   "max": 241
  },
  "overrun_logic": {
-  "min": 6902,
-  "max": 10521
+  "min": 7018,
+  "max": 10911
  },
  "idle": {
-  "min": 1043,
-  "max": 12478
+  "min": 112,
+  "max": 12417
  },
  "off59_dot": {
-  "min": 264,
+  "min": 263,
   "max": 283
  },
  "on60_dot": {
-  "min": 277,
+  "min": 276,
   "max": 296
  },
  "off177_dot": {
-  "min": 289,
+  "min": 288,
   "max": 308
  },
  "on178_dot": {
-  "min": 287,
+  "min": 286,
   "max": 306
  },
  "w2001_count": {
@@ -138,12 +138,12 @@
   "max": 4
  },
  "ds_every": {
-  "min": 258,
-  "max": 401
+  "min": 247,
+  "max": 411
  },
  "ds_dash": {
-  "min": 952,
-  "max": 2510
+  "min": 953,
+  "max": 3583
  },
  "nmi_stripes": {
   "min": 0,
@@ -171,44 +171,45 @@
  },
  "logic_end_a": {
   "min": 0,
-  "max": 28
+  "max": 38
  },
  "logic_end_b": {
-  "min": 249,
+  "min": 250,
   "max": 260
  },
  "nmi_sky": {
-  "min": 1277,
-  "max": 2067
+  "min": 1805,
+  "max": 2042
  },
  "speed": {
   "min": 306,
-  "max": 1649
+  "max": 1862
  },
  "logic_even_78": {
-  "min": 7596,
-  "max": 8275
+  "min": 7663,
+  "max": 7663
  },
  "logic_odd_78": {
-  "min": 8653,
-  "max": 9078
+  "min": 65535,
+  "max": 0
  },
  "counters": {
   "pal179_bad": 0,
   "pal63_bad": 1,
-  "msgcol_bad": 0,
+  "msgcol_bad": 18,
   "msgcol_distinct": 52,
   "rpm_bad": 0,
   "mph_bad": 0,
-  "steps": 3723,
+  "steps": 6295,
   "draw_bad": 0,
   "w2001_other": 0,
   "blink_bad": 0,
-  "blink_off": 241,
-  "builds": 3723,
-  "overrun_n": 7447,
-  "frames_78": 11
+  "blink_off": 599,
+  "builds": 6295,
+  "overrun_n": 12590,
+  "frames_78": 1
  },
+ "pal63_first_frame": 6321,
  "nmi_long": {
   "cycles": 0,
   "nmi": 0,
@@ -219,23 +220,23 @@
  },
  "logic_end_parity": {
   "even": {
-   "end_a_max": 28,
+   "end_a_max": 38,
    "end_b_max": 0,
-   "frames_ending_in_a": 3724
+   "frames_ending_in_a": 6295
   },
   "odd": {
-   "end_a_max": 17,
+   "end_a_max": 21,
    "end_b_max": 260,
-   "frames_ending_in_a": 2307
+   "frames_ending_in_a": 4914
   }
  },
  "sky_pending": {
-  "frames": 27,
+  "frames": 24,
   "not_blank": 0
  },
- "overruns": 24,
- "skipped_builds": 25,
- "frames_stepped": 7448,
+ "overruns": 48,
+ "skipped_builds": 34,
+ "frames_stepped": 12595,
  "captures": 71,
  "speed_rules": {
   "ev": {
@@ -273,8 +274,52 @@
      2
     ],
     [
+     2,
+     3
+    ],
+    [
      0,
      1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
     ]
    ],
    "lock_after_shift": 42,
@@ -287,120 +332,134 @@
    "repaired": {
     "g_19": 0,
     "g_1B": 0,
-    "g_23": 33
+    "g_23": 20
    },
-   "floor": [
-    1
-   ],
-   "floor_hold": 60,
-   "offroad_dec_to0": false,
-   "max_speed": 93,
+   "floor": [],
+   "floor_hold": 0,
+   "offroad_dec_to0": true,
+   "max_speed": 119,
+   "excl": {
+    "cap": 656,
+    "brake": 0,
+    "floor": 259,
+    "floor_road": 461
+   },
    "off_by_steer": {
     "g_25": 255,
-    "g_3F": 88,
-    "g_26": 131,
-    "g_5F": 50
+    "g_3F": 97,
+    "g_26": 140,
+    "g_5F": 53
    },
-   "floor_off": false,
-   "back_on_road": true
+   "floor_off": true,
+   "back_on_road": false
   },
   "res": {
-   "frames": 2256,
+   "frames": 5994,
    "mismatch": {
+    "11": 0,
     "12": 0,
+    "15": 0,
     "19": 0,
     "25": 0,
-    "5F": 2,
+    "69": 0,
+    "5F": 0,
     "1E": 0,
-    "1F": 2,
+    "1F": 0,
     "2A": 0,
-    "AC": 2,
+    "AC": 0,
     "1B": 0,
     "1C": 0,
     "CA": 0,
-    "BB22": 2,
+    "BB22": 0,
     "8F10": 0
    },
    "coverage": {
-    "accel0": 77,
-    "accel0_wait": 286,
-    "accel1": 65,
-    "accel1_wait": 202,
-    "accel2": 123,
-    "accel2_wait": 367,
-    "accel3": 76,
-    "accel3_wait": 229,
-    "brake": 96,
+    "accel0": 152,
+    "accel0_wait": 728,
+    "accel1": 135,
+    "accel1_wait": 409,
+    "accel2": 315,
+    "accel2_wait": 940,
+    "accel3": 227,
+    "accel3_wait": 685,
+    "brake": 146,
     "brake_at0": 8,
-    "cap0": 21,
+    "cap0": 96,
     "cap1": 3,
-    "coast": 219,
-    "coast_dead": 46,
-    "dead_coast": 58,
-    "dead_dec": 3,
-    "dead_moving": 58,
+    "coast": 44,
+    "coast_dead": 22,
+    "dead_coast": 173,
+    "dead_dec": 11,
+    "dead_moving": 178,
+    "dec_already_skidding": 6,
+    "dec_auto_gear": 8,
+    "dec_crash": 6,
+    "dec_p1": 12,
     "down_fire_ignored": 10,
-    "engine_blown": 1,
+    "engine_blown": 2,
     "gear_down": 4,
-    "lock": 369,
+    "lock": 1008,
     "lock_up": 8,
     "lock_up_fire": 6,
-    "lugrpm1": 25,
-    "lugrpm2": 15,
-    "lugrpm3": 7,
-    "off_fire_below": 24,
-    "offroad": 238,
-    "overrev_inc": 261,
-    "overrev_reset": 7,
-    "shift_to1": 4,
-    "shift_to2": 3,
-    "shift_to3": 2,
-    "skid_skip": 231,
+    "lugrpm1": 48,
+    "lugrpm2": 39,
+    "lugrpm3": 35,
+    "off_fire_below": 461,
+    "off_gate_skip": 194,
+    "off_slow_fire": 16,
+    "offroad": 1231,
+    "overrev_inc": 689,
+    "overrev_reset": 20,
+    "shift_to1": 11,
+    "shift_to2": 7,
+    "shift_to3": 6,
+    "skid_skip": 1031,
     "up_diag_noshift": 5,
     "up_fire_rev": 140,
-    "dead_stopped": 77,
-    "push": 77,
-    "push_decay": 2,
-    "push_tap": 6,
-    "off_dec2_fire": 16,
-    "off_fire_above": 81,
-    "off_fire_floor": 49,
-    "off_gate_skip": 65
+    "dead_stopped": 979,
+    "push": 733,
+    "push_decay": 22,
+    "push_tap": 8,
+    "clamp0": 18,
+    "dec_roadside": 3,
+    "off_dec2_fire": 17,
+    "off_fire_above": 84,
+    "off_fire_floor": 93
    },
    "excluded": {},
-   "steps": 2261,
-   "ok": false
+   "steps": 5996,
+   "ok": true
   }
  },
  "city": {
   "events": {
-   "near": 40,
-   "switch": 1574,
-   "upload_done": 1600,
+   "near": 15,
+   "switch": 1764,
+   "upload_done": 1764,
    "rise": {
-    "2": 1642,
-    "4": 1627,
-    "6": 1612
+    "2": 1839,
+    "4": 1824,
+    "6": 1809
    },
-   "top": 2134,
+   "top": 2196,
    "arrival": null
   },
-  "colours_checked": 311,
+  "colours_checked": 268,
   "hz_log": [
    [
-    53,
+    52,
     34,
-    97,
-    2,
+    75,
+    4,
     8,
     128,
     0
    ],
    [
-    102,
+    104,
     34,
-    83,
-    7,
+    37,
+    2,
     8,
     128,
     0
@@ -408,17 +467,17 @@
    [
     150,
     34,
-    65,
-    7,
+    27,
+    6,
     8,
     128,
     0
    ],
    [
-    204,
+    200,
     34,
-    39,
-    2,
+    21,
+    1,
     8,
     128,
     0
@@ -426,114 +485,6 @@
    [
     250,
     34,
-    15,
-    3,
-    8,
-    128,
-    0
-   ],
-   [
-    303,
-    33,
-    239,
-    2,
-    8,
-    128,
-    0
-   ],
-   [
-    350,
-    33,
-    207,
-    1,
-    8,
-    128,
-    0
-   ],
-   [
-    401,
-    33,
-    169,
-    1,
-    8,
-    128,
-    0
-   ],
-   [
-    452,
-    33,
-    131,
-    5,
-    8,
-    128,
-    0
-   ],
-   [
-    500,
-    33,
-    93,
-    3,
-    8,
-    128,
-    0
-   ],
-   [
-    553,
-    33,
-    53,
-    4,
-    8,
-    128,
-    0
-   ],
-   [
-    600,
-    33,
-    47,
-    5,
-    8,
-    128,
-    0
-   ],
-   [
-    650,
-    33,
-    41,
-    0,
-    8,
-    128,
-    0
-   ],
-   [
-    700,
-    33,
-    41,
-    7,
-    8,
-    128,
-    0
-   ],
-   [
-    750,
-    33,
-    39,
-    5,
-    8,
-    128,
-    0
-   ],
-   [
-    800,
-    33,
-    33,
-    4,
-    8,
-    128,
-    0
-   ],
-   [
-    850,
-    33,
     19,
     1,
     8,
@@ -541,61 +492,196 @@
     0
    ],
    [
-    904,
-    33,
-    1,
-    4,
-    8,
-    128,
-    0
-   ],
-   [
-    950,
-    32,
-    237,
-    4,
-    8,
-    128,
-    0
-   ],
-   [
-    1000,
-    32,
-    211,
+    300,
+    34,
+    17,
     0,
     8,
     128,
     0
    ],
    [
-    1050,
-    32,
-    183,
-    3,
+    351,
+    34,
+    11,
+    6,
     8,
     128,
     0
    ],
    [
-    1100,
-    32,
-    151,
-    2,
-    8,
-    128,
-    0
-   ],
-   [
-    1153,
-    32,
-    113,
+    400,
+    33,
+    253,
     4,
     8,
     128,
     0
    ],
    [
-    1200,
+    453,
+    33,
+    235,
+    7,
+    8,
+    128,
+    0
+   ],
+   [
+    504,
+    33,
+    213,
+    7,
+    8,
+    128,
+    0
+   ],
+   [
+    552,
+    33,
+    187,
+    1,
+    8,
+    128,
+    0
+   ],
+   [
+    600,
+    33,
+    159,
+    2,
+    8,
+    128,
+    0
+   ],
+   [
+    650,
+    33,
+    127,
+    4,
+    8,
+    128,
+    0
+   ],
+   [
+    701,
+    33,
+    95,
+    2,
+    8,
+    128,
+    0
+   ],
+   [
+    750,
+    33,
+    91,
+    4,
+    8,
+    128,
+    0
+   ],
+   [
+    800,
+    33,
+    87,
+    7,
+    8,
+    128,
+    0
+   ],
+   [
+    850,
+    33,
+    87,
+    6,
+    8,
+    128,
+    0
+   ],
+   [
+    900,
+    33,
+    83,
+    3,
+    8,
+    128,
+    0
+   ],
+   [
+    950,
+    33,
+    73,
+    5,
+    8,
+    128,
+    0
+   ],
+   [
+    1004,
+    33,
+    55,
+    1,
+    8,
+    128,
+    0
+   ],
+   [
+    1053,
+    33,
+    37,
+    5,
+    8,
+    128,
+    0
+   ],
+   [
+    1100,
+    33,
+    15,
+    4,
+    8,
+    128,
+    0
+   ],
+   [
+    1152,
+    32,
+    243,
+    5,
+    8,
+    128,
+    0
+   ],
+   [
+    1204,
+    32,
+    211,
+    3,
+    8,
+    128,
+    0
+   ],
+   [
+    1250,
+    32,
+    179,
+    2,
+    8,
+    128,
+    0
+   ],
+   [
+    1301,
+    32,
+    141,
+    4,
+    8,
+    128,
+    0
+   ],
+   [
+    1352,
     32,
     103,
     1,
@@ -604,46 +690,19 @@
     0
    ],
    [
-    1250,
-    32,
-    99,
-    4,
-    8,
-    128,
-    0
-   ],
-   [
-    1300,
-    32,
-    97,
-    0,
-    8,
-    128,
-    0
-   ],
-   [
-    1350,
-    32,
-    95,
-    1,
-    8,
-    128,
-    0
-   ],
-   [
     1400,
     32,
-    87,
-    1,
+    99,
+    3,
     8,
     128,
     0
    ],
    [
-    1454,
+    1450,
     32,
-    73,
-    7,
+    95,
+    6,
     8,
     128,
     0
@@ -651,8 +710,8 @@
    [
     1500,
     32,
-    55,
-    2,
+    93,
+    0,
     8,
     128,
     0
@@ -660,116 +719,125 @@
    [
     1550,
     32,
-    33,
+    91,
+    2,
+    8,
+    128,
+    0
+   ],
+   [
+    1604,
+    32,
+    81,
+    0,
+    8,
+    128,
+    0
+   ],
+   [
+    1650,
+    32,
+    69,
+    6,
+    8,
+    128,
+    0
+   ],
+   [
+    1700,
+    32,
+    49,
+    0,
+    8,
+    128,
+    0
+   ],
+   [
+    1750,
+    32,
+    27,
     1,
     8,
     128,
     0
    ],
    [
-    1600,
+    1804,
     37,
-    42,
-    7,
+    32,
+    0,
     8,
     192,
     0
    ],
    [
-    1652,
+    1854,
     37,
     109,
-    5,
+    4,
     2,
     240,
     0
    ],
    [
-    1702,
+    1904,
     38,
     45,
-    5,
+    4,
     2,
     252,
     0
    ],
    [
-    1752,
+    1954,
     38,
-    187,
-    0,
-    2,
-    254,
-    0
-   ],
-   [
-    1800,
-    38,
-    183,
-    2,
+    237,
+    7,
     2,
     255,
     0
    ],
    [
-    1850,
-    38,
-    179,
-    5,
-    2,
-    255,
-    0
-   ],
-   [
-    1900,
+    2000,
     38,
     231,
-    4,
+    0,
     2,
     255,
     0
    ],
    [
-    1950,
+    2050,
     38,
-    235,
-    1,
+    227,
+    3,
     2,
     255,
     0
    ],
    [
-    2002,
-    38,
-    237,
-    5,
-    2,
-    255,
-    0
-   ],
-   [
-    2053,
-    38,
-    237,
-    5,
-    2,
-    255,
-    0
-   ],
-   [
-    2103,
+    2100,
     39,
-    77,
+    21,
+    2,
+    2,
+    255,
+    0
+   ],
+   [
+    2150,
+    39,
+    25,
     5,
     2,
     255,
     0
    ],
    [
-    2154,
+    2201,
     39,
     125,
-    5,
+    7,
     2,
     255,
     0
@@ -836,177 +904,177 @@
  ],
  "per_city": [
   {
-   "city": 15,
-   "terrain": 10,
-   "upload_frames": 27,
-   "rise_frames": 54,
-   "hidden": 0
-  },
-  {
-   "city": 16,
-   "terrain": 11,
-   "upload_frames": 24,
-   "rise_frames": 51,
-   "hidden": 0
-  },
-  {
-   "city": 17,
-   "terrain": 12,
-   "upload_frames": 24,
-   "rise_frames": 49,
-   "hidden": 0
-  },
-  {
-   "city": 18,
-   "terrain": 10,
-   "upload_frames": 26,
-   "rise_frames": 47,
-   "hidden": 0
-  },
-  {
-   "city": 19,
-   "terrain": 10,
+   "city": 1,
+   "terrain": 9,
    "upload_frames": 22,
-   "rise_frames": 46,
-   "hidden": 0
-  },
-  {
-   "city": 20,
-   "terrain": 11,
-   "upload_frames": 26,
-   "rise_frames": 49,
-   "hidden": 0
-  },
-  {
-   "city": 21,
-   "terrain": 11,
-   "upload_frames": 25,
-   "rise_frames": 48,
-   "hidden": 0
-  },
-  {
-   "city": 22,
-   "terrain": 12,
-   "upload_frames": 29,
-   "rise_frames": 48,
-   "hidden": 0
-  },
-  {
-   "city": 23,
-   "terrain": 12,
-   "upload_frames": 22,
-   "rise_frames": 47,
-   "hidden": 0
-  },
-  {
-   "city": 24,
-   "terrain": 12,
-   "upload_frames": 25,
-   "rise_frames": 44,
+   "rise_frames": 57,
    "hidden": 0
   },
   {
    "city": 0,
-   "terrain": 12,
-   "upload_frames": 24,
-   "rise_frames": 44,
+   "terrain": 9,
+   "upload_frames": 23,
+   "rise_frames": 54,
    "hidden": 0
   },
   {
    "city": 1,
    "terrain": 13,
    "upload_frames": 22,
-   "rise_frames": 44,
+   "rise_frames": 54,
    "hidden": 0
   },
   {
    "city": 2,
-   "terrain": 11,
+   "terrain": 12,
+   "upload_frames": 26,
+   "rise_frames": 55,
+   "hidden": 0
+  },
+  {
+   "city": 5,
+   "terrain": 12,
+   "upload_frames": 27,
+   "rise_frames": 54,
+   "hidden": 0
+  },
+  {
+   "city": 4,
+   "terrain": 12,
    "upload_frames": 25,
-   "rise_frames": 45,
+   "rise_frames": 43,
+   "hidden": 0
+  },
+  {
+   "city": 0,
+   "terrain": 9,
+   "upload_frames": 24,
+   "rise_frames": 49,
+   "hidden": 0
+  },
+  {
+   "city": 0,
+   "terrain": 9,
+   "upload_frames": 24,
+   "rise_frames": 50,
+   "hidden": 0
+  },
+  {
+   "city": 1,
+   "terrain": 13,
+   "upload_frames": 22,
+   "rise_frames": 49,
    "hidden": 0
   },
   {
    "city": 3,
    "terrain": 12,
    "upload_frames": 23,
-   "rise_frames": 44,
+   "rise_frames": 49,
    "hidden": 0
   },
   {
    "city": 4,
    "terrain": 12,
    "upload_frames": 26,
-   "rise_frames": 44,
+   "rise_frames": 153,
    "hidden": 0
   },
   {
    "city": 5,
    "terrain": 12,
    "upload_frames": 28,
-   "rise_frames": 47,
+   "rise_frames": 51,
    "hidden": 0
   },
   {
    "city": 6,
    "terrain": 9,
    "upload_frames": 25,
-   "rise_frames": 44,
+   "rise_frames": 50,
    "hidden": 0
   },
   {
    "city": 7,
    "terrain": 9,
    "upload_frames": 24,
-   "rise_frames": 45,
+   "rise_frames": 50,
    "hidden": 0
   },
   {
    "city": 8,
    "terrain": 9,
-   "upload_frames": 24,
-   "rise_frames": 45,
+   "upload_frames": 25,
+   "rise_frames": 51,
    "hidden": 0
   },
   {
    "city": 9,
    "terrain": 11,
    "upload_frames": 24,
-   "rise_frames": 44,
+   "rise_frames": 54,
    "hidden": 0
   },
   {
    "city": 10,
    "terrain": 14,
    "upload_frames": 24,
-   "rise_frames": 43,
+   "rise_frames": 53,
    "hidden": 0
   },
   {
    "city": 11,
    "terrain": 12,
-   "upload_frames": 28,
-   "rise_frames": 48,
-   "hidden": 0
-  },
-  {
-   "city": 12,
-   "terrain": 9,
-   "upload_frames": 25,
-   "rise_frames": 47,
+   "upload_frames": 27,
+   "rise_frames": 45,
    "hidden": 0
   },
   {
    "city": 13,
    "terrain": 10,
-   "upload_frames": 21,
-   "rise_frames": 48,
+   "upload_frames": 22,
+   "rise_frames": 49,
    "hidden": 0
   },
   {
    "city": 14,
-   "terrain": 9,
-   "upload_frames": 21,
+   "terrain": 10,
+   "upload_frames": 22,
+   "rise_frames": 48,
+   "hidden": 0
+  },
+  {
+   "city": 15,
+   "terrain": 11,
+   "upload_frames": 29,
+   "rise_frames": 85,
+   "hidden": 0
+  },
+  {
+   "city": 22,
+   "terrain": 12,
+   "upload_frames": 29,
+   "rise_frames": 49,
+   "hidden": 0
+  },
+  {
+   "city": 16,
+   "terrain": 12,
+   "upload_frames": 25,
+   "rise_frames": 49,
+   "hidden": 0
+  },
+  {
+   "city": 17,
+   "terrain": 12,
+   "upload_frames": 24,
+   "rise_frames": 55,
+   "hidden": 0
+  },
+  {
+   "city": 23,
+   "terrain": 12,
+   "upload_frames": 22,
    "rise_frames": 48,
    "hidden": 0
   }
@@ -1018,7 +1086,7 @@
   "w177": 0,
   "w178": 0,
   "model": 0,
-  "night": 9769,
-  "day": 2381
+  "night": 16020,
+  "day": 2431
  }
 }
