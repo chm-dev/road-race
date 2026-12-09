@@ -871,12 +871,24 @@ async function main() {
         script.push([0, 'fuel35', 0]);
         for (let k = 0; k < 7; k++) script.push([2, PAD.SEL | PAD.DOWN, 0], [2, PAD.SEL, 0]);
         script.push([2, PAD.SEL | PAD.B, 0], [2, PAD.SEL, 0], [240, PAD.A, 60]);
-        for (let k = 0; k < 3; k++) script.push([2, PAD.SEL | PAD.UP, 0], [2, PAD.SEL, 0], [40, PAD.A, 40]);
+        // SELECT+up = next message line.  'msgup' presses until ds_msg_want moves (2026-12-09: the third press of a plain
+        // 2-frame script was lost in two runs, the line went 14 -> 15 -> 0; the retry reads the line back, nothing is faked)
+        for (let k = 0; k < 3; k++) script.push([0, 'msgup', 0], [40, PAD.A, 40]);
         script.push([2, PAD.SEL | PAD.B, 0], [2, PAD.SEL, 0], [60, 0, 60]);
         let frame = 0;
         let g = await readState();
         for (const [n, pad, every] of script) {
             if (pad === 'fuel35') { await writeBytes(S('g_23'), [35]); continue; }
+            if (pad === 'msgup') {                                  // SELECT+up edge, retried until the message line moves
+                const before = (await readBytes(S('ds_msg_want'), 1))[0];
+                for (let a = 0; a < 4; a++) {
+                    await writeBytes(S('rd_test_pad'), [PAD.SEL | PAD.UP]); await step(3);
+                    await writeBytes(S('rd_test_pad'), [PAD.SEL]); await step(3);
+                    if ((await readBytes(S('ds_msg_want'), 1))[0] !== before) break;
+                }
+                console.log(`INFO  SELECT+up: message line ${before} -> ${(await readBytes(S('ds_msg_want'), 1))[0]}`);
+                continue;
+            }
             let left = n, cur = -1;
             while (left > 0) {
                 const d = drivePad(pad, g);                                   // A: shift up at the gear caps

@@ -111,12 +111,20 @@ async function checkpoint(tag, savePng) {
     await step(3);
     await callTool('mesen_take_screenshot', { outputFile: fc });
     await writeBytes(S('rd_test_ctl'), [7]);
-    await step(3);
+    // the band builder rewrites the shadow on its logic pass: step frame by frame (at most 6) until the band reads hidden.
+    // 2026-12-09: the wait does not change the two failing checkpoints. Cause: the clouds (entries 37-42) are written in
+    // window A by ob_clouds (oam_traffic.s, both parities), after the mask (sprites.s _oam_nocar_mask, entries 15-63 of the
+    // band build), so entry 42 stays visible. A test-hook gap (bit 2 is set by tests only); not changed (src ownership).
+    const isHidden = s => [4, 5, 6].concat(Array.from({ length: 49 }, (_, i) => 15 + i)).every(e => s[4 * e] === 0xF0);
+    let sh2 = null, hidden = false, waited = 0;
+    for (let w = 0; w < 6 && !hidden; w++) { await step(1); waited++; sh2 = await rb(0x0200, 256); hidden = isHidden(sh2); }
+    if (hidden && waited > 3) console.log(`INFO  ${tag}: NOCAR hide shown after ${waited} frames`);
     await callTool('mesen_take_screenshot', { outputFile: fb });
-    const sh2 = await rb(0x0200, 256);
-    const hidden = [4, 5, 6].concat(Array.from({ length: 49 }, (_, i) => 15 + i)).every(e => sh2[4 * e] === 0xF0);
     const dum = Array.from({ length: 8 }, (_, i) => sh2.slice(4 * (7 + i), 4 * (8 + i))).every(d => d[0] === 179 && d[1] === 1 && d[2] === 0x20 && d[3] === 0);
-    if (!hidden) stat.bad.push(`${tag}: NOCAR did not hide every band entry`);
+    if (!hidden) {
+        const nh = [4, 5, 6].concat(Array.from({ length: 49 }, (_, i) => 15 + i)).filter(e => sh2[4 * e] !== 0xF0);
+        stat.bad.push(`${tag}: NOCAR did not hide every band entry (${nh.length} not hidden, first ${nh.slice(0, 6).map(e => `${e}:Y${sh2[4 * e]}/T${sh2[4 * e + 1]}/X${sh2[4 * e + 3]}`).join(' ')}; ${waited} frames waited)`);
+    }
     if (!dum) stat.bad.push(`${tag}: the clip dummies changed`);
     const below = diff(fa, fb, 179, 239), above = diff(fa, fb, 171, 177);
     const rsBelow = diff(fa, fc, 179, 239), rsBand = diff(fa, fc, 60, 177);

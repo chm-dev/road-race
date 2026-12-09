@@ -99,8 +99,13 @@ async function main() {
         check('mapper: CHR bank 1 written once per frame on line 59/60 (rendering off)', n1 >= fr - 2 && n1 <= fr, `${n1} writes / ${fr} frames, dots ${u16(mb, 18)}-${u16(mb, 16)}`);
         check('mapper: CHR bank 0 back once per frame on line 177 after the last band fetch (dot >= 241)', n0 >= fr - 2 && n0 <= fr && u16(mb, 2) >= 241,
             `${n0} writes, dots ${u16(mb, 2)}-${u16(mb, 4)}`);
-        check('mapper: bank-4 / bank-5 trampoline writes (PRG n then PRG 0, CHR bits 0, outside the band lines 59-177): traffic 2 per odd frame, clouds 2 per frame, roadside placement 2 + build 2 per even frame, collisions (_coll_call, PRG 5 then 0) 2 per logic frame = 7 per frame', Math.abs(u16(mb, 20) - 7 * fr) <= 8, `${u16(mb, 20)} writes / ${fr} frames`);
-        check('mapper: of these, writes of PRG 5 (placement + roadside build on even frames, collisions every frame) = 2 per frame', Math.abs(u16(mb, 22) - 2 * fr) <= 4, `${u16(mb, 22)} writes / ${fr} frames`);
+        // MEASURED 2026-12-09 (run in the boot state, map pending on every frame): 8,999 writes / 900 frames = 10 per frame.
+        // The old 7 per frame (traffic 2 per odd frame, clouds 2, roadside placement + build 2 per even frame, collisions 2)
+        // plus 2 per frame for the MAP trampoline (_map_call mode 2 from rd_placeholder on every pending frame: PRG 5 then
+        // PRG 0) plus 2 per even frame for the PUMP trampoline (_pump_call mode 1 from _rs_place_call on placement frames,
+        // $5D = 0: PRG 5 then PRG 0).  PRG 5 writes: 3,150 = 3.5 per frame (2 old + 1 map + 0.5 pump), measured exactly.
+        check('mapper: bank-4 / bank-5 trampoline writes (PRG n then PRG 0, CHR bits 0, outside the band lines 59-177): traffic 2 per odd frame, clouds 2 per frame, roadside placement 2 + build 2 per even frame, collisions (_coll_call, PRG 5 then 0) 2 per logic frame = 7 per frame, + map (_map_call, pending) 2 per frame + pump (_pump_call, placement) 2 per even frame = 10 per frame', Math.abs(u16(mb, 20) - 10 * fr) <= 8, `${u16(mb, 20)} writes / ${fr} frames`);
+        check('mapper: of these, writes of PRG 5 (placement + roadside build on even frames, collisions every frame) = 2 per frame, + map 1 per frame, + pump 1 per even frame = 3.5 per frame', Math.abs(u16(mb, 22) - 3.5 * fr) <= 4, `${u16(mb, 22)} writes / ${fr} frames`);
         check('mapper: no other write during the visible lines', u16(mb, 6) === 0, `${u16(mb, 6)} (last: line ${u16(mb, 12)} value $${u16(mb, 14).toString(16)})`);
         // ---- 2. CHR bank 1
         const gen = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'nes', 'gen', 'road_gen.json'), 'utf8'));
