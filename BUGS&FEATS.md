@@ -5,6 +5,16 @@ Each entry: who reported it and when, what happens, the cause once known, and wh
 
 # BUGS
 
+- [~] **FEATURE: S6-2b race end, standings, name entry, route view, U.S. Tour** (agent, 2026-12-10, `roms/road_race.nes`;
+  user decisions in `docs/STAGE6_RACE_END_DESIGN.md`, build and checklist in `docs/STAGE6_RACE_END_BUILD.md`). Built, NOT
+  play-tested (deferred by the user until sound is built, 2026-12-10). Real arrival now ends a leg; SELECT on the map opens the route view; START and SELECT+A are the only debug
+  buttons left. To confirm in play: START finishes only the current field (name, then date); disqualified header starts at
+  column 0; YOUR TIME not inverse; entry screen shows the prompt and the picker hints together.
+- [ ] **Arrival / timeout pause skips police handling, skid decay and collisions** (agent, 2026-12-10): the Atari still
+  runs them during the tune frames.
+- [ ] **Map trace `chr` fails now and then** ("no boot reference (reload started at frame 91)"), passes on a re-run (agent,
+  2026-12-10; harness, not the ROM as far as seen).
+
 - [x] (user's playtest 2026-12-10: "All good") **Stray dashes / glyph pieces in the sky and road while driving** (agent, 2026-12-10; present in the previous build). Cause: map text
   could be written after vblank ended. Fix: `tx_write` (`src/nes/mapscreen.s`) writes only when no stripes or skyline upload
   compete (old ROM 350 of 26,240 bytes outside vblank, new 0 of 15,360). Text appears a few frames after a pick.

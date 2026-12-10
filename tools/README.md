@@ -124,6 +124,12 @@ png2asset (`-map -pack_mode nes -use_nes_attributes -noflip`) gives the same til
 | `tools/nes_map_tiles_2x1.py`, `tools/nes_map_screen_2x1.py` | Current map generators (2x1 picture, centred 1:1 text, strings, flash colours, `MAP_COND_COL`) |
 | `tools/nes_map_screen_trace.mjs` | Mesen traces of the map (`default`, `text`, `place`, `mph`, `marker`; `start` / `real` are stale); checks `nes_map_screen_2x1_check.py`, `nes_map_marker_2x1_check.py`, `nes_map_chr_check.py` (road CHR restored). Host: `tests/host_map_tiles.ps1`, `host_map_text.ps1`, `host_map_screen.ps1` |
 | `tools/nes_flow_model.py`, `nes_flow_host.py`, `nes_flow_trace.mjs` + `nes_flow_trace_check.py` | Leg end / timer / default pick model and checks (`tests/host_flow.ps1`) |
+| `tools/atari_flow_trace.py` | S6-2b live Altirra captures (tune counter `/`, `, race end, rank with an ET tie, a played U.S. Tour with a revisit) -> `tests/data/atari_flow_s62b.json` + `build/state_trace_scratch/s62b_*`; arrivals / goal / ET / timeout / route by poke. About 10 min |
+| `tools/host_race.py` | S6-2b: `src/nes/race.s` / `map.s` / `flow.s` from the **built ROM** (bank 5) in the host 6502 vs `nes_flow_model.py` and the captures (run by `tests/host_flow.ps1`) |
+| `tools/nes_race_trace.mjs` | S6-2b Mesen state trace: tune and leg end frame by frame, freeze, new game routes 1-4, Tour marks, race end, game-over map, rank (34 checks) |
+| `tools/nes_standings_gen.py` | S5-S7: standings font, strings and default records -> `src/nes/gen/standings_data.s` (`check` mode); needs the Altirra OS ROM font |
+| `tools/host_standings.py` | S5-S7: `standings.s` / `stctl.s` of the built ROM in the host 6502 with a small PPU, against the approved mockup code (screens, picker, SELECT view) |
+| `tools/nes_standings_trace.mjs`, `nes_standings_trace_check.py` | S5-S7 Mesen trace (screens, inputs, map / road restore, vblank writes) and pixel check of `shots/standings/` |
 | `tools/atari_map_flash.py`, `atari_map_flash_pf1.py` | Altirra captures of the map flashing (`docs/STAGE6_MAP_FLASH_RE.md`) |
 | `tools/nes_map_mockups.py` | Host-side map layout mockups (`shots/map_scale2/`) |
 | `tools/nes_chr0_save.py` | Generates the road-tile restore data `src/nes/gen/road_chr0_save.s` |

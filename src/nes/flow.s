@@ -11,14 +11,15 @@
 ;
 ; Step 4g (docs/STAGE6_MAP_STATUS_MPH.md): flow_mph (avg_mph, MPH digits) and flow_place (field_place_tbd, the rank) run
 ; in flow_leg_end; flow_timer_out sets the status line 5.  The texts themselves are mapscreen.s (rank and status rows).
-; Not ported here (documented in docs/STAGE6_FLOW_PORT.md): map_mark_leg (Tour $36), sub_8000 (map reset), the mode
-; bit 7 ($3E) write, tab_7564, the standings insert and the records in RAM (the place reads the default records from
-; the image), race_end_check and the WELCOME / SORRY tunes (stand-ins: $5D = 1 until the SELECT+A press).
+; Not ported here (documented in docs/STAGE6_FLOW_PORT.md): the mode bit 7 ($3E) write, tab_7564, the standings insert
+; and the records in RAM (the place reads the default records from the image), the WELCOME / SORRY sound.  S6-2b
+; (race.s): map_mark_leg, race_end_check, the tune counter.
 ;
         .module flow
 
         .globl  flow_leg_end, flow_timer_check, flow_timer_out
         .globl  map_b2n, map_n2b
+        .globl  race_tune, race_mark             ; race.s (bank 5)
         .globl  g_37, g_38, g_5C, g_5D, g_3C, g_3D, g_A2, g_A3, g_F3, g_F4, g_map_pend, g_02
         .globl  g_6E, g_6F, g_70, g_flow_status, g_71, g_72, g_73
         .globl  g_mph0, g_mph1, g_mph2, flow_mph, _map_tab40
@@ -71,7 +72,8 @@ fp_cb::         .ds 4                   ; binary checkpoint C4 / threshold T / T
 ; before the tune and the car checks.  A non-zero timer returns at once.
 ; Stage 6 step 4b: the ET clock (Atari clock_update $A51B) runs first, on every driving frame (road_live.s calls mode 3 on
 ; every driving frame now): player game only (BIT player_game / BPL), not while the tune runs ($5D != 0).  Cap 9:99:59
-; -> timer_out (Atari $A527-$A53B).  Otherwise +1 minute when $02 & $1F == 0.  Then the leg timer zero test.
+; -> timer_out (Atari $A527-$A53B).  Otherwise +1 minute when $02 & $1F == 0.  Then the leg timer zero test, then the
+; tune step (race.s race_tune, $A60A).  A timer_out frame has no tune step (Atari $A5F7 JMP hour_update).
 flow_timer_check::
         lda     g_5C
         bpl     ftc_timer               ; not the player's game: no clock
@@ -95,10 +97,8 @@ ftc_tick:
 ftc_timer:
         lda     g_37
         ora     g_38
-        bne     ftc_rts
-        jsr     flow_timer_out
-ftc_rts:
-        rts
+        beq     flow_timer_out
+        jmp     race_tune
 
 ; et_tick: $73 (minutes) +1 BCD; at 60 -> 00 and the hours carry ($72, then $71).  Uses fl_add (binary + fix-up).
 et_tick:
@@ -136,8 +136,8 @@ etk_hrs:
 
 ; =====================================================================================================
 ; flow_timer_out: Atari timer_out $A5E4 (model: tools/nes_flow_model.py timer_out).  $5C = 0 (game over), $5D = 1 (the
-; tune step: the SORRY tune is the stand-in wait until the SELECT+A press), $38 = 1, status 5.  The Atari's
-; tab_7564 = $36 and the hour_update jump are not ported (see the header).
+; SORRY tune starts, no sound), $38 = 1, status 5.  The Atari's tab_7564 = $36 and the hour_update jump are not ported
+; (see the header).
 flow_timer_out::
         lda     #0
         sta     g_5C
@@ -152,13 +152,13 @@ flow_timer_out::
         rts
 
 ; =====================================================================================================
-; flow_leg_end: Atari leg_end $A66D, the stand-in trigger is SELECT+A while driving (map.s map_btn, mode 1).
-; Tune over (stand-in): $5D = 0.  Carry: $A3:$A2 = $38:$37 (the timer is not reset).  Miles: $70 += $F4,
-; $6F += $F3 + carry, $6E += carry (BCD).  Player game: city_from = city_to (the Atari's map_mark_leg is not
-; ported).  The caller sets pending (g_map_pend = 1) and clears the pick, as the Atari's SEC/ROR $3E and map_select.
+; flow_leg_end: Atari leg_end $A66D, run when the tune is over (race.s race_tune) or by the SELECT+A shortcut
+; (map.s map_leg_end).  $5D = 0.  Carry: $A3:$A2 = $38:$37 (the timer is not reset).  Miles: $70 += $F4,
+; $6F += $F3 + carry, $6E += carry (BCD).  Player game: city_from = city_to, map_mark_leg (race.s).  The caller sets
+; pending (g_map_pend = 1) and clears the pick, as the Atari's SEC/ROR $3E and map_select.
 flow_leg_end::
         lda     #0
-        sta     g_5D                    ; the tune (WELCOME / SORRY) is over: stand-in
+        sta     g_5D                    ; (SELECT+A may end a leg mid tune)
         lda     g_38
         sta     g_A3                    ; LDA timer_hi / STA carry_hours
         lda     g_37
@@ -187,6 +187,7 @@ flow_leg_end::
         bpl     fle_mph                 ; the city copy is the player game's only (Atari BIT player_game / BPL)
         lda     g_3D
         sta     g_3C                    ; LDY city_to / STY city_from
+        jsr     race_mark               ; $A692-$A695 map_mark_leg (before the place: the Tour's $36)
         jsr     flow_place              ; Atari $A6CA field_place_tbd (player game only): the rank g_place
         lda     #1                      ; the rank row changed (mapscreen.s txw_rank)
         sta     _tx_dirty

@@ -193,10 +193,11 @@ async function main() {
         // the smoke main drive (throttle, both ways, brake, night, low fuel, radar/police x2) + a long throttle run
         const script = [[30, 0], [420, PAD.A], [150, PAD.A | PAD.LEFT], [300, PAD.A | PAD.RIGHT], [450, PAD.A],
             [150, PAD.B], [200, PAD.A | PAD.LEFT]];
-        for (let k = 0; k < 7; k++) script.push([2, PAD.SEL | PAD.RIGHT], [2, PAD.SEL]);
+        // night: hour $79 $0F -> $08 by poke (the SELECT+direction helpers are removed, S6-2b)
+        script.push([0, 'night'], [28, 0]);
         script.push([600, PAD.A], [200, PAD.A | PAD.RIGHT]);
-        script.push([2, PAD.SEL | PAD.B], [2, PAD.SEL], [600, PAD.A]);
-        script.push([2, PAD.SEL | PAD.B], [2, PAD.SEL], [900, PAD.A], [300, PAD.A | PAD.LEFT], [300, PAD.A | PAD.RIGHT], [900, PAD.A]);
+        script.push([0, 'radar'], [4, 0], [600, PAD.A]);
+        script.push([0, 'radar'], [4, 0], [900, PAD.A], [300, PAD.A | PAD.LEFT], [300, PAD.A | PAD.RIGHT], [900, PAD.A]);
         // dense traffic as capture D of docs/STAGE5_TRAFFIC_LIVE.md, by poke: city_to LA ($3D = $0C, class 4), hour
         // $79 = $0A (+2), 120 miles to go ($34 bit7: +1) -> density cap 7; also starts the city approach (NMI set upload)
         script.push([0, 'dense'], [3000, PAD.A], [400, PAD.A | PAD.LEFT], [400, PAD.A | PAD.RIGHT], [2000, PAD.A]);
@@ -205,6 +206,8 @@ async function main() {
         if (process.env.OAM_APPROACH === '1') script.push([2, PAD.START], [2, 0], [2500, PAD.A]);
         let frames = 0, g = await rs();
         for (const [n, pad] of script) {
+            if (pad === 'night') { await writeBytes(S('g_79'), [0x08]); continue; }
+            if (pad === 'radar') { await writeBytes(S('g_17'), [(await readBytes(S('g_17'), 1))[0] ^ 0x80]); continue; }
             if (pad === 'dense') {
                 await writeBytes(S('g_3D'), [0x0C]); await writeBytes(S('g_79'), [0x0A]);
                 await writeBytes(S('g_3A'), [0x12]); await writeBytes(S('g_39'), [0x00]); await writeBytes(S('g_23'), [0x29]);

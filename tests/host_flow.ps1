@@ -18,6 +18,9 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'flow host harness FAILED' }
     & python -I (Join-Path $root 'tools\nes_flow_model.py') check
     if ($LASTEXITCODE -ne 0) { throw 'flow model validation FAILED' }
+    # S6-2b: the built ROM's tune / new game / race end / rank code in the host 6502, and the live captures
+    & python -I (Join-Path $root 'tools\host_race.py')
+    if ($LASTEXITCODE -ne 0) { throw 'race host check FAILED' }
 } finally {
     Pop-Location
 }

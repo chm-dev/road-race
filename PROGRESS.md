@@ -364,3 +364,18 @@ History and rationale log. `HANDOFF.md` is the current state. Do not rewrite or 
 - User confirmed the centred map text, default pick and flecks fix in play ("All good"). Entries marked [x].
 - HANDOFF rewritten, next-session prompt (S6-2b), RE spec 5l (map markers), tools README, superseded banners on old map docs.
 - No tests run for this close-out (user's request). Nothing committed.
+
+### 2026-12-10 - Session 11: S6-2b race end, standings, name entry, route view, U.S. Tour
+- User decisions (mockups `tools/nes_standings_mockups.py`): layout B, in-place picker with short set, entry kept one game,
+  SELECT map only with B cancel, keep START / SELECT+A debug only, Tour without marks, after "press any key" deferred.
+- Builder 1 (S1-S4): arrival/timeout tune counter ends the leg, host model extended, route tables, new-game reset, Tour
+  visited mask, race_end_check, game-over map, rank. Live Altirra: $14 + 283 / + 257 tune length; ET tie goes below.
+- Builder 2 (S5-S7): standings (b6), name entry and route view (b5). $14 is 0 at a second game (warm_start clears ZP).
+- Orchestrator: rebuilt; host_flow/race, map_screen, map_text, pump, standings PASS. Mesen traces run by builders only
+  (race 34/0, standings 43/0). Smoke not run. NOT play-tested. Nothing committed.
+- Budgets: fixed 89 B, bank 5 3,702 B, bank 6 1,909 B, RAM 147 B. Docs: `docs/STAGE6_RACE_END_BUILD.md`.
+
+### 2026-12-10 - Reorder: sound next, playtest after it
+- User: playtests deferred until the next milestone; the next milestone is sound (S7); all other work after it.
+- Updated `PORTING_PLAN.md` section 5, `HANDOFF.md`, `BUGS&FEATS.md`, `NEXT_SESSION_PROMPT.md`.
+- Kept the pre-sound S6-2b build as `roms/road_race_s62b.nes` for telling race-end bugs from sound bugs.

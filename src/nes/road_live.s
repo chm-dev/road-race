@@ -21,8 +21,8 @@
 ; Stage 5 step 1: speed / throttle / gears / engine in speed.s (_rd_speed, bank 0).
 ; Stage 5 step 2: road objects / police / roadside / projection in traffic.s (bank 0); D33 geometry once per frame
 ; pair (odd frame + projection; even frame: $7C only, _rd_even_geo).
-; NOT carried over yet: collisions, hour_update/tod ($79 is a placeholder set with SELECT+left/right), tunes
-; (arrival WELCOME), gas sign, dusk sky ramp, horizon objects, the OAM build (step 3).
+; NOT carried over yet: hour_update/tod ($79 is the boot hour, S6-2c), tune sound (the tune counter is flow.s),
+; dusk sky ramp, horizon objects.
 ;
         .module road_live
 
@@ -97,6 +97,7 @@ _rd_zvalid::    .ds 1
 _rd_geo_ok::    .ds 1                   ; D33: 1 = $7D-$96 / $A0:$A1 are the odd pass's for ($5E, $60) below
 _rd_geo_5E::    .ds 1
 _rd_geo_60::    .ds 1
+_rd_frz::       .ds 1                   ; S6-2b: non-zero = no drive logic this frame (map pending or tune $5D)
 
         .area _CODE
 
@@ -152,18 +153,23 @@ _rd_frame_begin::
         lda     *g_2F                   ; A566 odd_frame ^= $80
         eor     #0x80
         sta     *g_2F
-        jsr     rd_placeholder          ; PORTA from the pad; PLACEHOLDER SELECT helpers (map frame: map.s, pending)
+        jsr     rd_placeholder          ; PORTA from the pad; SELECT+A / START test helpers (map frame: map.s, pending)
         ; Stage 6 step 2a: the Atari's frame_body ($A55F) runs the map frame instead of the drive logic while $3E
-        ; bit 7 (here g_map_pend) is set: the car is frozen.  While pending the STATE CHANGERS below are skipped
-        ; (speed, city, steer, curve, dashboard inputs and fuel/timer, roadside step); the render (geometry, colours,
-        ; sprites, dashboard tail) still runs, so the screen stays up (a full skip hung the boot frame, 2026-12-09).
-        ; The 5-cycle gate (lda g_map_pend / bne) is the drive frames' only cost.
+        ; bit 7 (here g_map_pend) is set: the car is frozen.  S6-2b: tune frames ($5D != 0, tune_play $A60A) skip
+        ; drive_frame as well.  While frozen the STATE CHANGERS below are skipped (speed, city, steer, dashboard inputs
+        ; and fuel/timer, roadside step); the render (geometry, colours, sprites, dashboard tail) still runs, so the
+        ; screen stays up (a full skip hung the boot frame, 2026-12-09).  _rd_frz is taken after mode 3 and before the
+        ; drive logic, so the arrival frame itself (city.s sets $5D = 1) still runs the whole frame, as the Atari.
         lda     g_map_pend
         bne     21$
         lda     #3
         jsr     _map_call               ; map.s mode 3 (driving frames): flow.s flow_timer_check = ET clock (Atari clock_update)
-                                        ; then the timer zero test ($A572) -> timer_out ($5C = 0, $5D = 1, $38 = 1)
-21$:    lda     _rd_porta               ; A280 LDA PORTA / JSR asl4 / STA stick_bits
+                                        ; then the timer zero test ($A572) -> timer_out ($5C = 0, $5D = 1, $38 = 1),
+                                        ; then the tune step ($A60A), which runs the leg end when the tune is over
+21$:    lda     g_map_pend
+        ora     g_5D
+        sta     _rd_frz
+        lda     _rd_porta               ; A280 LDA PORTA / JSR asl4 / STA stick_bits
         asl     a
         asl     a
         asl     a
@@ -180,20 +186,20 @@ _rd_frame_begin::
         ldx     g_5A
         sta     g_5A
         stx     g_5B
-        lda     g_map_pend              ; frozen (pending): skip the state changers (step 2a, see above)
+        lda     _rd_frz                 ; frozen (pending or tune): skip the state changers (see above)
         bne     22$
         jsr     _rd_speed              ; A306 off road, A578 car_dead_check, A72A-A8C8 rpm/speed/gears (speed.s, bank 0)
         jsr     _rd_city                ; A9C1/A9D7-AACE city approach + distance (city.s, bank 0)
 22$:
 _rd_steer_begin::
-        lda     g_map_pend
+        lda     _rd_frz
         bne     23$
         jsr     steer_input             ; AADC-AC74, then police_hold AC77 (traffic.s)
 23$:
 _rd_steer_end::
         jsr     _rd_road_step
 _rd_pal_end::
-        lda     g_map_pend
+        lda     _rd_frz
         bne     24$
         jsr     _ds_every              ; dashboard inputs, every frame (dash.s)
 24$:
@@ -216,9 +222,9 @@ _rd_geo_begin::
 _rd_geo_end::
         jsr     _rd_jk_build            ; a0_k = D_k - p_k (replaces road_dl_build $B5F9)
 _rd_jk_end::
-        lda     g_map_pend
+        lda     _rd_frz
         bne     25$
-        jsr     _tr_roadside            ; B280-B30E roadside step (traffic.s); frozen while pending
+        jsr     _tr_roadside            ; B280-B30E roadside step (traffic.s); frozen while pending / during a tune
 25$:    jsr     _rs_place_call          ; B30F-B3C8 roadside placement (roadside.s, PRG bank 5)
         ; pump entry (pump.s mode 1): the Atari's B3CA follows the placement on the same frame; tune frames skip both (B282)
         lda     g_5D
@@ -231,8 +237,10 @@ rdf_odd:
         jsr     rd_markings             ; odd frames
         jsr     _tr_hazard_attr         ; B55B-B562 hazard legs: object attributes (traffic.s)
 rdf_end:
+        lda     _rd_frz                 ; S6-2b: a tune frame jumps to drive_tail ($ACFA): the wheels stand still
+        bne     99$
         jsr     _pc_wheels              ; B508-B553 player wheels (sprites.s), after markings / roadside as the Atari
-        jsr     _rd_sky                 ; horizon jh / YTAB index / lines 83-88 for the next band (city.s, D20)
+99$:    jsr     _rd_sky                ; horizon jh / YTAB index / lines 83-88 for the next band (city.s, D20)
         jsr     _ds_tail               ; dashboard frame on its parity (dash.s DS_PARITY)
         inc     _rd_nend
         bne     _rd_frame_end
@@ -309,63 +317,31 @@ rd_pad_read:
 ; ---- pad -> Atari stick 0 (D17): PORTA (_rd_porta, active low) up = bit 0 from pad Up, down = bit 1 from pad B,
 ;   left = bit 2, right = bit 3; TRIG0 = pad A (read from _rd_pad bit 7 by speed.s / dash.s).  Up and B together
 ;   (impossible on an Atari stick): B wins (up bit left high).  The speed logic is speed.s (Stage 5 step 1).
-;   PLACEHOLDER test helpers while SELECT is held (stick centred; A still = trigger): SELECT + left/right: hour
-;   index $79 +1/-1 (0-15; night 3-8); up: message; down: fuel -4; B: radar; A: next city.
-;   SELECT+START: no longer a helper (removed in Stage 5 step 5 part 2: the pump is pump.s, entered by the car, not a button).
+;   PLACEHOLDER test helpers (user decision 5, 2026-12-10; the others are removed): START = jump near the city
+;   (driving only: inert on the map and during a tune); SELECT + A = end the leg now (driving or tune).  The stick
+;   is centred while SELECT is held.
 rd_placeholder:
         lda     #0xFF
         sta     _rd_porta               ; stick released
         lda     _rd_pad
         and     #PAD_SEL
         beq     5$
-        lda     _rd_pad_prev            ; SELECT held: edges of left/right change the hour
-        eor     #0xFF
+        lda     _rd_pad_prev            ; SELECT held: SELECT+A (edge) = map.s mode 1 (leg end shortcut).  On the map it
+        eor     #0xFF                   ;   does nothing: the leg starts on a plain A press (map.s map_frame).
         and     _rd_pad
-        tax
-        and     #PAD_LEFT
-        beq     3$
-        inc     g_79
-3$:     txa
-        and     #PAD_RIGHT
-        beq     4$
-        dec     g_79
-4$:     lda     g_79
-        and     #0x0F
-        sta     g_79
-        txa                             ; dashboard test helpers (PLACEHOLDER, dash.s):
-        and     #PAD_UP                 ;   SELECT+up: next message line
-        beq     41$
-        lda     _ds_msg_want
-        clc
-        adc     #1
-        and     #0x0F
-        sta     _ds_msg_want
-41$:    txa
-        and     #PAD_DOWN               ;   SELECT+down: fuel -4 (from 0 back to full $2A)
-        beq     43$
-        lda     g_23
-        sec
-        sbc     #4
-        bcs     42$
-        lda     #0x2A
-42$:    sta     g_23
-43$:    txa
-        and     #PAD_B                  ;   SELECT+B: radar on/off ($17 bit7)
-        beq     44$
-        lda     g_17
-        eor     #0x80
-        sta     g_17
-44$:    txa                             ; SELECT+A (edge): map.s mode 1 (PLACEHOLDER input, no map screen, D20 / Stage 5 step 5):
-        and     #PAD_A                  ;   driving -> arrival stand-in (pending again). X and Y are preserved.
-        beq     9$                      ;   pending (the map): nothing; the leg starts on a plain A press (map.s map_frame).
+        and     #PAD_A
+        beq     9$
         lda     #1
-        jsr     _map_call
-9$:     rts                             ; (SELECT+START pump placeholder removed: the pump is pump.s, faithful input)
+        jsr     _map_call               ; X and Y are preserved
+9$:     rts
 5$:     lda     _rd_pad_prev            ;   START: jump to the end of the drift (skyline switch next frame)
         eor     #0xFF
         and     _rd_pad
         and     #PAD_START
         beq     52$
+        lda     g_map_pend              ; not on the map and not during a tune (it would clear $5D)
+        ora     g_5D
+        bne     52$
         jsr     _rd_skip_state
 52$:    lda     _rd_pad                 ; Atari stick bits, active low (pad Down is not mapped, D17)
         and     #(PAD_UP | PAD_LEFT | PAD_RIGHT)
@@ -631,12 +607,12 @@ _rd_curve::
 2$:     dex
         bne     1$
         ; ACED-ACF3 hour_update ($79 = (tod >> 2) & $0F): not carried over, $79 stays the PLACEHOLDER hour
-        ; (SELECT+left/right helper; the clock / tod is a later stage)
+        ; (fixed 15 until the clock / tod stage)
         sty     *0xC2                   ; ACF5
         sec                             ; ACF7
         lda     g_5D
         beq     curve_dist_step
-        rts                             ; ACFC JMP drive_tail: a tune is playing (never, until Stage 5)
+        rts                             ; ACFC JMP drive_tail: a tune is playing
 curve_dist_step:
         bit     *g_2F                   ; ACFF
         bpl     L_AD19

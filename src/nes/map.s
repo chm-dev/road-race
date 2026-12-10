@@ -6,19 +6,20 @@
 ; (PORTA | route_mode) & $0F & player_game matched against map_stick_dirs, then the leg row $8600 (city_to, hazard
 ; $32), the terrain row $8700 ($A8 -> terrain $30 at the leg start), last destination $AD, distance $3A/$39, leg
 ; miles $F3/$F4 and leg timer $37/$38 (carry $A2/$A3 + allowance).  Not ported here: the beep $070D/$03 (sound
-; stage), sub_83AD after $B92D, race_end_check after a match (game over; later stage).  Step 4g: the status index
+; stage), sub_83AD after $B92D.  race_end_check is race.s race_end (after every map_select).  Step 4g: the status index
 ; (B92C rule, label ms_stat) and the row 9 text are ported (mapscreen.s txw_status); the place (field_place_tbd)
 ; is flow.s flow_place, called at the leg end.  The rank and the status are two separate rows on the NES map
 ; (docs/STAGE6_MAP_TEXT_CENTRED.md).
 ;
 ; NES input (no map screen, no drawing; docs/STAGE5_MAP_PORT.md):
-;   pending (g_map_pend = 1): boot, and after a SELECT+A arrival stand-in.  map_frame runs on every pending frame
+;   pending (g_map_pend = 1): boot, and after a leg end.  map_frame runs on every pending frame
 ;   (rd_placeholder, road_live.s) and picks a destination on every 8th one (the Atari $C9 countdown $B899-$B8A4).
 ;   A press while pending (edge, 2026-12-09): starts the leg if a destination was picked (g_map_pick), in map_frame; the
 ;   leg then uses the Atari's map_start_drive values (_rd_leg_state, city.s).  SELECT+A on the map: nothing.
-;   SELECT+A while driving: the stand-in for the end of the arrival
-;   tune = the Atari leg_end ($A66D, flow.s: carry, leg miles into the total, city_from = city_to), pending again, then
+;   map_leg_end (the arrival / timeout tune is over, race.s; or SELECT+A while driving, a test shortcut) = the Atari
+;   leg_end ($A66D, flow.s: carry, leg miles into the total, city_from = city_to), pending again, then
 ;   leg_end's own tail $A6CD (LDA #$07 / JMP map_select_dest): the default destination, so a fresh A press starts it.
+;   A starts nothing when $5C bit 7 is clear (game over).
 ;   After a timeout ($5C = 0) the AND with player_game leaves no direction: no pick, status 5 stays, A does nothing.
 ;   Mode 3 (driving frame, timer $37|$38 = 0): flow.s flow_timer_check = the Atari's timer_out ($A5E4).
 ;   Pending frames are frozen by road_live.s (the Atari's map frame returns before the drive logic).
@@ -31,6 +32,8 @@
         .globl  _map_entry, _map_call, _map_mode
         .globl  map_b2n, map_n2b                ; BCD helpers (binary + fix-up), also used by flow.s
         .globl  flow_leg_end, flow_timer_check  ; flow.s (bank 5)
+        .globl  map_leg_end                     ; also race.s (tune over)
+        .globl  race_new_game, race_end, race_map_frame, g_msg, g_screen, g_newgame  ; race.s (bank 5)
         .globl  _map_req, _tx_dirty, _b6_call                 ; mapscreen.s (bank 6 entries go through _b6_call)
         .globl  __current_bank, .identity
         .globl  _rd_porta, _rd_leg_req, _rd_pad, _rd_pad_prev
@@ -39,6 +42,7 @@
         .globl  _map_leg_rows, _map_leg_terr, _map_city_row, _map_stick, _map_dist_hi, _map_dist_lo, _map_tim_hr, _map_tim_min
         .globl  g_status, g_place                               ; status index, place rank (mapscreen.s, flow.s)
         .globl  g_route, g_goal                                 ; flow.s (step 4g place)
+        .globl  st_open_final, st_screen_frame, st_map_input, st_lock, st_arm        ; stctl.s (bank 5)
 
 MAP_BANK = 5
 
@@ -103,56 +107,50 @@ _map_entry::
         jmp     flow_timer_check        ; mode 3: ET clock + timer zero on a driving frame (flow.s, Atari $A51B / $A572)
 me_m2:  cmp     #8
         bne     me_m2b
-        jmp     map_boot                ; mode 8 (rd_reset, after rd_state_init): the boot destination is picked
+        jmp     map_new_game            ; mode 8 (rd_reset, after rd_state_init): new game on route 1, default pick
 me_m2b: cmp     #2
         bne     me_rts                  ; modes 4-13 are bank 6 (_b6_call, mapscreen.s), never routed here
         jmp     map_frame
 
-; map_boot (mode 8, 2026-12-09; also the tail of every leg end, map_btn): the boot map shows the arrow on city 14 (Albuquerque) from city 12 (LA), the boot leg.
-; It is a real pick: the stick RIGHT from city 12 (nibble $07 = map_stick_dirs entry 6), so g_map_pick = 1 and the
-; leg data (g_A8, g_F3/F4, timer, status) are the ones map_select computes.  A plain A press then starts it.
-; Called after _rd_state_init (g_5C and g_3D are set by then).
+; map_boot: the default pick of a new game ($A266) and of every leg end ($A6CD), then race_end_check.  The boot map
+; shows the arrow on city 14 (Albuquerque) from city 12 (LA): the stick RIGHT (nibble $07 = map_stick_dirs entry 6), so
+; g_map_pick = 1 and the leg data (g_A8, g_F3/F4, timer, status) are the ones map_select computes.
+map_new_game:
+        jsr     race_new_game           ; race.s: reads g_route
 map_boot:
         lda     #0x07
-        jmp     map_select
+        jsr     map_select
+        jmp     race_end
 me_rts: rts
 
-; reset (rd_reset, boot): pending, no destination picked, carry 0.  city_from = 12 (LA, the first leg of route 1 as
-; the NES boots it; the Atari's route_start_city table is not in the dump, see the port doc), route_mode 4.
+; reset (rd_reset, boot, before rd_state_init): route 1 (route select is a later step).  The rest of the new game is
+; mode 8 (race.s race_new_game), which must run after rd_state_init.
 map_reset:
-        lda     #12
-        sta     g_3C
-        lda     #4
-        sta     g_35
-        lda     #1                      ; step 4g: route 1 (Stage 6 route select not ported) and its goal, New York = $0B
-        sta     g_route
-        lda     #0x0B
-        sta     g_goal
         lda     #1
+        sta     g_route
         sta     g_map_pend
-        sta     _map_req                ; the map is uploaded before its first frame (mapscreen.s, mode 5)
         lda     #0
-        sta     g_map_pick
-        sta     g_C9
-        sta     g_A2
-        sta     g_A3
         sta     g_AD
-        sta     g_place                 ; no rank row until the first leg end
         rts
 
-; SELECT+A (edge).  Pending: start the leg with the picked destination.  Driving: arrival stand-in = the Atari's
-; leg_end (flow.s): carry $37/$38 -> $A2/$A3, miles, city_from = city_to ($3C = $3D), pending again, default pick.
-; (The map marks and race_end_check are not ported.)
+; SELECT+A (edge): test shortcut that ends the leg while driving or during a tune.  On the map nothing.
 map_btn:
+        lda     #0                      ; SELECT used with A: its release opens nothing (stctl.s)
+        sta     st_arm
         lda     g_map_pend
         bne     mb_none                 ; on the map SELECT+A does nothing (2026-12-09): the start is a plain A press (map_frame)
-        jsr     flow_leg_end            ; driving: Atari leg_end $A66D (flow.s): carry, miles, city copy, $5D = 0
+map_leg_end::
+        lda     #0                      ; a SELECT held across the leg end does not open the route view
+        sta     st_arm
+        jsr     flow_leg_end            ; Atari leg_end $A66D (flow.s): carry, miles, city copy and mark, $5D = 0
         lda     #1
         sta     g_map_pend
         sta     _map_req                ; leg end: upload the map again (the leg start restored the road NT0)
         lda     #0
         sta     g_map_pick
         sta     g_C9                    ; Atari sub_8000 $8025: $C9 = 0, the stick is read on the first map frame
+        lda     #0x5D                   ; sub_8000 $8066: the status line scroll byte $070D
+        sta     g_msg
         jmp     map_boot                ; Atari $A6CD: LDA #$07 / JMP map_select_dest (after avg_mph and the place)
 mb_none:
         rts
@@ -162,6 +160,23 @@ mb_none:
 ; not start: the edge must come after the pick.  Without a pick, A does nothing.  Then the Atari $B899 DEC $C9 / BMI
 ; countdown; reload 7 and read the stick (PORTA = _rd_porta).
 map_frame:
+        lda     g_newgame               ; hand-over for a new game after the standings (S6); tests poke it
+        beq     mf_run
+        jmp     map_new_game
+mf_run:
+        lda     g_screen                ; standings / route view: stctl.s, the race state is not touched
+        beq     mf_map
+        jmp     st_screen_frame
+mf_map:
+        jsr     race_map_frame          ; $070D scroll; game over: final standings due (g_screen)
+        lda     g_screen
+        beq     mf_in
+        jmp     st_open_final
+mf_in:
+        jsr     st_map_input            ; C = 1: buttons not released yet, or SELECT opened the route view
+        bcs     mf_tx
+        bit     g_5C                    ; $B9B1: no leg start when the game is over
+        bpl     mf_tx
         lda     _rd_pad
         and     #0x80
         beq     mf_tx
@@ -184,6 +199,9 @@ mf_tx:
         lda     #7
         jsr     _b6_call
 mf_go:
+        lda     g_screen                ; the route view has just opened, or buttons still held: no stick
+        ora     st_lock
+        bne     mf_rts
         dec     g_C9
         bpl     mf_rts
         lda     #7
@@ -194,17 +212,17 @@ mf_go:
         lda     _rd_porta
         ora     #0x01                   ; as B: Down wins over Up
         and     #0xFD                   ; stick down (active low); diagonals keep the left/right bit
-        jsr     map_select
-        rts
+        jmp     mf_sel
 mf_stick:
         lda     _rd_porta
-        jsr     map_select
+mf_sel: jsr     map_select
+        jmp     race_end                ; $B8B7 / $B92D fall into race_end_check
 mf_rts:
         rts
 
 ; =====================================================================================================
 ; map_select_dest $B8A7-$B92D.  A = PORTA (active low; low nibble = stick).  Line by line from
-; docs/atari_disasm_a000_bfff.txt; the Atari's JMP race_end_check after a miss is a plain RTS here.
+; docs/atari_disasm_a000_bfff.txt; the callers run race_end_check (race.s race_end) after the miss and the match.
 map_select:
         ldy     #7                      ; B8A7 LDY #7
         ora     g_35                    ; B8A9 ORA route_mode
@@ -229,7 +247,8 @@ ms_hit:
         and     #0x1F                   ; B8C0 AND #$1F : city_to
         cmp     g_AD                    ; B8C2 CMP $AD
         beq     ms_same                 ; B8C4
-        ; B8C6-B8CD: tab_070D = $5D, beep_timer = 2.  DEFERRED (sound / map stage): not written.
+        ldy     #0x5D                   ; B8C6-B8C8: tab_070D = $5D (Y is free here; X is the row index)
+        sty     g_msg                   ; B8CB beep_timer = 2: sound stage, not written
 ms_same:
         cmp     g_3D                    ; Stage 6 step 4b: a new destination = the TO text changes
         beq     ms_nd

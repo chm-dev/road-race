@@ -141,6 +141,10 @@ would burn ~95 lines of CPU per frame. `lcc -no-crt` allows our own runtime.
 Each stage ends with: build, budgets printed, tests run, `HANDOFF.md`/`PROGRESS.md` updated, and a playtest
 checklist for the user whenever something is playable.
 
+**Order from 2026-12-10 (user; stage numbers unchanged):** (1) **Stage 7 sound** (next milestone); (2) the user's
+playtest, covering S6-2b and sound together; then everything else: playtest fixes, S6-2c (start hour, `tod`), route
+marks and dial, Stage 8.
+
 ### Stage 0 - Feasibility check (gate G0) - DONE 2026-12-03, G0 = go (D13)
 Results: `docs/FEASIBILITY.md`. Summary: Atari game work ~12.5k DMA-free cycles/frame peak, every frame, released
 by the DLI at line 186; NES X+Y kernel band 11,687 cycles, free ~17.0k (9.8k before the band + 7.2k after);
@@ -242,7 +246,10 @@ leg end, timer out, car frozen on the map, MPH digits, rank row without the BEHI
 name entry (letter picker), U.S. Tour, OPTION start hour and `tod` (S6-2c), route marks (re-tile decision), dial (needs 2c).
 Approved in play by the user (2026-12-10), with 1:1 centred text and the default destination after a leg. Details: `HANDOFF.md`, `docs/STAGE6_MAP_2X1_BUILD.md`, `docs/STAGE6_FLOW_PORT.md`.
 
-### Stage 7 - Sound
+### Stage 7 - Sound (NEXT, before the rest of Stage 6; user, 2026-12-10)
+Includes what was deferred to sound: status messages (`msg_select $BEEA`), beeps (name entry, pick, pump), siren, the
+arrival and timeout tunes with the world state during them. Plan code and data placement first (fixed bank and bank 6
+are tight).
 POKEY captures in real play for every effect and the engine; 2A03 conversion per `info/LESSONS.md` "Sound";
 Lua APU checks for what is audible.
 

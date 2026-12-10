@@ -47,6 +47,7 @@ ROOT = Path(__file__).resolve().parents[1]
 IMAGE = ROOT / "assets" / "atari" / "extracted" / "road_race_entry_0000_bfff.bin"
 DEFAULT_DUMPS = ROOT / "build" / "state_trace_scratch"
 STANDINGS_JSON = ROOT / "tests" / "data" / "atari_standings.json"
+S62B_CAPTURE = ROOT / "tests" / "data" / "atari_flow_s62b.json"   # tools/atari_flow_trace.py
 
 # ---- ROM tables (addresses on the Atari; the image is $0000-$BFFF, all loaded from the XEX)
 TAB_92AD = 0x92AD        # status text pointer lo, index X
@@ -464,6 +465,173 @@ def status_index(m: Machine) -> int:
     return t + 3 if t >= 5 else 0
 
 
+# ---- S6-2b: map_mark_leg, the status line scroll byte, the tune counter, new game, name save
+
+TAB_93FA = 0x93FA        # city -> map bitmap address hi
+TAB_9415 = 0x9415        # city -> map bitmap address lo
+TAB_1086 = 0x1086        # visited pattern (3 rows)
+TAB_1089 = 0x1089        # not visited pattern
+TAB_1096 = 0x1096        # keep mask (3 rows)
+ROUTE_START = 0x1075
+ROUTE_END = 0x107A
+MSG_START = 0x5D
+MSG_END = 0xD4
+TUNE_DELAY = 0x14
+
+
+def city_mark_addr(rom: bytes | bytearray, city: int) -> int:
+    return (rom[TAB_93FA + city] << 8) | rom[TAB_9415 + city]
+
+
+def map_mark_leg(m: Machine, y: int) -> None:
+    """$8155: Y = city. $B7 bit 7 set = mark (one city; Tour $35 = 0: a newly marked city does $36 += 1), clear =
+    unmark cities Y..0. Rows are written third to first (X = 2..0, +32 each): the test byte is the third write."""
+    ram, rom = m.ram, m.rom
+    while True:
+        addr = city_mark_addr(rom, y)
+        last = 0
+        for x in (2, 1, 0):
+            last = ram[addr]
+            pat = TAB_1086 if ram[ZP_B7] & 0x80 else TAB_1089
+            ram[addr] = (last & rom[TAB_1096 + x]) | rom[pat + x]
+            addr += 32
+        if ram[ZP_B7] & 0x80:
+            break
+        y -= 1
+        if y < 0:
+            return
+    if last & 0x0C == 0x04 and ram[ROUTE_MODE] == 0:
+        ram[ROUTE_GOAL] = (ram[ROUTE_GOAL] + 1) & 0xFF
+
+
+def visited_cities(m: Machine) -> set:
+    """The cities whose map mark is in the visited pattern (third row of the mark, bits 3-2 = 10)."""
+    return {c for c in range(25) if m.ram[city_mark_addr(m.rom, c) + 64] & 0x0C == 0x08}
+
+
+def map_scroll(m: Machine) -> None:
+    """Map DLI $8FD1-$8FED, one map frame: $070D += 2 when frame_ctr & 7 == 0 (HSCROL 7); >= $D4 -> $5D."""
+    ram = m.ram
+    if ram[0x02] & 7:
+        return
+    v = (ram[MSG_TIMER] + 2) & 0xFF
+    ram[MSG_TIMER] = MSG_START if v >= MSG_END else v
+
+
+def tune_step(m: Machine) -> bool:
+    """$A60A-$A668 without the sound: one frame with $5D != 0. True = the tune is over (leg_end on this frame)."""
+    ram = m.ram
+    ram[TUNE_DELAY] = (ram[TUNE_DELAY] - 1) & 0xFF
+    if ram[TUNE_DELAY] & 0x80:
+        player = ram[PLAYER_GAME] & 0x80
+        ram[TUNE_DELAY] = 2 if player else 7
+        y = (ram[TUNE_STEP] + 1) & 0xFF
+        if y == (0x60 if player else 0x22):
+            y = 0
+        ram[TUNE_STEP] = y
+    return ram[TUNE_STEP] == 0
+
+
+def new_game(m: Machine, route: int) -> None:
+    """start_pressed $A3BE-$A41C and screen_enter $A250-$A261: the game state (not the road display, sound or the map
+    bitmap other than the city marks). The caller then runs map_select_dest(m, 0x07) and race_end_check."""
+    ram, rom = m.ram, m.rom
+    ram[0x03] = 2                                    # beep
+    ram[0xBA] = 0x14
+    for x in range(0x14, -1, -1):
+        ram[0x5F + x] = 0
+    ram[PLAYER_GAME] = 0xFF
+    for a in (0x1B, 0x1A, 0x19, 0x20, 0x34, 0xA2, 0xA3):
+        ram[a] = 0
+    ram[0x74] = 0xFF
+    ram[0x75] = (ram[0x79] << 2) & 0xFF
+    set_status_line(m, 1)
+    ram[MODE] = (ram[MODE] >> 1) | 0x80
+    for x in range(0x4D, -1, -1):                    # sub_7BC1
+        ram[0x09A4 + x] = 0x0E
+    ram[ROUTE] = route
+    a = rom[ROUTE_START + route]
+    if route == 4:
+        a = 0
+        ram[ROUTE_MODE] = 0
+    else:
+        ram[ROUTE_MODE] = 4                          # left by warm_start $A200-$A208 for this route
+    ram[CITY_FROM] = a
+    ram[ROUTE_GOAL] = rom[ROUTE_END + route]
+    ram[ZP_B7] >>= 1                                 # CLC / ROR: unmark all
+    map_mark_leg(m, 0x18)
+    ram[ZP_B7] = (ram[ZP_B7] >> 1) | 0x80            # SEC / ROR: mark the start city
+    map_mark_leg(m, ram[CITY_FROM])
+    sub_8000_state(m)
+    ram[0x0A] = 0x14
+    ram[0x5A] = 0x78
+    ram[0x76] = 0x24
+    ram[TIMER_LO] = 0x24
+    ram[0x23] = 0x2A
+
+
+def sub_8000_state(m: Machine) -> None:
+    """The state writes of sub_8000 (map entry: new game, OPTION, leg end); drawing and PMG not modelled."""
+    ram = m.ram
+    for a in (0x15, 0x16, 0x17, 0x1F, 0x6B, 0x2C, 0x24, 0x29, 0x34, TUNE_STEP, 0x5F, 0x69, 0xC9, 0x1C):
+        ram[a] = 0
+    for x in range(7):
+        ram[0x62 + x] = 0
+    ram[0x6C] = 0x90
+    ram[0x20] &= 0x9F
+    ram[MSG_TIMER] = MSG_START
+    ram[0x0913] = ram[0x0914] = ram[0x0915] = 0x10
+    ram[0x42] = m.rom[0x90FE + ram[0x79]]
+    ram[ZP_CC] = 0x0E                                # $8075-$807B: marker and name pointer high bytes
+    ram[ZP_B2] = 0x88
+
+
+def from_city(m: Machine) -> int:
+    """sub_8000 $807D, $8099-$80B2: the city shown as FROM."""
+    ram = m.ram
+    x = ram[CITY_FROM]
+    if (ram[ROUTE_MODE] << 1) & 0xFF:
+        if x == ram[ROUTE_GOAL]:
+            x = m.rom[ROUTE_START + ram[ROUTE]]
+    elif ram[ROUTE_GOAL] >= 0x34:
+        x = m.rom[ROUTE_START + ram[ROUTE]]
+    return x
+
+
+def city_text(m: Machine, city: int) -> bytes:
+    """The 13-cell name field as sub_8000 / race_end_check build it."""
+    ptr = m.rom[CITY_NAME_LO + city] | 0x8800
+    out = bytearray(13)
+    pos = (m.rom[ptr] >> 6) & 3
+    out[pos] = m.rom[ptr] & 0x3F
+    k = 1
+    while True:
+        b = m.rom[ptr + k]
+        out[pos + k] = b & 0x7F
+        if b & 0x80:
+            return bytes(out)
+        k += 1
+
+
+def name_save(m: Machine) -> None:
+    """sub_79DF (name entry done): ($9B + 1) 19 bytes -> record ($9D); then the 4 date digits at screen offsets 18, 19,
+    21, 22 -> 2 BCD bytes at record offsets 17, 18 (the name is the 17 bytes 0-16)."""
+    ram = m.ram
+    ram[0x9B] = (ram[0x9B] + 1) & 0xFF
+    src = ram[0x9B] | (ram[0x9C] << 8)
+    dst = ram[0x9D] | (ram[0x9E] << 8)
+    for y in range(0x12, -1, -1):
+        ram[dst + y] = ram[(src + y) & 0xFFFF]
+    y = 0x12
+    for x in range(2):
+        a8 = (ram[(src + y) & 0xFFFF] << 4) & 0xFF
+        y += 1
+        ram[0x077A + x] = (ram[(src + y) & 0xFFFF] & 0x0F) | a8
+        y += 2
+    ram[dst + 0x12] = ram[0x077B]
+    ram[dst + 0x11] = ram[0x077A]
+
+
 # ---- self test of the BCD primitives (the NMOS decimal rules for valid BCD equal decimal arithmetic)
 
 def selftest() -> int:
@@ -522,6 +690,128 @@ class Tally:
             self.mismatches += 1
             if note and len(self.notes) < 12:
                 self.notes.append(note)
+
+
+def check_s62b(rom: bytes, dumps: dict, traces_dir: Path) -> list:
+    """map_mark_leg, the FROM rule, name_save on the older dumps; the tune, scroll byte, new game, race end and Tour
+    on the live captures of tools/atari_flow_trace.py."""
+    out = []
+    t_from = Tally("from_city (sub_8000 FROM rule): text == dump $0938 (map dumps)", strict=True)
+    t_vis = Tally("map_mark_leg: visited cities in the dump bitmap == $36 - $1A (Tour dumps)", strict=True)
+    t_name = Tally("name_save (sub_79DF): record == dump (dumps taken after a saved name)", strict=True)
+    for name, d in dumps.items():
+        m = Machine(d, rom)
+        # cond_*: city_from poked after sub_8000 drew FROM (tools/atari_coverage.py); tourfin_*: $36 poked
+        if d[MODE] & 0x80 and not d[STANDINGS_FLAG] & 0x80 and d[ZP_B2] == 0x88 and not name.startswith("cond_"):
+            t_from.add(city_text(m, from_city(m)) == bytes(d[0x0938:0x0945]), f"{name}: from {d[CITY_FROM]}")
+        if d[ROUTE] == 4 and d[ROUTE_MODE] == 0 and d[ROUTE_GOAL] > 0x1A and not name.startswith("tourfin_"):
+            t_vis.add(len(visited_cities(m)) == d[ROUTE_GOAL] - 0x1A,
+                      f"{name}: {len(visited_cities(m))} marked, $36 {d[ROUTE_GOAL]}")
+        if d[STANDINGS_FLAG] & 0x80 and d[0xAE] < 10 and d[0xAF] >= 0x15:
+            dst = d[0x9D] | (d[0x9E] << 8)
+            m.ram[0x9B] = (m.ram[0x9B] - 1) & 0xFF
+            m.ram[dst:dst + 19] = bytes(19)
+            name_save(m)
+            t_name.add(bytes(m.ram[dst:dst + 19]) == bytes(d[dst:dst + 19]),
+                       f"{name}: model {bytes(m.ram[dst:dst + 19]).hex()} dump {bytes(d[dst:dst + 19]).hex()}")
+    out += [t_from, t_vis, t_name]
+
+    if not S62B_CAPTURE.exists():
+        print(f"NOTE: {S62B_CAPTURE.name} missing, the S6-2b capture checks are skipped")
+        return out
+    cap = json.loads(S62B_CAPTURE.read_text(encoding="utf-8"))
+
+    t_tune = Tally("tune_step: $14 / $5D per frame vs the live arrival and timeout tunes", strict=True)
+    t_len = Tally("tune length: frames to the leg end from $14 at the start (live)", strict=True)
+    seqs = [cap[r][k] for r in ("route", "over") for k in ("tune1", "tune2", "tune3")] + [cap["timeout"]["tune"]]
+    for seq in seqs:
+        start = None
+        for i, (a, b) in enumerate(zip(seq, seq[1:])):
+            if not a["tune"] or (b["f"] - a["f"]) & 0xFF != 1:
+                continue
+            if start is None:
+                start = (i, a["t14"], a["tune"], a["player"])
+            m = Machine(bytes(0x100), rom)
+            m.ram[0x14], m.ram[0x5D], m.ram[0x5C] = a["t14"], a["tune"], a["player"]
+            tune_step(m)
+            t_tune.add((m.ram[0x14], m.ram[0x5D]) == (b["t14"], b["tune"]),
+                       f"{a['t14']},{a['tune']} -> model {m.ram[0x14]},{m.ram[0x5D]} live {b['t14']},{b['tune']}")
+            if b["tune"] == 0:
+                m.ram[0x14], m.ram[0x5D], n = start[1], start[2], 0
+                while not tune_step(m):
+                    n += 1
+                t_len.add(i + 1 - start[0] == n + 1, f"live {i + 1 - start[0]} model {n + 1}")
+                break
+    out += [t_tune, t_len]
+
+    t_msg = Tally("map_scroll: $070D per map frame vs live (frames without a reset)", strict=True)
+    for run in ("route", "over", "timeout", "tour"):
+        for key in ("map0", "after"):
+            seq = cap[run].get(key, [])
+            for a, b in zip(seq, seq[1:]):
+                if (b["f"] - a["f"]) & 0xFF != 1 or b["msg"] == 0x5D:
+                    continue
+                m = Machine(bytes(0x800), rom)
+                m.ram[0x02], m.ram[MSG_TIMER] = b["f"], a["msg"]
+                map_scroll(m)
+                t_msg.add(m.ram[MSG_TIMER] == b["msg"], f"{run}/{key} f {b['f']}: {a['msg']} -> {b['msg']}")
+    out.append(t_msg)
+
+    t_new = Tally("new_game + default pick + race_end_check vs live after START (routes 1 and 4)", strict=True)
+    for run, route in (("route", 1), ("tour", 4)):
+        live = cap[run]["newgame"]
+        m = Machine(rom, rom)
+        new_game(m, route)
+        map_select_dest(m, 0x07)
+        frm = city_text(m, from_city(m)).hex()
+        res = race_end_check(m)
+        got = (m.ram[CITY_FROM], m.ram[CITY_TO], m.ram[ROUTE_GOAL], m.ram[ROUTE_MODE], m.ram[PLAYER_GAME], frm,
+               res["to_text"].hex(), status_text(m, status_index(m)).hex())
+        want = (live["from"], live["to"], live["goal"], live["rmode"], live["player"], live["from_txt"], live["to_txt"],
+                live["status"])
+        t_new.add(got == want, f"route {route}: {got} != {want}")
+    out.append(t_new)
+
+    t_end = Tally("race end / final standings vs live: $5C, FROM, TO, marker, $AE (goal, tie, timeout, Tour)", strict=True)
+    for run, route in (("route", 1), ("over", 1), ("timeout", 1), ("tour", 4)):
+        live = cap[run]["standings"]
+        m = Machine(rom, rom)
+        et = tuple(bytes.fromhex(live["et"]))
+        row = standings_rank(m, route, et) if run != "timeout" else DISQ_ROW
+        t_end.add(row == live["row"], f"{run}: row {row} live {live['row']} ET {live['et']}")
+        if run != "timeout":
+            m.ram[ROUTE], m.ram[ROUTE_MODE] = route, 0 if route == 4 else 4
+            m.ram[ROUTE_GOAL], m.ram[CITY_FROM], m.ram[CITY_TO] = live["goal"], live["from"], live["to"]
+            m.ram[PLAYER_GAME], m.ram[ZP_B2], m.ram[ZP_CC] = 0xFF, 0x88, 0x0E
+            frm = city_text(m, from_city(m)).hex()
+            res = race_end_check(m)
+            t_end.add(res["game_over"] and live["player"] == 0 and live["marker"] == 0xFF and frm == live["from_txt"]
+                      and res["to_text"].hex() == live["to_txt"], f"{run}: texts / marker {live['marker']}")
+        flagged = next((r for r in cap[run]["after"] if r["flag"] & 0x80), None)
+        t_end.add(flagged is not None and flagged["msg"] >= MSG_WAIT, f"{run}: no flag at $070D >= $7A")
+    out.append(t_end)
+
+    t_tour = Tally("Tour replay: leg_end + map_mark_leg: $36, FROM, TO, $5C per leg vs live", strict=True)
+    m = Machine(rom, rom)
+    new_game(m, 4)
+    map_select_dest(m, 0x07)
+    race_end_check(m)
+    for i, leg in enumerate(cap["tour"]["legs"]):
+        end = leg["end"]
+        m.ram[CITY_TO] = leg["to"]
+        m.ram[ZP_B7] = 0x80
+
+        def city_hook(mm):
+            sub_8000_state(mm)
+        leg_end(m, mark_hook=map_mark_leg, city_hook=city_hook)
+        frm = city_text(m, from_city(m)).hex()
+        map_select_dest(m, 0x07)
+        res = race_end_check(m)
+        got = (m.ram[CITY_FROM], m.ram[ROUTE_GOAL], m.ram[PLAYER_GAME], frm, res["to_text"].hex())
+        want = (end["from"], end["goal"], end["player"], end["from_txt"], end["to_txt"])
+        t_tour.add(got == want, f"leg {i + 1}: {got} != {want}")
+    out.append(t_tour)
+    return out
 
 
 def check(dumps_dir: Path, traces_dir: Path) -> int:
@@ -627,7 +917,8 @@ def check(dumps_dir: Path, traces_dir: Path) -> int:
         pre[page:page + 250] = default
         m2 = Machine(pre, rom)
         row = standings_rank(m2, route)
-        if d[STANDINGS_ROW] == DISQ_ROW:
+        # row 10 is also a completed race outside the table: the disqualified one has the 'I' text ($0982)
+        if d[STANDINGS_ROW] == DISQ_ROW and d[STATUS_TEST_DISQ[0]] == STATUS_TEST_DISQ[1]:
             t_disq.add(bytes(d[page:page + 250]) == default, f"{name}: page changed on a disqualified run")
             t_disq.add(bytes(d[0x786B:0x7877]) == bytes(rom[TAB_8CF0:TAB_8CF0 + 12]),
                        f"{name}: $786B block != tab_8CF0")
@@ -637,6 +928,9 @@ def check(dumps_dir: Path, traces_dir: Path) -> int:
         # the $786B block: completed copies $0905-$090A (6 B); the dump's own copy is compared
         t_786.add(bytes(d[0x786B:0x7871]) == bytes(d[0x0905:0x090B]), f"{name}: $786B block != $0905-$090A")
         standings_insert(m2, route, d[STANDINGS_ROW])
+        if d[STANDINGS_ROW] >= 10:                # completed but outside the table: no row written
+            t_ins.add(bytes(d[page:page + 250]) == default, f"{name}: page changed for row 10")
+            continue
         # the name and date of the new row (bytes 0-18) come from name entry (an input): compared separately
         row0 = page + 25 * d[STANDINGS_ROW]
         want = bytearray(d[page:page + 250])
@@ -787,6 +1081,8 @@ def check(dumps_dir: Path, traces_dir: Path) -> int:
               and bytes(m.ram[STATUS_LINE:STATUS_LINE + 32]) == bytes(d[STATUS_LINE:STATUS_LINE + 32]))
         t_to.add(ok, f"{name}: status/flags differ")
     results.append(t_to)
+
+    results += check_s62b(rom, dumps, traces_dir)
 
     # report
     print()

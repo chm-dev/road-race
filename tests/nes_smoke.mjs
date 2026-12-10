@@ -9,8 +9,8 @@
  * Static: iNES header (mapper 30, CHR-RAM, VERTICAL mirroring, size); boot: display on, CHR-RAM ($0000 road tiles,
  * ground copies, $1000 static dashboard/hit/sprite tiles) and both nametables = the ROM's bank-0 init data, sprite 0
  * for the hit on line 59, no label rows.
- * Drive: a scripted pad (test hook _rd_test_ctl/_rd_test_pad: throttle, steer both ways, brake, night via
- * SELECT+right, low fuel via SELECT+down, radar via SELECT+B, message lines via SELECT+up) over ~3,000 frames under a
+ * Drive: a scripted pad (test hook _rd_test_ctl/_rd_test_pad: throttle, steer both ways, brake; night, low fuel,
+ * radar and message lines by poke) over ~3,000 frames under a
  * Lua probe: one NMI + one OAM DMA per frame, no lost frame, logic done before the hit line, sprite-0 hit on line 59,
  * 115 X writes / 115 v<-t writes per band all in hblank, constant kernel length; L1: rendering off/on in hblank of
  * lines 59/60 and 177/178, the dashboard palette in the PPU when rendering resumes for line 179, the band palette
@@ -863,30 +863,25 @@ async function main() {
             [30, 0, 0], [420, PAD.A, 140], [150, PAD.A | PAD.LEFT, 75], [300, PAD.A | PAD.RIGHT, 100], [450, PAD.A, 150],
             [150, PAD.B, 75], [200, PAD.A | PAD.LEFT, 100],
         ];
-        // night: SELECT+RIGHT 7 presses (hour $0F -> $08), then drive on
-        for (let k = 0; k < 7; k++) script.push([2, PAD.SEL | PAD.RIGHT, 0], [2, PAD.SEL, 0]);
+        // night: hour $0F -> $08 by poke, one step per 4 frames (the SELECT+direction/B helpers are removed, S6-2b)
+        for (let k = 0; k < 7; k++) script.push([0, 'hourdec', 0], [4, 0, 0]);
         script.push([600, PAD.A, 150], [200, PAD.A | PAD.RIGHT, 100]);
         // dashboard: fuel -4 x 7 (33 -> 5: low fuel, red marker), radar on, drive; message line +1 x 3 (one capture after each)
         // (Stage 5 step 1: fuel burns at the real rpm: the tank is set to 35 first by poke, 35 -> 7)
         script.push([0, 'fuel35', 0]);
-        for (let k = 0; k < 7; k++) script.push([2, PAD.SEL | PAD.DOWN, 0], [2, PAD.SEL, 0]);
-        script.push([2, PAD.SEL | PAD.B, 0], [2, PAD.SEL, 0], [240, PAD.A, 60]);
-        // SELECT+up = next message line.  'msgup' presses until ds_msg_want moves (2026-12-09: the third press of a plain
-        // 2-frame script was lost in two runs, the line went 14 -> 15 -> 0; the retry reads the line back, nothing is faked)
+        for (let k = 0; k < 7; k++) script.push([0, 'fuel-4', 0], [4, 0, 0]);
+        script.push([0, 'radar', 0], [4, 0, 0], [240, PAD.A, 60]);
+        // next message line by poke (ds_msg_want + 1)
         for (let k = 0; k < 3; k++) script.push([0, 'msgup', 0], [40, PAD.A, 40]);
-        script.push([2, PAD.SEL | PAD.B, 0], [2, PAD.SEL, 0], [60, 0, 60]);
+        script.push([0, 'radar', 0], [4, 0, 0], [60, 0, 60]);
         let frame = 0;
         let g = await readState();
         for (const [n, pad, every] of script) {
             if (pad === 'fuel35') { await writeBytes(S('g_23'), [35]); continue; }
-            if (pad === 'msgup') {                                  // SELECT+up edge, retried until the message line moves
-                const before = (await readBytes(S('ds_msg_want'), 1))[0];
-                for (let a = 0; a < 4; a++) {
-                    await writeBytes(S('rd_test_pad'), [PAD.SEL | PAD.UP]); await step(3);
-                    await writeBytes(S('rd_test_pad'), [PAD.SEL]); await step(3);
-                    if ((await readBytes(S('ds_msg_want'), 1))[0] !== before) break;
-                }
-                console.log(`INFO  SELECT+up: message line ${before} -> ${(await readBytes(S('ds_msg_want'), 1))[0]}`);
+            if (pad === 'msgup' || pad === 'hourdec' || pad === 'fuel-4' || pad === 'radar') {    // pokes
+                const [sym, f] = { msgup: ['ds_msg_want', v => (v + 1) & 0x0F], hourdec: ['g_79', v => (v - 1) & 0x0F],
+                    'fuel-4': ['g_23', v => v - 4], radar: ['g_17', v => v ^ 0x80] }[pad];
+                await writeBytes(S(sym), [f((await readBytes(S(sym), 1))[0])]);
                 continue;
             }
             let left = n, cur = -1;
@@ -1071,7 +1066,7 @@ async function main() {
         check('road curve state stepped', seen.curve.size >= 4, `${seen.curve.size} values of $5E`);
         check('view x and horizon moved (steering/curves)', seen.view.size >= 8 && seen.hz.size >= 8, `$6D ${seen.view.size}, horizon ${seen.hz.size}`);
         check('marking phase cycled through all 16 variants', seen.phase.size === 16, `${seen.phase.size}`);
-        check('hour changed by SELECT+RIGHT to night ($79 = 8)', seen.hour.has(8), [...seen.hour].join(','));
+        check('hour changed by poke to night ($79 = 8)', seen.hour.has(8), [...seen.hour].join(','));
         check('dashboard inputs moved: odometer, fuel (low), radar on/off, 4 message lines',
             seen.odo.size > 20 && Math.min(...seen.fuel) < 8 && seen.radar.size === 2 && seen.msg.size === 4,
             `odometer ${seen.odo.size} values, fuel min ${Math.min(...seen.fuel)}, radar ${[...seen.radar]}, msg ${[...seen.msg]}`);

@@ -245,6 +245,9 @@ async function textMain() {
             await writeBytes(S('g_place'), [st.rank]);
             await writeBytes(S('g_3C'), [st.from]);
             await writeBytes(S('g_3D'), [st.to]);
+            await writeBytes(S('g_goal'), [0xFF]);                    // S6-2b: a poked city must not end the race
+            await writeBytes(S('g_dfrom'), [st.from]);                // the FROM / TO shown (race.s)
+            await writeBytes(S('g_dto'), [st.to]);
             await writeBytes(S('g_71'), [st.g71]);
             await writeBytes(S('g_72'), [st.g72]);
             await writeBytes(S('g_73'), [st.g73]);
@@ -458,6 +461,9 @@ async function markerMain() {
             const [c, from] = cases[k];
             await writeBytes(S('g_3D'), [c]);
             await writeBytes(S('g_3C'), [from]);
+            await writeBytes(S('g_goal'), [0xFF]);                    // S6-2b: a poked city must not end the race
+            await writeBytes(S('g_dfrom'), [from]);
+            await writeBytes(S('g_dto'), [c]);
             await writeBytes(S('_tx_dirty'), [1]);
             await stepFrames(6);
             await stepToPhase(0x28, 0x35);

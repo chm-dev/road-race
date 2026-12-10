@@ -70,15 +70,25 @@ release edge in `map_frame`.
 Totals: bank 5 about 0.9 KB, bank 6 about 2.2 KB, RAM about 32-36 B. The standings screen writes `$0000` tiles 0-127
 (inside the `map_chr_restore` set), NT0 and attributes. Verify each step on the host model and with a Mesen trace.
 
-## Open decisions for the user
+## User decisions (2026-12-10; do not reopen)
 
-1. Retention: (a) one entry, gone at the next game (D23); (b) until power-off, tables in CHR-RAM bank 2.
-2. 32-column layout: (a) two lines per entry; (b) one line without the date.
-3. Letter picker: Up/Down change, A accept, B delete, START pads the name (a deviation); full or reduced character set.
-4. SELECT: map only or any time; add B = cancel or not.
-5. Remove the START / SELECT debug helpers now (`_rd_skip_state` writes `$3A`/`$5D` even on pending frames) or in S8.
-6. Tour without route marks now, or bring the marks (re-tile work) forward.
-7. After "press any key" (no attract until S8): straight to the new-game map of the same route?
+Mockups: `tools/nes_standings_mockups.py` -> `shots/standings_mock/` (`layout_b` and the "P1" image are the reference).
+
+1. **Retention:** one game only. Default tables stay in ROM; the player's row shows until the next game starts.
+2. **Layout B:** one line per entry, ruled like the Atari, no DATE column (cols: rank 0-1, name 3-19, MPH 21-23, time
+   25-30; Tour: MILES 20-24, time 26-31). The date is still typed, on its own line under the table. The Tour uses all 32
+   columns (side crop accepted).
+3. **Picker:** letter spins in place (Up/Down), A next, B delete, START finishes early (deviation). Set: A-Z, 0-9, space,
+   period, hyphen. Date: 4 digits.
+4. **SELECT:** map screen only; B cancels back to the map with the race untouched (deviation). Y/N = D-pad Up/Down.
+5. **Debug helpers:** keep START (jump near the city) and SELECT+A (end the leg), both while driving only; remove
+   SELECT+Left/Right (hour), +Up (message), +Down (fuel), +B (radar). `_rd_skip_state` must not run on pending frames.
+6. **Tour without route marks** for now.
+7. **What follows "press any key": deferred until attract (S8).** Interim stand-in (orchestrator, not a user decision):
+   the Atari's own `route_accept` -> `warm_start` path without the attract demo, i.e. a new game on the same route.
+
+32-column prompts as mocked: "CONGRATULATIONS!!" / "TYPE IN NAME AND DATE."; "DO YOU WANT TO RACE THIS ROUTE?" /
+"UP = YES     DOWN = NO". Disk prompts dropped.
 
 ## Needs a live Altirra trace
 

@@ -35,11 +35,13 @@
         .globl  _shadow_PPUMASK
         .globl  g_mph0, g_mph1, g_mph2          ; flow.s (bank 5): MPH digits 0-9
         .globl  g_status, g_place               ; map.s / flow.s (bank 5): status index, place rank (0 = none)
+        .globl  g_dfrom, g_dto                  ; race.s (bank 5): cities shown as FROM / TO
         .globl  map_stat_a, map_stat_b, map_place_tmpl, map_suf_a, map_suf_b
         .globl  tx_n
         .globl  g_2F, _ds_qn, _ds_qh, _sky_jobs ; tx_write's vblank gate (road_state.s, dash.s, sky_up.s)
         .globl  map_rd_chr0                     ; gen/road_chr0_save.s (bank 6): boot bank-0 CHR, map_chr_restore
         .globl  map_nt, map_t0, map_t1a, map_t1b
+        .globl  g_screen, st_upload, st_colours, st_write       ; race.s; standings.s (bank 6)
 
 MS_DLY_Y = 4                            ; map_split: from the hblank of line 135 to the hblank of line 175:
 MS_DLY_X = 224                          ; 1 + 4 x (224 x 5 + 6) + 5 = 4510 cycles: ends inside line 175 (Mesen)
@@ -156,6 +158,9 @@ be_13:  jmp     map_marker_stub
 ; hblank of line 175 the universal background (the dashboard black) is written and v is set to NT1 row 14.  Then the
 ; flash colours for the next frame go into the palette shadow (the NMI uploads it).
 map_split::
+        lda     g_screen                ; S5: the standings screen instead (no sprite 0 to wait for)
+        beq     ms_clr
+        jmp     st_colours
 ms_clr:
         bit     0x2002                  ; previous hit flag (cleared at pre-render)
         bvs     ms_clr
@@ -223,6 +228,10 @@ map_flash:
 ; (line 135), OAM 1-63 hidden, scroll 0, PPUCTRL shadow $A8 (BG $0000), the text built on the next map frame
 ; (_tx_dirty = 1).
 map_upload::
+        lda     g_screen                ; S5: standings / route view instead of the map
+        beq     mu_map
+        jmp     st_upload
+mu_map:
         lda     #0x20                   ; $2000: NT0 image (1024 B: picture, text blank, hit cell, hit attribute)
         sta     0x2006
         lda     #0x00
@@ -288,7 +297,7 @@ mu_oam:
 ; =====================================================================================================
 ; tx_build (mode 7, from map_frame when _tx_dirty = 1): tx_buf = the static labels (map_tx_tmpl) + the ET digits (cells
 ; 5-7 = clock $71 lo, $72 hi, $72 lo; cells 9-10 = $73 hi, lo) + the MPH digits (cells 19-21, g_mph0-2) + the FROM and
-; TO names (cells 8-20 of rows 2 and 3; $3C, $3D).  Then _tx_dirty = 2 (tx_write part A).
+; TO names (cells 8-20 of rows 2 and 3; g_dfrom, g_dto: race.s).  Then _tx_dirty = 2 (tx_write part A).
 tx_build::
         ldx     #71
 tb_copy:
@@ -339,7 +348,7 @@ tb_copy:
         tax
         lda     map_dig,x
         sta     tx_buf+21
-        lda     g_3C                    ; FROM name: row 2, cell 8 (offset 32)
+        lda     g_dfrom                 ; FROM name: row 2, cell 8 (offset 32)
         cmp     #27
         bcs     tb_to
         sta     tx_city
@@ -347,7 +356,7 @@ tb_copy:
         sta     tx_dst
         jsr     tx_name
 tb_to:
-        lda     g_3D                    ; TO name: row 3, cell 8 (offset 56)
+        lda     g_dto                   ; TO name: row 3, cell 8 (offset 56)
         cmp     #27
         bcs     tb_done
         sta     tx_city
@@ -369,6 +378,9 @@ mk_update:
         sta     0x02F4
         sta     0x02F8
         sta     0x02FC
+        lda     g_status                ; status 6 = race completed: the Atari hides the destination marker ($C6 = $FF)
+        cmp     #6
+        beq     mku_ring
         ldx     g_3D
         cpx     #27
         bcs     mku_ring
@@ -454,6 +466,10 @@ txn_b2:
 ; part is written only when the NMI that drains it has nothing else: the logic frame just done was the dashboard frame
 ; (g_2F bit 7 = dash.s DS_PARITY, so the next one queues no stripes), the stripe queue is empty and no upload runs.
 tx_write::
+        lda     g_screen                ; S6: the standings' own writes (name, date, cursor, prompt)
+        beq     txw_map
+        jmp     st_write
+txw_map:
         bit     *g_2F
         bpl     txw_rts
         lda     *_ds_qh
