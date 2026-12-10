@@ -226,15 +226,21 @@ screen so far: speed/rpm and engine, steering and road position, distance/miles,
 other traffic, radar (police?), weather and night. Frame loop shape (60 Hz render vs 30 Hz logic) decided from
 measured costs, as on River Raid.
 
-**Status (2026-12-08, session 8 end):** steps 1-4 playtested (speed, traffic/police, roadside, collisions). Step 5 in
-progress: fuel-while-stopped rule (user's, playtest passed); map destination port built (`src/nes/map.s`, input = no
-map screen, SELECT+A starts the leg; playtest pending). Still open: pump (faithful, while pushing), gas station and
-gas sign (`$AA56`), police rest timing, `tod`/hour (map/OPTION step), leg arrival (sound stage), beep. Spec:
-`docs/STAGE5_STEP5_RE.md`; map port: `docs/STAGE5_MAP_PORT.md`.
+**Status (2026-12-10, session 9 end):** steps 1-4 playtested (speed, traffic/police, roadside, collisions). Step 5:
+fuel-while-stopped rule (user's, playtest passed); map destination port (playtest passed 2026-12-09); gas sign due and
+station consumer (built, waived); faithful pump (built, waived; SELECT+START placeholder removed); police rest timing
+verified by spec (no change needed). Deferred: `tod`/hour (with the OPTION step, Stage 6), leg arrival tune (sound, Stage 7),
+beep (sound). Spec: `docs/STAGE5_STEP5_RE.md`; map port: `docs/STAGE5_MAP_PORT.md`.
 
 ### Stage 6 - Map screen and game flow
 Map screen (tiles, gate G5 if needed), route/city selection, leg start and end, results, game over, the
 transitions between screens, any options/difficulty found in Stage 1.
+
+**Status (2026-12-10, session 10):** map screen built (2x horizontal, 1x vertical, user decision 2026-12-10, replacing the
+jagged O7 scale: picture lines 82-170; dashboard kept on the map; flashing arrow and start ring; plain-A start). Flow port built (leg timer,
+leg end, timer out, car frozen on the map, MPH digits, rank row without the BEHIND line). Still open: race end and standings (S6-2b, design in `docs/STAGE6_RACE_END_DESIGN.md`),
+name entry (letter picker), U.S. Tour, OPTION start hour and `tod` (S6-2c), route marks (re-tile decision), dial (needs 2c).
+Approved in play by the user (2026-12-10), with 1:1 centred text and the default destination after a leg. Details: `HANDOFF.md`, `docs/STAGE6_MAP_2X1_BUILD.md`, `docs/STAGE6_FLOW_PORT.md`.
 
 ### Stage 7 - Sound
 POKEY captures in real play for every effect and the engine; 2A03 conversion per `info/LESSONS.md` "Sound";

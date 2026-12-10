@@ -482,6 +482,18 @@ the target by one step per 2 frames (e.g. 0 -> 128 mph takes the mph needle 16 s
   AMERICAN AL) to 027:59; route 2 3,412 miles, 022:44-032:30; route 3 3,072 miles, 021:11-030:43; Tour 11,021 miles,
   076:00-110:13. "LOAD OPPOSING FIELD FROM DISK" (Y) would overwrite a page by SIO (never run).
 
+## 5l. Map screen: markers, flashing, next destination (2026-12-10)
+
+Details and captures: `docs/STAGE6_MAP_FLASH_RE.md`. Rates, phase and Los Angeles / San Francisco ring positions verified
+live; other cities and the race-over state from the listing only.
+
+- Destination arrow = player 2: COLPM2 `$1C` / `$10`, 4 frames each (`$B85D-$B867`, DLI `$8F73`).
+- Start ring = player 3 around the current city, shape `1C 22 41 41 41 22 1C`: COLPM3 `$4C` / `$40`, 8 frames each
+  (`$B869-$B873`, DLI `$8F78`). City pixel position: `px = tab_94AD[c] - 56`, `py = tab_9516[c] - 90`.
+- Picture pixels of value 2 (visited cities) take COLPF1 = `frame_ctr` (`$8FFF`).
+- At leg end the game picks the next destination itself (stick right: `$A6CD`, `LDA #$07 / JMP map_select_dest`); on a
+  timeout no pick is made.
+
 ## 6. Inventory and gate inputs (Stage 1 steps 5-6, partial, 2026-12-03)
 
 ### 6a. Sound (live POKEY in real play, `tools/atari_pokey_capture.py`, NTSC, read after every frame)

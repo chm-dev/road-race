@@ -6,14 +6,22 @@
 ; (PORTA | route_mode) & $0F & player_game matched against map_stick_dirs, then the leg row $8600 (city_to, hazard
 ; $32), the terrain row $8700 ($A8 -> terrain $30 at the leg start), last destination $AD, distance $3A/$39, leg
 ; miles $F3/$F4 and leg timer $37/$38 (carry $A2/$A3 + allowance).  Not ported here: the beep $070D/$03 (sound
-; stage), the status line and sub_83AD after $B92D, race_end_check after a match (game over; later stage).
+; stage), sub_83AD after $B92D, race_end_check after a match (game over; later stage).  Step 4g: the status index
+; (B92C rule, label ms_stat) and the row 9 text are ported (mapscreen.s txw_status); the place (field_place_tbd)
+; is flow.s flow_place, called at the leg end.  The rank and the status are two separate rows on the NES map
+; (docs/STAGE6_MAP_TEXT_CENTRED.md).
 ;
 ; NES input (no map screen, no drawing; docs/STAGE5_MAP_PORT.md):
 ;   pending (g_map_pend = 1): boot, and after a SELECT+A arrival stand-in.  map_frame runs on every pending frame
 ;   (rd_placeholder, road_live.s) and picks a destination on every 8th one (the Atari $C9 countdown $B899-$B8A4).
-;   SELECT+A while pending: starts the leg if a destination was picked (g_map_pick); the leg then uses the Atari's
-;   map_start_drive values (_rd_leg_state, city.s).  SELECT+A while driving: arrival stand-in = the Atari leg_end
-;   carry and city_from = city_to, pending again.
+;   A press while pending (edge, 2026-12-09): starts the leg if a destination was picked (g_map_pick), in map_frame; the
+;   leg then uses the Atari's map_start_drive values (_rd_leg_state, city.s).  SELECT+A on the map: nothing.
+;   SELECT+A while driving: the stand-in for the end of the arrival
+;   tune = the Atari leg_end ($A66D, flow.s: carry, leg miles into the total, city_from = city_to), pending again, then
+;   leg_end's own tail $A6CD (LDA #$07 / JMP map_select_dest): the default destination, so a fresh A press starts it.
+;   After a timeout ($5C = 0) the AND with player_game leaves no direction: no pick, status 5 stays, A does nothing.
+;   Mode 3 (driving frame, timer $37|$38 = 0): flow.s flow_timer_check = the Atari's timer_out ($A5E4).
+;   Pending frames are frozen by road_live.s (the Atari's map frame returns before the drive logic).
 ;
 ; Entered ONLY through _map_call (_FIXHI trampoline below) with A = mode: 0 reset (rd_reset), 1 SELECT+A (edge),
 ; 2 map frame.  X and Y are preserved by the trampoline.  Reads/writes RAM and bank 5 only.
@@ -21,11 +29,16 @@
         .module map
 
         .globl  _map_entry, _map_call, _map_mode
+        .globl  map_b2n, map_n2b                ; BCD helpers (binary + fix-up), also used by flow.s
+        .globl  flow_leg_end, flow_timer_check  ; flow.s (bank 5)
+        .globl  _map_req, _tx_dirty, _b6_call                 ; mapscreen.s (bank 6 entries go through _b6_call)
         .globl  __current_bank, .identity
-        .globl  _rd_porta, _rd_leg_req
+        .globl  _rd_porta, _rd_leg_req, _rd_pad, _rd_pad_prev
         .globl  g_5C, g_30, g_32, g_37, g_38, g_39, g_3A, g_3D, g_3C, g_35, g_AD, g_A2, g_A3, g_A7, g_A8, g_A9
         .globl  g_F3, g_F4, g_C9, g_map_pend, g_map_pick
         .globl  _map_leg_rows, _map_leg_terr, _map_city_row, _map_stick, _map_dist_hi, _map_dist_lo, _map_tim_hr, _map_tim_min
+        .globl  g_status, g_place                               ; status index, place rank (mapscreen.s, flow.s)
+        .globl  g_route, g_goal                                 ; flow.s (step 4g place)
 
 MAP_BANK = 5
 
@@ -42,12 +55,15 @@ g_A2::          .ds 1                   ; Atari $A2 carry_min (leg timer carry-o
 g_A3::          .ds 1                   ; Atari $A3 carry_hours
 g_A7::          .ds 1                   ; Atari $A7 scratch
 g_A8::          .ds 1                   ; Atari $A8 terrain row of the picked leg ($8700 byte)
-g_A9::          .ds 1                   ; Atari $A9 status line index (hazard + 9; display not ported)
+g_A9::          .ds 1                   ; Atari $A9 status line index (hazard + 9; the row is drawn in mapscreen.s, step 4g)
 g_F3::          .ds 1                   ; Atari $F3 leg miles hi
 g_F4::          .ds 1                   ; Atari $F4 leg miles lo
 ms_t2::         .ds 1                   ; map_b2n / map_n2b scratch (binary BCD helpers, timer)
 ms_t3::         .ds 1                   ; timer: the second BCD operand (binary)
 ms_c::          .ds 1                   ; timer: hour carry from the minutes (0/1)
+g_status::      .ds 1                   ; Stage 6 step 4g: status line index (B92C rule), text in mapscreen.s txw_status
+        .ds     1                       ; spare (was g_row; keeps the RAM after it in place)
+g_place::       .ds 1                   ; the rank row: 0 = blank (before the first leg), 1-11 (field_place_tbd, flow.s)
 
 ; =====================================================================================================
 ; trampoline (fixed bank): A = mode.  X and Y are preserved.  Bank switch as coll.s / roadside.s.
@@ -82,7 +98,24 @@ _map_entry::
         beq     map_reset
         cmp     #1
         beq     map_btn
+        cmp     #3
+        bne     me_m2
+        jmp     flow_timer_check        ; mode 3: ET clock + timer zero on a driving frame (flow.s, Atari $A51B / $A572)
+me_m2:  cmp     #8
+        bne     me_m2b
+        jmp     map_boot                ; mode 8 (rd_reset, after rd_state_init): the boot destination is picked
+me_m2b: cmp     #2
+        bne     me_rts                  ; modes 4-13 are bank 6 (_b6_call, mapscreen.s), never routed here
         jmp     map_frame
+
+; map_boot (mode 8, 2026-12-09; also the tail of every leg end, map_btn): the boot map shows the arrow on city 14 (Albuquerque) from city 12 (LA), the boot leg.
+; It is a real pick: the stick RIGHT from city 12 (nibble $07 = map_stick_dirs entry 6), so g_map_pick = 1 and the
+; leg data (g_A8, g_F3/F4, timer, status) are the ones map_select computes.  A plain A press then starts it.
+; Called after _rd_state_init (g_5C and g_3D are set by then).
+map_boot:
+        lda     #0x07
+        jmp     map_select
+me_rts: rts
 
 ; reset (rd_reset, boot): pending, no destination picked, carry 0.  city_from = 12 (LA, the first leg of route 1 as
 ; the NES boots it; the Atari's route_start_city table is not in the dump, see the port doc), route_mode 4.
@@ -91,49 +124,79 @@ map_reset:
         sta     g_3C
         lda     #4
         sta     g_35
+        lda     #1                      ; step 4g: route 1 (Stage 6 route select not ported) and its goal, New York = $0B
+        sta     g_route
+        lda     #0x0B
+        sta     g_goal
         lda     #1
         sta     g_map_pend
+        sta     _map_req                ; the map is uploaded before its first frame (mapscreen.s, mode 5)
         lda     #0
         sta     g_map_pick
         sta     g_C9
         sta     g_A2
         sta     g_A3
         sta     g_AD
+        sta     g_place                 ; no rank row until the first leg end
         rts
 
 ; SELECT+A (edge).  Pending: start the leg with the picked destination.  Driving: arrival stand-in = the Atari's
-; leg_end: carry $37/$38 -> $A2/$A3, city_from = city_to ($3C = $3D), pending again.  (The leg miles added to the
-; total and the map marks are not ported.)
+; leg_end (flow.s): carry $37/$38 -> $A2/$A3, miles, city_from = city_to ($3C = $3D), pending again, default pick.
+; (The map marks and race_end_check are not ported.)
 map_btn:
         lda     g_map_pend
-        bne     mb_start
-        lda     g_3D
-        sta     g_3C
-        lda     g_37
-        sta     g_A2
-        lda     g_38
-        sta     g_A3
+        bne     mb_none                 ; on the map SELECT+A does nothing (2026-12-09): the start is a plain A press (map_frame)
+        jsr     flow_leg_end            ; driving: Atari leg_end $A66D (flow.s): carry, miles, city copy, $5D = 0
         lda     #1
         sta     g_map_pend
+        sta     _map_req                ; leg end: upload the map again (the leg start restored the road NT0)
         lda     #0
         sta     g_map_pick
-        rts
-mb_start:
-        lda     g_map_pick
-        beq     mb_none
-        lda     #0
-        sta     g_map_pend
-        lda     #1
-        sta     _rd_leg_req             ; road_leg_start (main.c, display off): city.s _rd_leg_state
+        sta     g_C9                    ; Atari sub_8000 $8025: $C9 = 0, the stick is read on the first map frame
+        jmp     map_boot                ; Atari $A6CD: LDA #$07 / JMP map_select_dest (after avg_mph and the place)
 mb_none:
         rts
 
-; map frame (every pending frame): Atari $B899 DEC $C9 / BMI; reload 7 and read the stick (PORTA = _rd_porta).
+; map frame (every pending frame, from rd_placeholder when SELECT is up): a NEW A press (edge: A down now, up on the
+; previous frame) with a destination picked starts the leg (the Atari's FIRE on the map).  A held through the pick does
+; not start: the edge must come after the pick.  Without a pick, A does nothing.  Then the Atari $B899 DEC $C9 / BMI
+; countdown; reload 7 and read the stick (PORTA = _rd_porta).
 map_frame:
+        lda     _rd_pad
+        and     #0x80
+        beq     mf_tx
+        lda     _rd_pad_prev
+        and     #0x80
+        bne     mf_tx                   ; A was already down: no edge
+        lda     g_map_pick
+        beq     mf_tx                   ; no destination: nothing
+        lda     #0
+        sta     g_map_pend              ; the leg starts (road_leg_start, main.c, display off)
+        lda     #11                     ; Atari $BA32-$BA3B: the leg start writes the 11TH PLACE template back; it stays
+        sta     g_place                 ;   if the leg end computes no rank (timeout)
+        lda     #1
+        sta     _rd_leg_req
+        rts
+mf_tx:
+        lda     _tx_dirty               ; Stage 6 step 4b: a change (pick, upload) -> the text buffer (bank 6, mode 7)
+        cmp     #1
+        bne     mf_go
+        lda     #7
+        jsr     _b6_call
+mf_go:
         dec     g_C9
         bpl     mf_rts
         lda     #7
         sta     g_C9
+        lda     _rd_pad                 ; on the map pad Down is stick down too (user, 2026-12-10).  rd_placeholder maps only
+        and     #0x04                   ;   pad B (D17, the driving brake), so Down is added here and driving is unchanged.
+        beq     mf_stick
+        lda     _rd_porta
+        ora     #0x01                   ; as B: Down wins over Up
+        and     #0xFD                   ; stick down (active low); diagonals keep the left/right bit
+        jsr     map_select
+        rts
+mf_stick:
         lda     _rd_porta
         jsr     map_select
 mf_rts:
@@ -168,6 +231,13 @@ ms_hit:
         beq     ms_same                 ; B8C4
         ; B8C6-B8CD: tab_070D = $5D, beep_timer = 2.  DEFERRED (sound / map stage): not written.
 ms_same:
+        cmp     g_3D                    ; Stage 6 step 4b: a new destination = the TO text changes
+        beq     ms_nd
+        pha
+        lda     #1
+        sta     _tx_dirty
+        pla
+ms_nd:
         sta     g_AD                    ; B8CF STA $AD
         sta     g_3D                    ; B8D1 STA city_to
         lda     _map_leg_rows,x         ; B8D3 LDA ($B3),Y (X = the row index, unchanged above)
@@ -255,7 +325,31 @@ ms_mset:
 ms_hset:
         jsr     map_n2b
         sta     g_38                    ; timer_hi, BCD
-        rts                             ; (B92C-B942: status line, sub_83AD: display, not ported)
+        ; Stage 6 step 4g: the status line of the picked leg (Atari B92C): index = A9 if A9 != 0, else t = A8 >> 4 and
+        ; index = t + 3 when t >= 5, else 0.  Reachable indices: 0, 8-13 (7 unreachable).  A change re-draws the text
+        ; (_tx_dirty = 1, mapscreen.s tx_write); the rank row is not touched.
+        lda     g_A9
+        bne     ms_stat
+        lda     g_A8
+        lsr     a
+        lsr     a
+        lsr     a
+        lsr     a
+        cmp     #5
+        bcc     ms_stat0
+        clc
+        adc     #3
+        bne     ms_stat                 ; always non-zero here (t + 3 >= 8)
+ms_stat0:
+        lda     #0
+ms_stat:                                ; A = status index
+        cmp     g_status
+        beq     ms_stat_rts             ; same index: nothing to do
+        sta     g_status
+        lda     #1
+        sta     _tx_dirty
+ms_stat_rts:
+        rts
 
 ; ---- binary BCD helpers for the leg timer (the 2A03 has no decimal mode).  map_b2n: A = BCD (0-99) -> A = binary.
 ; map_n2b: A = binary (0-99) -> A = BCD (uses Y, not X).

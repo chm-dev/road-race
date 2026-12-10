@@ -247,11 +247,17 @@ foreach ($a in $bank0) {
 $skyUse = @{}
 foreach ($a in $areas | Where-Object { $_.Size -gt 0 -and $_.Addr -ge 0x10000 }) {
     $b = [int][math]::Floor($a.Addr / 0x10000); $lo = $a.Addr -band 0xFFFF
-    if ($a.Name -ne "_CODE_$b" -or ($SkyBanks -notcontains $b -and $b -ne $SprBank -and $b -ne $RsBank)) { throw "Unexpected banked area $($a.Name) at 0x$('{0:X5}' -f $a.Addr)" }
+    if ($a.Name -ne "_CODE_$b" -or ($SkyBanks -notcontains $b -and $b -ne $SprBank -and $b -ne $RsBank -and $b -ne 6)) { throw "Unexpected banked area $($a.Name) at 0x$('{0:X5}' -f $a.Addr)" }
     if ($lo -ne 0x8000 -or $lo + $a.Size -gt 0xC000) { throw "$($a.Name) does not fit bank $b ($('0x{0:X4}' -f $lo), $($a.Size) bytes)" }
     $skyUse[$b] = $a.Size
 }
-foreach ($b in @($SkyBanks) + $SprBank + $RsBank) { if (-not $skyUse.ContainsKey($b)) { $skyUse[$b] = 0 } }
+foreach ($b in @($SkyBanks) + $SprBank + $RsBank + 6) { if (-not $skyUse.ContainsKey($b)) { $skyUse[$b] = 0 } }
+# Stage 6 step 4c: bank 6 = the map / text bulk code (src/nes/mapscreen.s, gen/map_screen_data.s), entered through the
+# _FIXHI trampoline _b6_call (mode table in mapscreen.s).  Bank placement only: no mapper change.
+$b6Entry = Sym 'b6_entry'
+if ($b6Entry -lt (6 * 0x10000 + 0x8000) -or $b6Entry -ge (6 * 0x10000 + 0xC000)) { throw ('_b6_entry at 0x{0:X5}, not in PRG bank 6' -f $b6Entry) }
+$b6Call = Sym '_b6_call'
+if ($b6Call -lt $FixHiBase -or $b6Call -ge 0xFFFA) { throw ('_b6_call at 0x{0:X4}, not in _FIXHI' -f $b6Call) }
 # Stage 5 M2: asm code in bank 4 (_CODE_4 also holds gen/spr_data.s): the entry must be linked into bank 4 and only be
 # reachable through the fixed-bank trampoline (sprites.s _oam_traffic_call, in _FIXHI)
 if ($ChrBank -eq 1) {
@@ -311,7 +317,7 @@ foreach ($a in $areas | Where-Object { $_.Size -gt 0 -and $_.Addr -ge 0x8000 } |
     Write-Host ('       {0,-14} 0x{1:X5}  {2,5} bytes' -f $a.Name, $a.Addr, $a.Size)
 }
 Write-Host ('BANK0 _ROADINIT {0} bytes ({1} free in bank 0)' -f $init.Size, (0x4000 - $init.Size))
-Write-Host ('BANKS skyline/mesa sets: ' + (($SkyBanks | ForEach-Object { 'bank {0} {1} used / {2} free' -f $_, $skyUse[$_], (0x4000 - $skyUse[$_]) }) -join '; ') + ('; bank {0} sprite sets {1} used / {2} free; bank {3} roadside {4} used / {5} free; bank 6 empty (16,384 bytes)' -f $SprBank, $skyUse[$SprBank], (0x4000 - $skyUse[$SprBank]), $RsBank, $skyUse[$RsBank], (0x4000 - $skyUse[$RsBank])))
+Write-Host ('BANKS skyline/mesa sets: ' + (($SkyBanks | ForEach-Object { 'bank {0} {1} used / {2} free' -f $_, $skyUse[$_], (0x4000 - $skyUse[$_]) }) -join '; ') + ('; bank {0} sprite sets {1} used / {2} free; bank {3} roadside {4} used / {5} free; bank 6 map/text {6} used / {7} free' -f $SprBank, $skyUse[$SprBank], (0x4000 - $skyUse[$SprBank]), $RsBank, $skyUse[$RsBank], (0x4000 - $skyUse[$RsBank]), $skyUse[6], (0x4000 - $skyUse[6])))
 if (Test-Path (Join-Path $genSrc 'spr_gen.json')) {
     $sg = Get-Content (Join-Path $genSrc 'spr_gen.json') -Raw | ConvertFrom-Json
     $mx = ($sg.sets.PSObject.Properties.Value | Measure-Object -Property tiles -Maximum).Maximum

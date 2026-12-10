@@ -106,6 +106,8 @@ _rd_reset::
         lda     #0                      ; map.s mode 0: pending at boot, route_mode 4, no destination picked
         jsr     _map_call
         jsr     _rd_state_init
+        lda     #8                      ; map.s mode 8: the boot destination (city 14) is a real pick (plain A starts the boot leg)
+        jsr     _map_call
         jsr     _rd_speed_leg           ; leg-start speed / gear / shift lock, idle rpm, objects (speed.s, traffic.s)
         jsr     _tr_seed                ; D34 RANDOM generator
         lda     #>_T1400               ; band_tab_ptr hi: Atari $14 -> the NES copy of page $1400
@@ -150,8 +152,18 @@ _rd_frame_begin::
         lda     *g_2F                   ; A566 odd_frame ^= $80
         eor     #0x80
         sta     *g_2F
-        jsr     rd_placeholder          ; PORTA from the pad; PLACEHOLDER SELECT helpers
-        lda     _rd_porta               ; A280 LDA PORTA / JSR asl4 / STA stick_bits
+        jsr     rd_placeholder          ; PORTA from the pad; PLACEHOLDER SELECT helpers (map frame: map.s, pending)
+        ; Stage 6 step 2a: the Atari's frame_body ($A55F) runs the map frame instead of the drive logic while $3E
+        ; bit 7 (here g_map_pend) is set: the car is frozen.  While pending the STATE CHANGERS below are skipped
+        ; (speed, city, steer, curve, dashboard inputs and fuel/timer, roadside step); the render (geometry, colours,
+        ; sprites, dashboard tail) still runs, so the screen stays up (a full skip hung the boot frame, 2026-12-09).
+        ; The 5-cycle gate (lda g_map_pend / bne) is the drive frames' only cost.
+        lda     g_map_pend
+        bne     21$
+        lda     #3
+        jsr     _map_call               ; map.s mode 3 (driving frames): flow.s flow_timer_check = ET clock (Atari clock_update)
+                                        ; then the timer zero test ($A572) -> timer_out ($5C = 0, $5D = 1, $38 = 1)
+21$:    lda     _rd_porta               ; A280 LDA PORTA / JSR asl4 / STA stick_bits
         asl     a
         asl     a
         asl     a
@@ -168,14 +180,23 @@ _rd_frame_begin::
         ldx     g_5A
         sta     g_5A
         stx     g_5B
+        lda     g_map_pend              ; frozen (pending): skip the state changers (step 2a, see above)
+        bne     22$
         jsr     _rd_speed              ; A306 off road, A578 car_dead_check, A72A-A8C8 rpm/speed/gears (speed.s, bank 0)
         jsr     _rd_city                ; A9C1/A9D7-AACE city approach + distance (city.s, bank 0)
+22$:
 _rd_steer_begin::
+        lda     g_map_pend
+        bne     23$
         jsr     steer_input             ; AADC-AC74, then police_hold AC77 (traffic.s)
+23$:
 _rd_steer_end::
         jsr     _rd_road_step
 _rd_pal_end::
+        lda     g_map_pend
+        bne     24$
         jsr     _ds_every              ; dashboard inputs, every frame (dash.s)
+24$:
         ; pump (pump.s, bank 5, mode 0): beep count $BDCD + fill $A992, after the dead check and fuel burn as on the Atari.
         ; Called at the pump ($20 bit6) or while a beep runs ($03 & $7F); the early-out keeps the bank switch off otherwise.
         bit     g_20
@@ -195,8 +216,10 @@ _rd_geo_begin::
 _rd_geo_end::
         jsr     _rd_jk_build            ; a0_k = D_k - p_k (replaces road_dl_build $B5F9)
 _rd_jk_end::
-        jsr     _tr_roadside            ; B280-B30E roadside step (traffic.s)
-        jsr     _rs_place_call          ; B30F-B3C8 roadside placement (roadside.s, PRG bank 5)
+        lda     g_map_pend
+        bne     25$
+        jsr     _tr_roadside            ; B280-B30E roadside step (traffic.s); frozen while pending
+25$:    jsr     _rs_place_call          ; B30F-B3C8 roadside placement (roadside.s, PRG bank 5)
         ; pump entry (pump.s mode 1): the Atari's B3CA follows the placement on the same frame; tune frames skip both (B282)
         lda     g_5D
         bne     98$
@@ -223,7 +246,10 @@ _rd_frame_end::
 ;      from ($09) after the DEC, as the Atari's band_tables).  tests/host_traffic.ps1 runs this routine against the
 ;      original bytes $ACDD-$B1DF.
 _rd_road_step::
+        lda     g_map_pend              ; frozen (pending): the curve step is skipped (step 2a)
+        bne     26$
         jsr     _rd_curve               ; ACDD-AF83
+26$:
         bit     *g_2F
         bpl     rrs_even
 _rd_ogeo_begin::
@@ -330,8 +356,8 @@ rd_placeholder:
         eor     #0x80
         sta     g_17
 44$:    txa                             ; SELECT+A (edge): map.s mode 1 (PLACEHOLDER input, no map screen, D20 / Stage 5 step 5):
-        and     #PAD_A                  ;   pending -> start the picked leg (src/main.c road_leg_start, display off);
-        beq     9$                      ;   driving -> arrival stand-in (pending again). X and Y are preserved.
+        and     #PAD_A                  ;   driving -> arrival stand-in (pending again). X and Y are preserved.
+        beq     9$                      ;   pending (the map): nothing; the leg starts on a plain A press (map.s map_frame).
         lda     #1
         jsr     _map_call
 9$:     rts                             ; (SELECT+START pump placeholder removed: the pump is pump.s, faithful input)
@@ -751,6 +777,10 @@ rd_night_mask:
 ; colours: band_tables $7B25-$7B46 (band ends $F5-$FB from ($09), band colour base), the VBI horizon
 ; colours and the DLI road colour (tools/road_model.py vbi_state / decode), palette shadow, zone colours.
 rd_colours:
+        lda     g_map_pend              ; Stage 6 step 4: pending = the map screen; its palette (mapscreen.s upload) stays
+        beq     rdc_go
+        rts
+rdc_go:
         ldy     #0x06                   ; 7B25
 1$:     lda     [*g_09],y
         sta     0x00F5,y

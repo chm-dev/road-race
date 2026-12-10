@@ -5,12 +5,54 @@ Each entry: who reported it and when, what happens, the cause once known, and wh
 
 # BUGS
 
+- [x] (user's playtest 2026-12-10: "All good") **Stray dashes / glyph pieces in the sky and road while driving** (agent, 2026-12-10; present in the previous build). Cause: map text
+  could be written after vblank ended. Fix: `tx_write` (`src/nes/mapscreen.s`) writes only when no stripes or skyline upload
+  compete (old ROM 350 of 26,240 bytes outside vblank, new 0 of 15,360). Text appears a few frames after a pick.
+- [x] (user's playtest 2026-12-10: "All good") **FEATURE (user, 2026-12-10): map text 1:1 and centred** (built, `docs/STAGE6_MAP_TEXT_CENTRED.md`; blank row above the conditions line, user) as in the mockup "C small text, worst leg end" (without the BEHIND
+  line; rank only), road-conditions line in another colour (try yellow as the speed needle). Map and markers unchanged.
+- [x] (user's playtest 2026-12-10: "All good") **Map after a leg has no next destination: TO = FROM and A does nothing until a pick** (agent, 2026-12-10). The Atari
+  picks one itself at leg end (listing `$A6CD`; one live capture after a poked arrival). Fixed 2026-12-10: default pick ported (`map_btn`, `src/nes/map.s`); design in
+  `docs/STAGE6_RACE_END_DESIGN.md`.
+- [x] (user's playtest 2026-12-10: "All looks good now") **Map picture scaling is ugly: jagged pixels, out of place** (user, 2026-12-10, playtest). Reopens the O7 decision; the
+  user suggests trying 1:1. Cause (measured): the 4/3 vertical resample draws 30 of 89 lines twice. User picked B =
+  2x horizontal, 1x vertical, with dashboard (`docs/STAGE6_MAP_SCALE2.md`). Built 2026-12-10 (`docs/STAGE6_MAP_2X1_BUILD.md`; ring, flash, arrow, first-map picture, CHR restore fix included).
+- [x] (user's playtest 2026-12-10: "All looks good now") **Map: start ring around the current city is not drawn** (agent, 2026-12-10; Atari player 3, `docs/STAGE6_MAP_FLASH_RE.md`).
+- [x] (user's playtest 2026-12-10: "All looks good now") **Map: Albuquerque shows as visited on the first map** (agent, 2026-12-10). Cause: picture source `cl_map_ram.bin` was
+  dumped on a later map (5 pixels differ from a live first map). Fix: picture regenerated from `cond_snow_map_ram.bin`
+  (`docs/STAGE6_MAP_2X1_BUILD.md`).
+- [x] (user's playtest 2026-12-10: "All looks good now") **Map: pad Down does not move the pick; B does** (user, 2026-12-10). Cause: the map used the driving stick mapping
+  (D17: B = stick down) and never read Down. Fix: `map_frame` (`src/nes/map.s`, bank 5) treats Down as stick down on the map;
+  B still works there; driving unchanged.
+- [x] (user's playtest 2026-12-10: "All looks good now") **Map: destination arrow is jagged and ugly** (user, 2026-12-10). Fix: redrawn from the Atari P2 shape at 2x1 in the Atari
+  position, user's choice (`src/nes/mapscreen.s`, `docs/STAGE6_MAP_2X1_BUILD.md`).
+- [x] (user's playtest 2026-12-10: "All looks good now") **Map: start point and arrow do not flash** (user, 2026-12-10: they flash on the Atari). Fix: palette flash in
+  `src/nes/mapscreen.s`, rates from `docs/STAGE6_MAP_FLASH_RE.md`. Dark-phase colours accepted by the user (2026-12-10).
+
+- [-] (superseded 2026-12-10 by the 2x1 map above) **Map scale: picture too small and squashed on the 256-px screen** (user, 2026-12-09). Decision: O7 "bigger, still
+  TV-correct": 2 px per clock horizontally, 4/3 vertically (nearest line), picture lines 81-199, text 2x with reflow, dashboard
+  kept on the map (drop after playtest if needed). Changes D15 for the map only. Built (`docs/STAGE6_MAP_SCALE_BUILD.md`):
+  aspect 0.9972. Confirm in play; the 4/3 look is not checked by eye yet.
+- [~] **Map: bank-6 call restored bank 0 after a bank-5 caller** (review, 2026-12-09). Fixed: `_b6_call` restores the caller's
+  bank (`src/nes/mapscreen.s`). Checked by the map trace (text built at boot).
+- [x] (user's playtest 2026-12-10: "All looks good now") **Map: race cannot start: A does nothing without a pick; the boot destination was not a pick** (user, 2026-12-09).
+  Fix: plain A press (new press) starts the leg when a destination is picked; the boot destination (Albuquerque, arrow on it
+  at boot) is a real pick, so A starts Los Angeles -> Albuquerque (834 miles). SELECT+A on the map does nothing; SELECT+A while
+  driving is the arrival placeholder. A held at the pick does not start. Confirm in play.
+- [-] (superseded 2026-12-10: Atari-position arrow, see above) **Map: destination arrow mirrored and off the city dot** (user, 2026-12-09, screenshot). Fixed: bit order of the P2
+  pattern (MSB = leftmost, as the Atari), arrow centred under the dot (user's choice; the Atari arrow sits about 5 px left of the
+  dot: Atari-faithful option kept in `docs/STAGE6_MAP_SCALE_BUILD.md`). Confirm in play.
+- [-] (superseded by the O7 map build and the arrow entry above; nothing separate to test) **Map: destination marker drawn outside the map** (user, 2026-12-09). Cause: marker OAM Y used NES y = raw y + 26 (18 lines low). Fix: OAM Y = lo - 9, fitted to the Atari frame (about 1 line of uncertainty); `tools/nes_map_screen.py`, `map_mk_oy` regenerated. Check: all 26 visible cities now above line 176. Playtest waived; confirm in play.
+- [-] (superseded by the plain-A start above: SELECT+A on the map now does nothing) **Map: race cannot be started** (user, 2026-12-09: route picked with D-pad, no way to start). Cause (one of two): SELECT+A only started the leg when SELECT came second with A released in between; pressing A first and then SELECT did nothing. Fix: a new SELECT press while A is held also starts the leg on the map (`src/nes/road_live.s` rd_placeholder). Driving is unchanged. Still a placeholder chord (the Atari starts the leg with FIRE).
+- [x] (user's playtest 2026-12-10: "All looks good now") **Driving sky shows random tiles and noise after a map visit** (user, 2026-12-09 playtest observation). Cause: the map upload overwrote CHR bank 0 road tiles ($0000 0-140, $1000 0 and 44-121) and the restore only put back the name tables. Fix (2026-12-09): `map_chr_restore` copies the boot road tiles back from bank 6 (`src/nes/gen/road_chr0_save.s`, 512 B from `_rd_chr0`; the rest is zero fill). Check: upper 80 lines 0.980 vs a suppressed-upload reference; rows 0-30 and 37-79 identical. **Open:** rows 31-36 (top message line) differ; suspected runtime dashboard/message tiles in $1000 122-255, not checked. Playtest waived; verify in play.
+- [~] **Map status row shows raw character codes on one pick (frame after the transfer drain)** (agent, 2026-12-09). Symptom gone after the CHR restore above; the mechanism is not proven (no CPU write explains the raw values). Watch in play.
 - [x] **Stage 5 step 5: map destination port (SELECT+A starts the leg)** (agent, 2026-12-08/09, `roms/road_race.nes`; `docs/STAGE5_MAP_PORT.md`). Playtest passed (user, 2026-12-09: all checks as expected). Beep, status line, U.S. Tour and leg-end miles are not ported (sound/display stages).
 
 - [~] **Stage 5 step 5 part 2b: faithful pump (entry, fill, exit; SELECT+START placeholder removed)** (agent, 2026-12-09, `src/nes/pump.s`, `docs/STAGE5_PUMP_PORT.md`). Playtest waived (user, 2026-12-09). Checks: Altirra fit 0 mismatches (pump_right2 43 intervals, blown_pump 16); host differential 120,000 calls 0 mismatches; Mesen state trace 340 + 159 frames 0 mismatches. `$1A` against the Atari not verified (no trace). Leg start: `_rd_leg_state` now does `$20 &= $9F` (listing sub_8000 $8060-$8064); it changes the SELECT+A leg start.
 - [~] **Stage 5 step 5 part 2a: gas sign due + station consumer** (agent, 2026-12-09, `roms/road_race.nes`; `gas_due_check` in `src/nes/city.s`, `g_1A`; `docs/STAGE5_GAS_PORT.md`). Playtest waived (user, 2026-12-09); checked by build and listing only. Pump still to come.
 
-- [ ] **Smoke after the map port: 17 FAIL** (test run 2026-12-08, after the user's fuel playtest). Expected from the
+- [ ] **Smoke: last run 2026-12-09 (after step 5): 72 PASS / 7 FAIL** (speed rules 5; palette line 63; message colour above
+  line 59), all in known families; the map and the boot freeze changed what smoke checks, so re-run after the expectations
+  are updated (HANDOFF open item 7). Older note (2026-12-08, before the step-5 harness fix): 17 FAIL. Expected from the
   SELECT+A change (test expectations to update with the user): D20 SELECT+A terrain/mesa checks, Stage 5 leg start
   (SELECT+A), D20 approach checks. Not yet diagnosed: D31 day ground ladder, D29 fog leg ground grey, D30 fog at night
   hour 8, D20 mesa horizon lines 63-75. Known from session 8: speed rules (4), palette line 63 (1 frame), message colour (4 frames).
@@ -127,7 +169,7 @@ Each entry: who reported it and when, what happens, the cause once known, and wh
 
 # FEATURES
 
-- [~] **Stage 5 map destination port (`$B8A7-$B929`): real hazard, distance, timer, terrain per leg** (agent, 2026-12-08, `roms/road_race.nes`, not play-tested). Files: `src/nes/map.s` (bank 5, `_map_call` trampoline in `_FIXHI`), `src/nes/gen/map_tab.s` (`tools/nes_road_gen.py`), `road_live.s` (SELECT+A edge, map frame call), `city.s` (`_rd_leg_state`). Input: no map screen; pending destination (boot, after arrival stand-in); stick sampled every 8th frame; SELECT+A starts the leg (or arrival stand-in while driving). Not done: beep, status line, U.S. Tour, leg-end miles, world freeze while pending. Spec `docs/STAGE5_STEP5_RE.md` sec 10, design `docs/STAGE5_MAP_PORT.md`. Checklist: `docs/STAGE5_MAP_PORT.md`. Smoke's old SELECT+A check will fail (not run, not edited). **Playtest 1 (user): nothing happened.** Cause: `_map_call` switched bank 5 with `sta .identity` (absolute), which reads $00 at $C000 and keeps bank 0 mapped, so the map code never ran; fixed with `.identity,x` as coll.s:165-166 (`src/nes/map.s`). Rebuilt, not re-tested.
+- [~] **Stage 5 map destination port (`$B8A7-$B929`): real hazard, distance, timer, terrain per leg** (agent, 2026-12-08, `roms/road_race.nes`, not play-tested). Files: `src/nes/map.s` (bank 5, `_map_call` trampoline in `_FIXHI`), `src/nes/gen/map_tab.s` (`tools/nes_road_gen.py`), `road_live.s` (SELECT+A edge, map frame call), `city.s` (`_rd_leg_state`). Input: no map screen; pending destination (boot, after arrival stand-in); stick sampled every 8th frame; SELECT+A starts the leg (or arrival stand-in while driving) [changed 2026-12-09: a plain A press starts the leg; SELECT+A on the map does nothing]. Not done: beep, status line, U.S. Tour, leg-end miles, world freeze while pending. Spec `docs/STAGE5_STEP5_RE.md` sec 10, design `docs/STAGE5_MAP_PORT.md`. Checklist: `docs/STAGE5_MAP_PORT.md`. Smoke's old SELECT+A check will fail (not run, not edited). **Playtest 1 (user): nothing happened.** Cause: `_map_call` switched bank 5 with `sta .identity` (absolute), which reads $00 at $C000 and keeps bank 0 mapped, so the map code never ran; fixed with `.identity,x` as coll.s:165-166 (`src/nes/map.s`). Rebuilt, not re-tested.
 
 - [x] **White road borders and stripes by day (D43)** (user, 2026-12-07). `road_live.s` `rd_band_n`, `spike_a_layout.py`. Playtest passed (user, 2026-12-08, `roms/road_race.nes` = M2 + D42/D43; no per-item notes given). The user keeps the `$2D` road (no dimming).
 - [x] **Darker cars, dark grey day road (D42)** (user, 2026-12-07: cars darker, own car looks too light, road grey). `road_live.s` (day road `$2D`, zone bands in the road's colour follow it, contrast `$2D`->`$00` on a grey road), `oam_traffic.s` (`_spr_a2n_dk`, `sob_dk`), `sprites.s` `_oam_car`, generator `nes_sprite_chr.py`, models `nes_oam_ref.py` / `spike_a_layout.py` / `nes_road_gen.py` / `host_oam_car.py`. Playtest passed (user, 2026-12-08, `roms/road_race.nes` = M2 + D42/D43; no per-item notes given).

@@ -325,3 +325,42 @@ History and rationale log. `HANDOFF.md` is the current state. Do not rewrite or 
 - Tests after the playtest: host_collision/speed/traffic/skyline PASS; smoke 62/17 (17 = SELECT+A placeholders + known + new D31/D29/D30/D20-mesa, not diagnosed); nes_oam_m1 2 FAIL (mapper writes from the map trampoline), nes_oam_m2 1 FAIL (known line-179).
 - Budgets: fixed bank 105 free, `_FIXHI` 147, bank 0 91, bank 5 7,662, RAM 368.
 - ROMs: `roms/road_race.nes` rebuilt (map port + fuel rule). Passed ROMs untouched.
+
+### 2026-12-09 to 2026-12-10 - session 9: Stage 5 step 5 finished, Stage 6 map screen built
+- Stage 5 step 5: gas sign due (`gas_due_check`, city.s), faithful pump (`src/nes/pump.s`, SELECT+START placeholder removed),
+  police rest verified by spec (no port change), smoke after step 5 (72 PASS / 7 FAIL; known families). Real bug fixed: map timer
+  used SED/ADC (the 2A03 has no decimal mode); now binary + fix-up, checked over 1,536,000 cases.
+- Stage 6: flow model (`tools/nes_flow_model.py`, validated on 89 dumps); flow port (leg timer, leg end, timer out, car frozen on
+  the map; Mesen 706 frames 0 mismatches). G5 tile split and text (1.0x, later replaced by 2x). Map screen: picture, split, text,
+  dashboard copy, destination marker (P2 sprite, OAM 60), ET clock, status line, place line (two rows), MPH digits.
+- Map scale changed by the user to O7 (2x wide, 4/3 tall, picture lines 81-199, 2x text); the 1.5x generator is retired.
+- Bugs fixed (not yet confirmed in play): bank-6 call restored bank 0 after bank-5 callers; sky noise after a map visit (map
+  overwrote road CHR bank 0; restore from bank 6); marker outside the map (OAM Y 18 lines low); marker mirrored and off the dot
+  (bit order); SELECT+A start replaced by plain A (boot destination counts as a pick).
+- Tests run: `.\build.ps1` PASS (last: fixed bank 39 B, bank 6 4,320 B free, RAM 228 B); host_map_screen, host_map_tiles,
+  host_flow mirrors PASS; Mesen map traces (default, text, place, mph, marker, real) with their checks PASS; smoke NOT run
+  since the map changed. Not verified: the flow trace still uses SELECT+A (needs the plain-A change); 4/3 vertical look by eye.
+- Uncommitted. Changed: src/nes/mapscreen.s, map.s, flow.s, road_live.s, road.c (none), main.c (dispatch), gen/map_screen_data.s,
+  gen/road_chr0_save.s, tools/nes_map_*.py, tools/nes_chr0_save.py, tests/host_map_*.ps1, docs/STAGE6_*.md, BUGS&FEATS.md,
+  PORTING_PLAN.md, HANDOFF.md.
+
+### 2026-12-10 - Session 10: map redone at 2x1 after the user's playtest
+- User reports: O7 map jagged; arrow ugly; Atari start point and arrow flash; D-pad Down did nothing on the map (B did).
+- Down fixed in `map_frame` (`src/nes/map.s`, bank 5); driving keeps D17.
+- Integer-scale mockups (`docs/STAGE6_MAP_SCALE2.md`); user chose B = 2x1 with dashboard, arrow in the Atari position.
+- Flash traced live (`docs/STAGE6_MAP_FLASH_RE.md`): arrow 8-frame, start ring (player 3, was missing) 16-frame, visited
+  crosses cycle. Map source dump had Albuquerque visited; replaced.
+- Built (`docs/STAGE6_MAP_2X1_BUILD.md`); also fixed CHR restore (`$0000` 206-254 were zeroed) and the first dashboard line.
+  Build and host checks pass; not play-tested. Smoke and flow trace not run.
+- S6-2b design saved, unreviewed (`docs/STAGE6_RACE_END_DESIGN.md`).
+
+### 2026-12-10 - Session 10b: map text centred 1:1, default destination, vblank fix
+- User approved the 2x1 map in play; asked for 1:1 centred text (mockup C small text), rank only, yellow conditions, one
+  blank row above the conditions line. Built (`docs/STAGE6_MAP_TEXT_CENTRED.md`); padding dots trimmed from the strings.
+- Default destination at leg end ported (`$A6CD`); flow trace now starts legs with plain A and passes with real cases.
+- Fixed map text written past vblank (stray flecks while driving). Build + host checks pass; smoke not run.
+
+### 2026-12-10 - Session 10 end: user approved the build; docs closed out
+- User confirmed the centred map text, default pick and flecks fix in play ("All good"). Entries marked [x].
+- HANDOFF rewritten, next-session prompt (S6-2b), RE spec 5l (map markers), tools README, superseded banners on old map docs.
+- No tests run for this close-out (user's request). Nothing committed.

@@ -1,0 +1,178 @@
+{
+ "yo": 2,
+ "y0": 82,
+ "split_nes_line": 128,
+ "tile_grid": [
+  24,
+  12
+ ],
+ "t0_tiles": 97,
+ "t1_map_tiles": 79,
+ "t1_dash_added": 109,
+ "t1_tiles": 230,
+ "t1_content": 188,
+ "dash_base": 121,
+ "budget": 256,
+ "single_table_map_tiles_all_rows": 174,
+ "dash_tiles_in_file": 109,
+ "single_table_map_and_dash": 277,
+ "states": [
+  {
+   "dump": "cl_map",
+   "first_mode_e_scanline": 81,
+   "mode_e_lines": 89,
+   "dash_lms": "$751A"
+  },
+  {
+   "dump": "cond_constr_map",
+   "first_mode_e_scanline": 81,
+   "mode_e_lines": 89,
+   "dash_lms": "$751A"
+  },
+  {
+   "dump": "cond_condemned_map",
+   "first_mode_e_scanline": 81,
+   "mode_e_lines": 89,
+   "dash_lms": "$751A"
+  },
+  {
+   "dump": "cond_fog_map",
+   "first_mode_e_scanline": 81,
+   "mode_e_lines": 89,
+   "dash_lms": "$751A"
+  },
+  {
+   "dump": "cond_rain_map",
+   "first_mode_e_scanline": 81,
+   "mode_e_lines": 89,
+   "dash_lms": "$751A"
+  },
+  {
+   "dump": "cond_snow_map",
+   "first_mode_e_scanline": 81,
+   "mode_e_lines": 89,
+   "dash_lms": "$751A"
+  },
+  {
+   "dump": "cond_steer_map",
+   "first_mode_e_scanline": 81,
+   "mode_e_lines": 89,
+   "dash_lms": "$751A"
+  },
+  {
+   "dump": "tourfin_map",
+   "first_mode_e_scanline": 81,
+   "mode_e_lines": 89,
+   "dash_lms": "$751A"
+  },
+  {
+   "dump": "tourfin_map0",
+   "first_mode_e_scanline": 81,
+   "mode_e_lines": 89,
+   "dash_lms": "$751A"
+  }
+ ],
+ "nt_order": [
+  "cl_map",
+  "cond_constr_map",
+  "cond_condemned_map",
+  "cond_fog_map",
+  "cond_rain_map",
+  "cond_snow_map",
+  "cond_steer_map",
+  "tourfin_map",
+  "tourfin_map0"
+ ],
+ "nt_bytes_per_state": 288,
+ "colours": {
+  "atari": {
+   "0": "$80",
+   "1": "$0E",
+   "2": "$02",
+   "3": "$D6"
+  },
+  "nes_pal0": [
+   "$01",
+   "$20",
+   "$2D",
+   "$19"
+  ],
+  "notes": [
+   "$02 grey: $0F -> $2D"
+  ]
+ },
+ "geometry": {
+  "pic_x0": 32,
+  "pic_w": 192,
+  "y0": 82,
+  "stride": 32,
+  "window": "visible D15, margin 2",
+  "origin_tile_row": 10,
+  "origin_nes_line": 80
+ },
+ "row_table": [
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1
+ ],
+ "row_nes_lines": [
+  [
+   80,
+   87
+  ],
+  [
+   88,
+   95
+  ],
+  [
+   96,
+   103
+  ],
+  [
+   104,
+   111
+  ],
+  [
+   112,
+   119
+  ],
+  [
+   120,
+   127
+  ],
+  [
+   128,
+   135
+  ],
+  [
+   136,
+   143
+  ],
+  [
+   144,
+   151
+  ],
+  [
+   152,
+   159
+  ],
+  [
+   160,
+   167
+  ],
+  [
+   168,
+   175
+  ]
+ ],
+ "dash_source": "assets/nes/dashboard/M1_user/dash.chr"
+}

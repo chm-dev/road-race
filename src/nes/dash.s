@@ -199,7 +199,10 @@ _ds_every::
         bcc     42$
         ldx     #0xC2
 42$:    stx     _ds_hposm0
-        ; ---- A9C1 timer: -1 minute every 32 frames (player game, not at 0:00)
+        ; ---- A9C1 timer: -1 minute every 32 frames (player game, not at 0:00, not while a tune plays: $5D, the
+        ;      Atari's drive_frame is skipped by tune_play; Stage 6 step 2a, flow.s)
+        lda     g_5D
+        bne     59$
         bit     g_5C
         bpl     59$
         lda     g_37

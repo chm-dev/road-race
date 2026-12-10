@@ -117,3 +117,15 @@ png2asset (`-map -pack_mode nes -use_nes_attributes -noflip`) gives the same til
 - `atari_pump_model.py check <trace.json ...>` - Python model of the Atari pump (beep count, dead check, fill, entry) checked against the Altirra state traces (0 mismatches on `$20` bits 6-5, `$23`, `$1B`, `$19`, `$03` in the pump window).
 - `host_pump.py [--fuzz N]` - host 6502 differential of the built bank 5 `pump.s` against the model (0 mismatches expected).
 - `nes_pump_trace.mjs` (Mesen, starts its own emulator) then `nes_pump_trace_check.py` - per-frame NES log of the fill and repair checked against the model.
+
+## Stage 6: map and flow
+| Tool | Purpose |
+|---|---|
+| `tools/nes_map_tiles_2x1.py`, `tools/nes_map_screen_2x1.py` | Current map generators (2x1 picture, centred 1:1 text, strings, flash colours, `MAP_COND_COL`) |
+| `tools/nes_map_screen_trace.mjs` | Mesen traces of the map (`default`, `text`, `place`, `mph`, `marker`; `start` / `real` are stale); checks `nes_map_screen_2x1_check.py`, `nes_map_marker_2x1_check.py`, `nes_map_chr_check.py` (road CHR restored). Host: `tests/host_map_tiles.ps1`, `host_map_text.ps1`, `host_map_screen.ps1` |
+| `tools/nes_flow_model.py`, `nes_flow_host.py`, `nes_flow_trace.mjs` + `nes_flow_trace_check.py` | Leg end / timer / default pick model and checks (`tests/host_flow.ps1`) |
+| `tools/atari_map_flash.py`, `atari_map_flash_pf1.py` | Altirra captures of the map flashing (`docs/STAGE6_MAP_FLASH_RE.md`) |
+| `tools/nes_map_mockups.py` | Host-side map layout mockups (`shots/map_scale2/`) |
+| `tools/nes_chr0_save.py` | Generates the road-tile restore data `src/nes/gen/road_chr0_save.s` |
+| `tools/nes_map_text_1x.py`, `nes_map_text_2x_check.py` | Current text generator / check run by `tests/host_map_text.ps1` (the names are historical) |
+| `tools/nes_map_screen.py`, `nes_map_screen_2x.py`, `nes_map_tiles.py`, `nes_map_tiles_2x.py` | Superseded layouts, reference only |

@@ -1,0 +1,713 @@
+{
+ "palettes": {
+  "note": "BG palette 1 = ET/MPH line, BG palette 2 = FROM/TO lines; index 0 = universal (not per palette); the 0x01 placeholder is the picture's universal colour, see the doc (text band background open)",
+  "1": {
+   "index1": "$2B PF0 (digits)",
+   "index2": "$36 label (PF2)"
+  },
+  "2": {
+   "index1": "$3D PF0 (fields)",
+   "index2": "$31 label (PF3)"
+  },
+  "atari_rgb": {
+   "ET/MPH slot1": "#61E69A",
+   "ET/MPH slot2": "#FFAABF",
+   "FROM slot1": "#CDC6D2",
+   "FROM slot2": "#B9C2FF",
+   "TO slot1": "#CDC6D2",
+   "TO slot2": "#B9C2FF"
+  },
+  "row_palette": {
+   "ET/MPH": 1,
+   "FROM": 2,
+   "TO": 2
+  }
+ },
+ "generated_by": "tools/nes_map_text_1x.py",
+ "scope": "mode-6 ET/MPH, FROM, TO lines at 1.0x (1 colour clock = 1 NES px). Status line (mode 2 scroller) and the place line are NOT counted here (open: docs/STAGE6_MAP_TEXT_1X.md).",
+ "table_0000": {
+  "picture_tiles": 97,
+  "text_tiles": 44,
+  "total": 141,
+  "budget": 256,
+  "free": 115,
+  "text_first_index": 97
+ },
+ "cell_geometry": {
+  "cell_x": "32 + 8k (k = 0..23), tile column 4 + k",
+  "x_rule": "NES x = Atari colour clock (1.0x)",
+  "char_bits": "0-5 glyph (OS font index); tile value 1 = PF0 (bits 6-7 = 0), 2 = label colour (bits 6-7 = 2 or 3); palette per line (ROW_PAL)"
+ },
+ "rows": {
+  "ET/MPH": {
+   "dl_line": 29,
+   "exact_nes_y": 30,
+   "snapped_nes_y": 32,
+   "offset": 2,
+   "tile_row": 4,
+   "mem": "$0900",
+   "dl_line_of_mem": "$0918 blank row between ET and FROM"
+  },
+  "FROM": {
+   "dl_line": 45,
+   "exact_nes_y": 46,
+   "snapped_nes_y": 48,
+   "offset": 2,
+   "tile_row": 6,
+   "mem": "$0930",
+   "dl_line_of_mem": "$0918 blank row between ET and FROM"
+  },
+  "TO": {
+   "dl_line": 54,
+   "exact_nes_y": 55,
+   "snapped_nes_y": 56,
+   "offset": 1,
+   "tile_row": 7,
+   "mem": "$0948",
+   "dl_line_of_mem": "$0918 blank row between ET and FROM"
+  }
+ },
+ "nt_order": [
+  "cl_map",
+  "cond_constr_map",
+  "cond_condemned_map",
+  "cond_fog_map",
+  "cond_rain_map",
+  "cond_snow_map",
+  "cond_steer_map",
+  "tourfin_map",
+  "tourfin_map0"
+ ],
+ "nt_layout": "per dump: 3 rows (ET/MPH, FROM, TO) x 24 cells, cell k = tile column 4+k; value = $0000 table index",
+ "codes": {
+  "$00": {
+   "tile": 0,
+   "reg": 0,
+   "glyph": 0
+  },
+  "$0E": {
+   "tile": 97,
+   "reg": 0,
+   "glyph": 14
+  },
+  "$10": {
+   "tile": 98,
+   "reg": 0,
+   "glyph": 16
+  },
+  "$11": {
+   "tile": 99,
+   "reg": 0,
+   "glyph": 17
+  },
+  "$12": {
+   "tile": 100,
+   "reg": 0,
+   "glyph": 18
+  },
+  "$13": {
+   "tile": 101,
+   "reg": 0,
+   "glyph": 19
+  },
+  "$14": {
+   "tile": 102,
+   "reg": 0,
+   "glyph": 20
+  },
+  "$15": {
+   "tile": 103,
+   "reg": 0,
+   "glyph": 21
+  },
+  "$16": {
+   "tile": 104,
+   "reg": 0,
+   "glyph": 22
+  },
+  "$17": {
+   "tile": 105,
+   "reg": 0,
+   "glyph": 23
+  },
+  "$18": {
+   "tile": 106,
+   "reg": 0,
+   "glyph": 24
+  },
+  "$19": {
+   "tile": 107,
+   "reg": 0,
+   "glyph": 25
+  },
+  "$21": {
+   "tile": 108,
+   "reg": 0,
+   "glyph": 33
+  },
+  "$22": {
+   "tile": 109,
+   "reg": 0,
+   "glyph": 34
+  },
+  "$23": {
+   "tile": 110,
+   "reg": 0,
+   "glyph": 35
+  },
+  "$24": {
+   "tile": 111,
+   "reg": 0,
+   "glyph": 36
+  },
+  "$25": {
+   "tile": 112,
+   "reg": 0,
+   "glyph": 37
+  },
+  "$26": {
+   "tile": 113,
+   "reg": 0,
+   "glyph": 38
+  },
+  "$27": {
+   "tile": 114,
+   "reg": 0,
+   "glyph": 39
+  },
+  "$28": {
+   "tile": 115,
+   "reg": 0,
+   "glyph": 40
+  },
+  "$29": {
+   "tile": 116,
+   "reg": 0,
+   "glyph": 41
+  },
+  "$2B": {
+   "tile": 117,
+   "reg": 0,
+   "glyph": 43
+  },
+  "$2C": {
+   "tile": 118,
+   "reg": 0,
+   "glyph": 44
+  },
+  "$2D": {
+   "tile": 119,
+   "reg": 0,
+   "glyph": 45
+  },
+  "$2E": {
+   "tile": 120,
+   "reg": 0,
+   "glyph": 46
+  },
+  "$2F": {
+   "tile": 121,
+   "reg": 0,
+   "glyph": 47
+  },
+  "$30": {
+   "tile": 122,
+   "reg": 0,
+   "glyph": 48
+  },
+  "$31": {
+   "tile": 123,
+   "reg": 0,
+   "glyph": 49
+  },
+  "$32": {
+   "tile": 124,
+   "reg": 0,
+   "glyph": 50
+  },
+  "$33": {
+   "tile": 125,
+   "reg": 0,
+   "glyph": 51
+  },
+  "$34": {
+   "tile": 126,
+   "reg": 0,
+   "glyph": 52
+  },
+  "$35": {
+   "tile": 127,
+   "reg": 0,
+   "glyph": 53
+  },
+  "$36": {
+   "tile": 128,
+   "reg": 0,
+   "glyph": 54
+  },
+  "$37": {
+   "tile": 129,
+   "reg": 0,
+   "glyph": 55
+  },
+  "$38": {
+   "tile": 130,
+   "reg": 0,
+   "glyph": 56
+  },
+  "$39": {
+   "tile": 131,
+   "reg": 0,
+   "glyph": 57
+  },
+  "$9A": {
+   "tile": 132,
+   "reg": 2,
+   "glyph": 26
+  },
+  "$A5": {
+   "tile": 133,
+   "reg": 2,
+   "glyph": 37
+  },
+  "$A8": {
+   "tile": 134,
+   "reg": 2,
+   "glyph": 40
+  },
+  "$AD": {
+   "tile": 135,
+   "reg": 2,
+   "glyph": 45
+  },
+  "$B0": {
+   "tile": 136,
+   "reg": 2,
+   "glyph": 48
+  },
+  "$B4": {
+   "tile": 137,
+   "reg": 2,
+   "glyph": 52
+  },
+  "$DA": {
+   "tile": 132,
+   "reg": 3,
+   "glyph": 26
+  },
+  "$E6": {
+   "tile": 138,
+   "reg": 3,
+   "glyph": 38
+  },
+  "$ED": {
+   "tile": 135,
+   "reg": 3,
+   "glyph": 45
+  },
+  "$EF": {
+   "tile": 139,
+   "reg": 3,
+   "glyph": 47
+  },
+  "$F2": {
+   "tile": 140,
+   "reg": 3,
+   "glyph": 50
+  },
+  "$F4": {
+   "tile": 137,
+   "reg": 3,
+   "glyph": 52
+  }
+ },
+ "text_tile_count_distinct_codes": 48,
+ "city_fields": [
+  [
+   "$00",
+   "$00",
+   "$00",
+   "$33",
+   "$25",
+   "$21",
+   "$34",
+   "$34",
+   "$2C",
+   "$25",
+   "$00",
+   "$00"
+  ],
+  [
+   "$00",
+   "$00",
+   "$00",
+   "$22",
+   "$29",
+   "$2C",
+   "$2C",
+   "$29",
+   "$2E",
+   "$27",
+   "$33",
+   "$00"
+  ],
+  [
+   "$00",
+   "$2D",
+   "$29",
+   "$2E",
+   "$2E",
+   "$25",
+   "$21",
+   "$30",
+   "$2F",
+   "$2C",
+   "$29",
+   "$33"
+  ],
+  [
+   "$00",
+   "$00",
+   "$00",
+   "$23",
+   "$28",
+   "$29",
+   "$23",
+   "$21",
+   "$27",
+   "$2F",
+   "$00",
+   "$00"
+  ],
+  [
+   "$00",
+   "$00",
+   "$00",
+   "$24",
+   "$25",
+   "$34",
+   "$32",
+   "$2F",
+   "$29",
+   "$34",
+   "$00",
+   "$00"
+  ],
+  [
+   "$00",
+   "$00",
+   "$00",
+   "$30",
+   "$2F",
+   "$32",
+   "$34",
+   "$2C",
+   "$21",
+   "$2E",
+   "$24",
+   "$00"
+  ],
+  [
+   "$33",
+   "$21",
+   "$2E",
+   "$00",
+   "$26",
+   "$32",
+   "$21",
+   "$2E",
+   "$23",
+   "$29",
+   "$33",
+   "$23"
+  ],
+  [
+   "$00",
+   "$00",
+   "$33",
+   "$21",
+   "$2C",
+   "$34",
+   "$00",
+   "$2C",
+   "$21",
+   "$2B",
+   "$25",
+   "$00"
+  ],
+  [
+   "$00",
+   "$00",
+   "$00",
+   "$24",
+   "$25",
+   "$2E",
+   "$36",
+   "$25",
+   "$32",
+   "$00",
+   "$00",
+   "$00"
+  ],
+  [
+   "$00",
+   "$00",
+   "$33",
+   "$34",
+   "$0E",
+   "$00",
+   "$2C",
+   "$2F",
+   "$35",
+   "$29",
+   "$33",
+   "$00"
+  ],
+  [
+   "$00",
+   "$00",
+   "$23",
+   "$29",
+   "$2E",
+   "$23",
+   "$29",
+   "$2E",
+   "$2E",
+   "$21",
+   "$34",
+   "$29"
+  ],
+  [
+   "$00",
+   "$00",
+   "$00",
+   "$2E",
+   "$25",
+   "$37",
+   "$00",
+   "$39",
+   "$2F",
+   "$32",
+   "$2B",
+   "$00"
+  ],
+  [
+   "$00",
+   "$2C",
+   "$2F",
+   "$33",
+   "$00",
+   "$21",
+   "$2E",
+   "$27",
+   "$25",
+   "$2C",
+   "$25",
+   "$33"
+  ],
+  [
+   "$00",
+   "$00",
+   "$2C",
+   "$21",
+   "$33",
+   "$00",
+   "$36",
+   "$25",
+   "$27",
+   "$21",
+   "$33",
+   "$00"
+  ],
+  [
+   "$00",
+   "$21",
+   "$2C",
+   "$22",
+   "$35",
+   "$31",
+   "$35",
+   "$25",
+   "$32",
+   "$31",
+   "$35",
+   "$25"
+  ],
+  [
+   "$00",
+   "$00",
+   "$00",
+   "$24",
+   "$21",
+   "$2C",
+   "$2C",
+   "$21",
+   "$33",
+   "$00",
+   "$00",
+   "$00"
+  ],
+  [
+   "$00",
+   "$00",
+   "$2E",
+   "$21",
+   "$33",
+   "$28",
+   "$36",
+   "$29",
+   "$2C",
+   "$2C",
+   "$25",
+   "$00"
+  ],
+  [
+   "$00",
+   "$00",
+   "$37",
+   "$21",
+   "$33",
+   "$28",
+   "$29",
+   "$2E",
+   "$27",
+   "$34",
+   "$2F",
+   "$2E"
+  ],
+  [
+   "$00",
+   "$00",
+   "$00",
+   "$30",
+   "$28",
+   "$2F",
+   "$25",
+   "$2E",
+   "$29",
+   "$38",
+   "$00",
+   "$00"
+  ],
+  [
+   "$00",
+   "$00",
+   "$00",
+   "$25",
+   "$2C",
+   "$00",
+   "$30",
+   "$21",
+   "$33",
+   "$2F",
+   "$00",
+   "$00"
+  ],
+  [
+   "$00",
+   "$00",
+   "$00",
+   "$28",
+   "$2F",
+   "$35",
+   "$33",
+   "$34",
+   "$2F",
+   "$2E",
+   "$00",
+   "$00"
+  ],
+  [
+   "$00",
+   "$2E",
+   "$25",
+   "$37",
+   "$00",
+   "$2F",
+   "$32",
+   "$2C",
+   "$25",
+   "$21",
+   "$2E",
+   "$33"
+  ],
+  [
+   "$00",
+   "$00",
+   "$00",
+   "$21",
+   "$34",
+   "$2C",
+   "$21",
+   "$2E",
+   "$34",
+   "$21",
+   "$00",
+   "$00"
+  ],
+  [
+   "$00",
+   "$00",
+   "$23",
+   "$28",
+   "$21",
+   "$32",
+   "$2C",
+   "$2F",
+   "$34",
+   "$34",
+   "$25",
+   "$00"
+  ],
+  [
+   "$00",
+   "$00",
+   "$00",
+   "$2D",
+   "$29",
+   "$21",
+   "$2D",
+   "$29",
+   "$00",
+   "$00",
+   "$00",
+   "$00"
+  ],
+  [
+   "$00",
+   "$00",
+   "$35",
+   "$0E",
+   "$33",
+   "$0E",
+   "$00",
+   "$00",
+   "$00",
+   "$00",
+   "$00",
+   "$00"
+  ],
+  [
+   "$00",
+   "$00",
+   "$34",
+   "$2F",
+   "$35",
+   "$32",
+   "$00",
+   "$00",
+   "$00",
+   "$00",
+   "$00",
+   "$00"
+  ]
+ ],
+ "field_formats": {
+  "FROM/TO field": "12 cells at k=8..19 (x 96..191), indent in the city byte, cut at 12 cells",
+  "ET line": "label k=2,3 ('ET', slot 2); blank k=4; hours k=5..7 (slot 1, 0-9); colon k=8 ($9A, slot 2); minutes k=9,10 (slot 1, 0-9); k=11..14 unused (blank)",
+  "MPH on the ET line": "label k=15..17 ('MPH', slot 2); blank k=18; digits k=19..21 (slot 1, 0-9)",
+  "FROM line": "label k=3..7 ('FROM:', slot 2; colon k=7 = $DA); field k=8..19",
+  "TO line": "label k=4,5 ('TO', slot 2); blank k=6; colon k=7 ($DA, slot 2); field k=8..19"
+ },
+ "tile_colours_on_screenshot": "PF0 green, PF2 pink, PF3 blue (cl_map); night colours not measured"
+}
