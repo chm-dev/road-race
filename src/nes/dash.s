@@ -33,7 +33,7 @@
         .globl  _ds_every_end, _ds_dash_begin, _ds_dash_end, _ds_parity
         .globl  _ds_q, _ds_qn, _ds_qh, ds_qw, _ds_ac, _ds_hposp3, _ds_hposm0, _ds_msg_want, _ds_msg_cur
         .globl  _ds_msg_next, _ds_nframes, _ds_nbuilds, _ds_in_speed, _ds_in_bb22, _ds_built, _ds_skipped
-        .globl  _ds_build_units, _ds_drawn, _ds_turn, _ds_msg_chr, _ds_msg_nt
+        .globl  _ds_build_units, _ds_drawn, _ds_turn, _snd_msg_call, _pump_beep
         .globl  _ds_v_rpm, _ds_v_mph, _ds_v_blink, _ds_v_lowfuel, _ds_v_rpm0, _ds_v_rpm1
         .globl  _ds_v_mph0, _ds_v_mph1, _ds_v_mph2, _ds_v_timer0, _ds_v_timer1, _ds_v_timer2, _ds_v_timer3
         .globl  _ds_v_odo0, _ds_v_odo1, _ds_v_odo2, _ds_v_odo3
@@ -60,19 +60,17 @@ OAM_MARK_L = OAM + 4                    ; entries 1-2: fuel marker (left 8 px, r
 OAM_MARK_R = OAM + 8
 OAM_LIGHT  = OAM + 12
 MSG_STRIPES = 48                        ; 24 slots x 2 planes (colour 3 = both planes)
-MSG_PER_BUILD = 8                       ; message stripes per build (a new line takes 6 builds = 12 frames)
 
         .area _ZP
 ds_qw::         .ds 1                   ; queue write offset (build)
 _ds_qn::        .ds 1                   ; published end offset: the NMI drains [qh, qn)
 _ds_qh::        .ds 1                   ; drain offset (NMI)
 ds_cnt:         .ds 1                   ; NMI drain count
-ds_t0:          .ds 1
-ds_t1:          .ds 1
+ds_t0::         .ds 1                   ; ds_t0, ds_t1, ds_t3, ds_mrow also used by snd.s (message writer)
+ds_t1::         .ds 1
 ds_t2:          .ds 1
-ds_t3:          .ds 1
-ds_mrow:        .ds 2                   ; message: current line in _ds_msg_nt
-ds_mptr:        .ds 2                   ; message: tile pointer in _ds_msg_chr
+ds_t3::         .ds 1
+ds_mrow::       .ds 2                   ; message: the current line's block in _ds_msg_lines
 
         .area _BSS
 _ds_ac::        .ds 1                   ; the Atari rpm byte $AC (low = high rpm), written by speed.s ($A72A)
@@ -115,7 +113,10 @@ _ds_every::
         ldy     #0
 17$:    ldx     g_19
         bmi     18$
-        inx                             ; A8F0: reaching $80 = engine blown (beep, Stage 5)
+        inx                             ; A8EF
+        bpl     18$                     ; A8F0: reaching $80 = engine blown
+        lda     #0x8F                   ; A8F2 beep_timer = $8F: the noise ramp (snd.s)
+        sta     _pump_beep
 18$:    stx     g_19
 19$:    sty     _ds_hposp3
         ldx     #0
@@ -590,7 +591,7 @@ _ds_render::
         sta     *_ds_qh
         sta     *ds_qw
         jsr     _ds_build_units         ; gen/dash_gen.s (bank 0)
-        jsr     ds_msg_units
+        jsr     ds_msg_stub
         lda     *ds_qw
         sta     *_ds_qn                 ; publish
         ldx     #0
@@ -609,110 +610,17 @@ _ds_render::
         inc     _ds_nbuilds+1
 4$:     rts
 
-; ---- message line: on a change, the 24 slots x 2 planes (text = colour 3) are queued over the next builds
-ds_msg_units:
+; ---- message line: the writer and its data are in PRG bank 3 (snd.s mode 3, gen/snd_msg.s; Stage 7); called only
+;      while there is something to write
+ds_msg_stub:
         lda     _ds_msg_want
         cmp     _ds_msg_cur
-        beq     2$
-        sta     _ds_msg_cur
-        lda     #0
-        sta     _ds_msg_next
-        lda     #<_ds_msg_nt            ; row = _ds_msg_nt + 24 * line
-        sta     *ds_mrow
-        lda     #>_ds_msg_nt
-        sta     *ds_mrow+1
-        ldx     _ds_msg_cur
-        beq     2$
-1$:     lda     *ds_mrow
-        clc
-        adc     #24
-        sta     *ds_mrow
-        bcc     11$
-        inc     *ds_mrow+1
-11$:    dex
         bne     1$
-2$:     lda     #MSG_PER_BUILD
-        sta     *ds_t3
-4$:     ldx     _ds_msg_next
-        cpx     #MSG_STRIPES
-        bcc     5$
-        rts
-5$:     lda     *ds_qw
-        cmp     #DSC_QLIM
-        bcc     6$
-        rts
-6$:
-        ; VRAM = DSC_MSG_VRAM + 8 * stripe (slot = stripe >> 1, plane = stripe & 1)
-        lda     #0
-        sta     *ds_t1
-        txa
-        asl     a
-        asl     a
-        asl     a
-        rol     *ds_t1
-        clc
-        adc     #<DSC_MSG_VRAM
-        sta     *ds_t0
-        lda     *ds_t1
-        adc     #>DSC_MSG_VRAM
-        ldx     *ds_qw
-        sta     _ds_q,x
-        lda     *ds_t0
-        sta     _ds_q+1,x
-        ; tile = row[slot]; data = _ds_msg_chr + 8 * tile
         lda     _ds_msg_next
-        lsr     a
-        tay
-        lda     [*ds_mrow],y
-        sta     *ds_mptr
-        lda     #0
-        asl     *ds_mptr
-        rol     a
-        asl     *ds_mptr
-        rol     a
-        asl     *ds_mptr
-        rol     a
-        sta     *ds_mptr+1
-        lda     *ds_mptr
-        clc
-        adc     #<_ds_msg_chr
-        sta     *ds_mptr
-        lda     *ds_mptr+1
-        adc     #>_ds_msg_chr
-        sta     *ds_mptr+1
-        ldy     #0
-        lda     [*ds_mptr],y
-        sta     _ds_q+2,x
-        iny
-        lda     [*ds_mptr],y
-        sta     _ds_q+3,x
-        iny
-        lda     [*ds_mptr],y
-        sta     _ds_q+4,x
-        iny
-        lda     [*ds_mptr],y
-        sta     _ds_q+5,x
-        iny
-        lda     [*ds_mptr],y
-        sta     _ds_q+6,x
-        iny
-        lda     [*ds_mptr],y
-        sta     _ds_q+7,x
-        iny
-        lda     [*ds_mptr],y
-        sta     _ds_q+8,x
-        iny
-        lda     [*ds_mptr],y
-        sta     _ds_q+9,x
-        txa
-        clc
-        adc     #10
-        sta     *ds_qw
-        inc     _ds_msg_next
-        dec     *ds_t3
-        beq     9$
-        jmp     4$
-9$:     rts
+        cmp     #MSG_STRIPES
+        bcs     2$
+1$:     jmp     _snd_msg_call
+2$:     rts
 
 ; =====================================================================================================
 ; NMI (vblank, display on): at most A stripes from the queue.  ~102 cycles per stripe.  Also used at boot with

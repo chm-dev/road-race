@@ -21,6 +21,7 @@
 ; Stage 5 step 1: speed / throttle / gears / engine in speed.s (_rd_speed, bank 0).
 ; Stage 5 step 2: road objects / police / roadside / projection in traffic.s (bank 0); D33 geometry once per frame
 ; pair (odd frame + projection; even frame: $7C only, _rd_even_geo).
+; Stage 7: sound is snd.s (one _snd_frame_call at the end of _rd_frame; channels 1 / 2 are set in speed.s).
 ; NOT carried over yet: hour_update/tod ($79 is the boot hour, S6-2c), tune sound (the tune counter is flow.s),
 ; dusk sky ramp, horizon objects.
 ;
@@ -39,7 +40,8 @@
         .globl  _tr_police_hold, _tr_objects, _tr_roadside, _tr_seed, _rd_top_x, _tr_hazard_attr, g_62, _rd_geo_ok, _rd_geo_5E, _rd_geo_60
         .globl  _rs_place_call
         .globl  _map_call, g_map_pend
-        .globl  _pump_call, _pump_beep, g_20                 ; pump.s (Stage 5 step 5 part 2)
+        .globl  _snd_call, _snd_frame_call      ; snd.s (Stage 7)
+        .globl  _pump_call, g_20                             ; pump.s (Stage 5 step 5 part 2)
         .globl  g_11
         .globl  __crt0_paletteShadow, _sys_time, _pc_wheels
         .globl  _rd_var, _rd_a2n, _rd_a2n_sky, _rd_ref_t, _rd_kh, _T1400, _T9273, _T90E1, _T91E1
@@ -121,6 +123,8 @@ _rd_reset::
         sta     _rd_overruns
         sta     _rd_pad
         jsr     _rd_sky_init            ; city.s: lines 83-88 rows written by the first _rd_sky
+        lda     #0                      ; snd.s mode 0: APU on, virtual POKEY clear
+        jsr     _snd_call
         jmp     rd_vp_set
 
 ; wait for the NMI that follows this frame's logic.  Overrun guard: if it already came while the logic
@@ -203,14 +207,11 @@ _rd_pal_end::
         bne     24$
         jsr     _ds_every              ; dashboard inputs, every frame (dash.s)
 24$:
-        ; pump (pump.s, bank 5, mode 0): beep count $BDCD + fill $A992, after the dead check and fuel burn as on the Atari.
-        ; Called at the pump ($20 bit6) or while a beep runs ($03 & $7F); the early-out keeps the bank switch off otherwise.
+        ; pump (pump.s, bank 5, mode 0): fill $A992, after the dead check and fuel burn as on the Atari.  Called at the
+        ; pump ($20 bit6) only; the early-out keeps the bank switch off otherwise.  (The beep count is snd.s.)
         bit     g_20
-        bvs     96$
-        lda     _pump_beep
-        and     #0x7F
-        beq     97$
-96$:    lda     #0
+        bvc     97$
+        lda     #0
         jsr     _pump_call
 97$:
         bit     *g_2F
@@ -242,6 +243,7 @@ rdf_end:
         jsr     _pc_wheels              ; B508-B553 player wheels (sprites.s), after markings / roadside as the Atari
 99$:    jsr     _rd_sky                ; horizon jh / YTAB index / lines 83-88 for the next band (city.s, D20)
         jsr     _ds_tail               ; dashboard frame on its parity (dash.s DS_PARITY)
+        jsr     _snd_frame_call         ; snd.s: the sound of this frame (after all logic)
         inc     _rd_nend
         bne     _rd_frame_end
         inc     _rd_nend+1

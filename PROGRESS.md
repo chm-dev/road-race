@@ -379,3 +379,21 @@ History and rationale log. `HANDOFF.md` is the current state. Do not rewrite or 
 - User: playtests deferred until the next milestone; the next milestone is sound (S7); all other work after it.
 - Updated `PORTING_PLAN.md` section 5, `HANDOFF.md`, `BUGS&FEATS.md`, `NEXT_SESSION_PROMPT.md`.
 - Kept the pre-sound S6-2b build as `roms/road_race_s62b.nes` for telling race-end bugs from sound bugs.
+
+### 2026-12-11 - S7 sound steps a-c; low-token mode (session 12)
+- RE (`docs/STAGE7_SOUND_RE.md`, model `tools/atari_sound_model.py`) and design (`docs/STAGE7_SOUND_DESIGN.md`).
+- Built (`docs/STAGE7_SOUND_BUILD.md`): virtual POKEY + converter in bank 3, engine, road/traffic, brake, off road, skid,
+  push, beeps, siren, blown, pump; message texts pre-expanded. Not built: tunes (step d), message selection (step e).
+- Builder hit the rate limit during final cleanup; one build afterwards passed (tests not re-run by the orchestrator).
+- User playtest: leg-finish sound missing; new bug: map garbled after a real arrival (START jump, then drive in).
+- User: weekly limit nearly gone -> no tests, no advisor; order: tunes, messages, starting time. See `HANDOFF.md`.
+
+### 2026-12-11 - S7 step d: leg-finish tunes (session 13)
+snd.s snd_tune writes tune_play $A60A registers on tune frames; tables generated into gen/snd_tab.s from the load image
+(nes_sound_gen.py). Siren masked on tune frames. Deviation: the timer_out frame plays step 1. Build passes
+(bank 3 6,881 free). No tests, not play-tested.
+
+### 2026-12-11 - engine an octave down (experiment)
+Leg-finish tunes confirmed by the user. Engine moved to the triangle with the same period table (snd.s tri_eng,
+ENG_PULSE 0 = triangle only, 1 = plus the old pulse). The pulse could not do it (11-bit period, about 55 Hz floor).
+ROMs: road_race.nes (tri only), road_race_eng_mix.nes, road_race_eng_old.nes. Awaiting the user's choice.

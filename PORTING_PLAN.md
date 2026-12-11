@@ -141,6 +141,9 @@ would burn ~95 lines of CPU per frame. `lcc -no-crt` allows our own runtime.
 Each stage ends with: build, budgets printed, tests run, `HANDOFF.md`/`PROGRESS.md` updated, and a playtest
 checklist for the user whenever something is playable.
 
+**From 2026-12-11 (user): low-token mode** — no tests, no advisor, playable first; order: arrival/timeout tunes,
+driving messages, starting time (S6-2c), map-after-arrival bug. Details in `HANDOFF.md`. This replaces the order below.
+
 **Order from 2026-12-10 (user; stage numbers unchanged):** (1) **Stage 7 sound** (next milestone); (2) the user's
 playtest, covering S6-2b and sound together; then everything else: playtest fixes, S6-2c (start hour, `tod`), route
 marks and dial, Stage 8.

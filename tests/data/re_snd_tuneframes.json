@@ -1,0 +1,1482 @@
+{
+ "driving": {
+  "state": {
+   "$5C": 255,
+   "$5D": 0,
+   "$5F": 23,
+   "$15": 0,
+   "$16": 0,
+   "$17": 0,
+   "$63": 0,
+   "$69": 0
+  },
+  "insns": {
+   "drive_input $A280": 1380,
+   "speed_update: rng/offroad/collisions $A2E7": 1860,
+   "console_keys $A39F": 420,
+   "clock_update ET $A53E": 208,
+   "frame_body/timer check $A55F": 660,
+   "car_dead_check $A580": 240,
+   "skid decay $A5AD": 215,
+   "tod_tick $A5BF": 255,
+   "tune_play $A60A": 0,
+   "drive_frame sound ch2 $A6D2": 1350,
+   "engine/throttle $A72A": 3180,
+   "overrev_check $A8CA": 2100,
+   "fuel burn / gauge / radar lamp $A92D": 1230,
+   "pump_fill $A992": 0,
+   "timer countdown / distance $A9C1": 2824,
+   "steer_input / view scroll $AADC": 2913,
+   "police_hold + radar timer $AC77": 840,
+   "object count + hour_update $ACDD": 2554,
+   "curve / police_alongside / spawn $ACFF": 2000,
+   "curve_step / geometry / traffic $AED2": 87592,
+   "roadside / pump entry / markings $B280": 30951,
+   "player car rows $B508": 2170,
+   "shape copy / road DL build $B554": 48527,
+   "drive_tail $B7CD": 240,
+   "map_frame $B7DA": 0,
+   "dash_digits $BA5A": 11760
+  },
+  "pokey_writes": {
+   "valid": true,
+   "count": 50,
+   "sample": [
+    {
+     "tick": 4336670890,
+     "chip": 1,
+     "reg": 7,
+     "value": 0
+    },
+    {
+     "tick": 4336694947,
+     "chip": 1,
+     "reg": 3,
+     "value": 198
+    },
+    {
+     "tick": 4336694956,
+     "chip": 1,
+     "reg": 2,
+     "value": 48
+    },
+    {
+     "tick": 4336695053,
+     "chip": 1,
+     "reg": 0,
+     "value": 33
+    },
+    {
+     "tick": 4336695288,
+     "chip": 1,
+     "reg": 1,
+     "value": 39
+    },
+    {
+     "tick": 4336700759,
+     "chip": 1,
+     "reg": 7,
+     "value": 0
+    },
+    {
+     "tick": 4336724832,
+     "chip": 1,
+     "reg": 3,
+     "value": 198
+    },
+    {
+     "tick": 4336724860,
+     "chip": 1,
+     "reg": 2,
+     "value": 48
+    },
+    {
+     "tick": 4336724940,
+     "chip": 1,
+     "reg": 0,
+     "value": 33
+    },
+    {
+     "tick": 4336725263,
+     "chip": 1,
+     "reg": 1,
+     "value": 39
+    },
+    {
+     "tick": 4336730628,
+     "chip": 1,
+     "reg": 7,
+     "value": 0
+    },
+    {
+     "tick": 4336754675,
+     "chip": 1,
+     "reg": 3,
+     "value": 198
+    },
+    {
+     "tick": 4336754687,
+     "chip": 1,
+     "reg": 2,
+     "value": 48
+    },
+    {
+     "tick": 4336754786,
+     "chip": 1,
+     "reg": 0,
+     "value": 33
+    },
+    {
+     "tick": 4336755015,
+     "chip": 1,
+     "reg": 1,
+     "value": 39
+    },
+    {
+     "tick": 4336760494,
+     "chip": 1,
+     "reg": 7,
+     "value": 0
+    },
+    {
+     "tick": 4336784572,
+     "chip": 1,
+     "reg": 3,
+     "value": 198
+    },
+    {
+     "tick": 4336784600,
+     "chip": 1,
+     "reg": 2,
+     "value": 48
+    },
+    {
+     "tick": 4336784678,
+     "chip": 1,
+     "reg": 0,
+     "value": 33
+    },
+    {
+     "tick": 4336785001,
+     "chip": 1,
+     "reg": 1,
+     "value": 39
+    },
+    {
+     "tick": 4336790365,
+     "chip": 1,
+     "reg": 7,
+     "value": 0
+    },
+    {
+     "tick": 4336814428,
+     "chip": 1,
+     "reg": 3,
+     "value": 195
+    },
+    {
+     "tick": 4336814448,
+     "chip": 1,
+     "reg": 2,
+     "value": 48
+    },
+    {
+     "tick": 4336814537,
+     "chip": 1,
+     "reg": 0,
+     "value": 33
+    },
+    {
+     "tick": 4336814863,
+     "chip": 1,
+     "reg": 1,
+     "value": 39
+    },
+    {
+     "tick": 4336820231,
+     "chip": 1,
+     "reg": 7,
+     "value": 0
+    },
+    {
+     "tick": 4336844342,
+     "chip": 1,
+     "reg": 3,
+     "value": 195
+    },
+    {
+     "tick": 4336844356,
+     "chip": 1,
+     "reg": 2,
+     "value": 48
+    },
+    {
+     "tick": 4336844446,
+     "chip": 1,
+     "reg": 0,
+     "value": 33
+    },
+    {
+     "tick": 4336844752,
+     "chip": 1,
+     "reg": 1,
+     "value": 39
+    },
+    {
+     "tick": 4336850100,
+     "chip": 1,
+     "reg": 7,
+     "value": 0
+    },
+    {
+     "tick": 4336874164,
+     "chip": 1,
+     "reg": 3,
+     "value": 195
+    },
+    {
+     "tick": 4336874184,
+     "chip": 1,
+     "reg": 2,
+     "value": 48
+    },
+    {
+     "tick": 4336874273,
+     "chip": 1,
+     "reg": 0,
+     "value": 33
+    },
+    {
+     "tick": 4336874599,
+     "chip": 1,
+     "reg": 1,
+     "value": 39
+    },
+    {
+     "tick": 4336879966,
+     "chip": 1,
+     "reg": 7,
+     "value": 0
+    },
+    {
+     "tick": 4336904027,
+     "chip": 1,
+     "reg": 3,
+     "value": 195
+    },
+    {
+     "tick": 4336904040,
+     "chip": 1,
+     "reg": 2,
+     "value": 48
+    },
+    {
+     "tick": 4336904138,
+     "chip": 1,
+     "reg": 0,
+     "value": 33
+    },
+    {
+     "tick": 4336904369,
+     "chip": 1,
+     "reg": 1,
+     "value": 39
+    }
+   ]
+  },
+  "state_after": {
+   "$5C": 255,
+   "$5D": 0,
+   "$5F": 23,
+   "$15": 0,
+   "$16": 0,
+   "$17": 0,
+   "$63": 0,
+   "$69": 0
+  }
+ },
+ "welcome": {
+  "state": {
+   "$5C": 255,
+   "$5D": 4,
+   "$5F": 22,
+   "$15": 0,
+   "$16": 0,
+   "$17": 0,
+   "$63": 0,
+   "$69": 0
+  },
+  "insns": {
+   "drive_input $A280": 1380,
+   "speed_update: rng/offroad/collisions $A2E7": 1860,
+   "console_keys $A39F": 420,
+   "clock_update ET $A53E": 0,
+   "frame_body/timer check $A55F": 660,
+   "car_dead_check $A580": 0,
+   "skid decay $A5AD": 220,
+   "tod_tick $A5BF": 255,
+   "tune_play $A60A": 1800,
+   "drive_frame sound ch2 $A6D2": 0,
+   "engine/throttle $A72A": 0,
+   "overrev_check $A8CA": 0,
+   "fuel burn / gauge / radar lamp $A92D": 0,
+   "pump_fill $A992": 0,
+   "timer countdown / distance $A9C1": 0,
+   "steer_input / view scroll $AADC": 0,
+   "police_hold + radar timer $AC77": 600,
+   "object count + hour_update $ACDD": 2640,
+   "curve / police_alongside / spawn $ACFF": 0,
+   "curve_step / geometry / traffic $AED2": 0,
+   "roadside / pump entry / markings $B280": 0,
+   "player car rows $B508": 0,
+   "shape copy / road DL build $B554": 0,
+   "drive_tail $B7CD": 240,
+   "map_frame $B7DA": 0,
+   "dash_digits $BA5A": 11790
+  },
+  "pokey_writes": {
+   "valid": true,
+   "count": 80,
+   "sample": [
+    {
+     "tick": 4374685312,
+     "chip": 1,
+     "reg": 6,
+     "value": 68
+    },
+    {
+     "tick": 4374685323,
+     "chip": 1,
+     "reg": 4,
+     "value": 91
+    },
+    {
+     "tick": 4374685336,
+     "chip": 1,
+     "reg": 2,
+     "value": 45
+    },
+    {
+     "tick": 4374685374,
+     "chip": 1,
+     "reg": 0,
+     "value": 217
+    },
+    {
+     "tick": 4374685404,
+     "chip": 1,
+     "reg": 1,
+     "value": 169
+    },
+    {
+     "tick": 4374685422,
+     "chip": 1,
+     "reg": 3,
+     "value": 171
+    },
+    {
+     "tick": 4374685436,
+     "chip": 1,
+     "reg": 5,
+     "value": 173
+    },
+    {
+     "tick": 4374685441,
+     "chip": 1,
+     "reg": 7,
+     "value": 173
+    },
+    {
+     "tick": 4374715180,
+     "chip": 1,
+     "reg": 6,
+     "value": 68
+    },
+    {
+     "tick": 4374715191,
+     "chip": 1,
+     "reg": 4,
+     "value": 91
+    },
+    {
+     "tick": 4374715204,
+     "chip": 1,
+     "reg": 2,
+     "value": 45
+    },
+    {
+     "tick": 4374715242,
+     "chip": 1,
+     "reg": 0,
+     "value": 217
+    },
+    {
+     "tick": 4374715272,
+     "chip": 1,
+     "reg": 1,
+     "value": 169
+    },
+    {
+     "tick": 4374715290,
+     "chip": 1,
+     "reg": 3,
+     "value": 171
+    },
+    {
+     "tick": 4374715304,
+     "chip": 1,
+     "reg": 5,
+     "value": 173
+    },
+    {
+     "tick": 4374715309,
+     "chip": 1,
+     "reg": 7,
+     "value": 173
+    },
+    {
+     "tick": 4374745148,
+     "chip": 1,
+     "reg": 6,
+     "value": 60
+    },
+    {
+     "tick": 4374745164,
+     "chip": 1,
+     "reg": 4,
+     "value": 81
+    },
+    {
+     "tick": 4374745174,
+     "chip": 1,
+     "reg": 2,
+     "value": 40
+    },
+    {
+     "tick": 4374745198,
+     "chip": 1,
+     "reg": 0,
+     "value": 243
+    },
+    {
+     "tick": 4374745240,
+     "chip": 1,
+     "reg": 1,
+     "value": 169
+    },
+    {
+     "tick": 4374745258,
+     "chip": 1,
+     "reg": 3,
+     "value": 171
+    },
+    {
+     "tick": 4374745276,
+     "chip": 1,
+     "reg": 5,
+     "value": 173
+    },
+    {
+     "tick": 4374745283,
+     "chip": 1,
+     "reg": 7,
+     "value": 173
+    },
+    {
+     "tick": 4374774910,
+     "chip": 1,
+     "reg": 6,
+     "value": 60
+    },
+    {
+     "tick": 4374774924,
+     "chip": 1,
+     "reg": 4,
+     "value": 81
+    },
+    {
+     "tick": 4374774937,
+     "chip": 1,
+     "reg": 2,
+     "value": 40
+    },
+    {
+     "tick": 4374774966,
+     "chip": 1,
+     "reg": 0,
+     "value": 243
+    },
+    {
+     "tick": 4374775002,
+     "chip": 1,
+     "reg": 1,
+     "value": 169
+    },
+    {
+     "tick": 4374775020,
+     "chip": 1,
+     "reg": 3,
+     "value": 171
+    },
+    {
+     "tick": 4374775037,
+     "chip": 1,
+     "reg": 5,
+     "value": 173
+    },
+    {
+     "tick": 4374775041,
+     "chip": 1,
+     "reg": 7,
+     "value": 173
+    },
+    {
+     "tick": 4374804796,
+     "chip": 1,
+     "reg": 6,
+     "value": 60
+    },
+    {
+     "tick": 4374804809,
+     "chip": 1,
+     "reg": 4,
+     "value": 81
+    },
+    {
+     "tick": 4374804826,
+     "chip": 1,
+     "reg": 2,
+     "value": 40
+    },
+    {
+     "tick": 4374804870,
+     "chip": 1,
+     "reg": 0,
+     "value": 243
+    },
+    {
+     "tick": 4374804894,
+     "chip": 1,
+     "reg": 1,
+     "value": 169
+    },
+    {
+     "tick": 4374804908,
+     "chip": 1,
+     "reg": 3,
+     "value": 171
+    },
+    {
+     "tick": 4374804922,
+     "chip": 1,
+     "reg": 5,
+     "value": 173
+    },
+    {
+     "tick": 4374804928,
+     "chip": 1,
+     "reg": 7,
+     "value": 173
+    }
+   ]
+  },
+  "state_after": {
+   "$5C": 255,
+   "$5D": 27,
+   "$5F": 22,
+   "$15": 0,
+   "$16": 0,
+   "$17": 0,
+   "$63": 0,
+   "$69": 0
+  }
+ },
+ "sorry": {
+  "state": {
+   "$5C": 0,
+   "$5D": 2,
+   "$5F": 22,
+   "$15": 0,
+   "$16": 0,
+   "$17": 0,
+   "$63": 0,
+   "$69": 0
+  },
+  "insns": {
+   "drive_input $A280": 1380,
+   "speed_update: rng/offroad/collisions $A2E7": 1860,
+   "console_keys $A39F": 420,
+   "clock_update ET $A53E": 0,
+   "frame_body/timer check $A55F": 660,
+   "car_dead_check $A580": 0,
+   "skid decay $A5AD": 220,
+   "tod_tick $A5BF": 255,
+   "tune_play $A60A": 1792,
+   "drive_frame sound ch2 $A6D2": 0,
+   "engine/throttle $A72A": 0,
+   "overrev_check $A8CA": 0,
+   "fuel burn / gauge / radar lamp $A92D": 0,
+   "pump_fill $A992": 0,
+   "timer countdown / distance $A9C1": 0,
+   "steer_input / view scroll $AADC": 0,
+   "police_hold + radar timer $AC77": 480,
+   "object count + hour_update $ACDD": 2640,
+   "curve / police_alongside / spawn $ACFF": 0,
+   "curve_step / geometry / traffic $AED2": 0,
+   "roadside / pump entry / markings $B280": 0,
+   "player car rows $B508": 0,
+   "shape copy / road DL build $B554": 0,
+   "drive_tail $B7CD": 240,
+   "map_frame $B7DA": 0,
+   "dash_digits $BA5A": 11040
+  },
+  "pokey_writes": {
+   "valid": true,
+   "count": 80,
+   "sample": [
+    {
+     "tick": 4412675792,
+     "chip": 1,
+     "reg": 6,
+     "value": 60
+    },
+    {
+     "tick": 4412675808,
+     "chip": 1,
+     "reg": 4,
+     "value": 81
+    },
+    {
+     "tick": 4412675821,
+     "chip": 1,
+     "reg": 2,
+     "value": 121
+    },
+    {
+     "tick": 4412675848,
+     "chip": 1,
+     "reg": 0,
+     "value": 153
+    },
+    {
+     "tick": 4412675892,
+     "chip": 1,
+     "reg": 1,
+     "value": 175
+    },
+    {
+     "tick": 4412675910,
+     "chip": 1,
+     "reg": 3,
+     "value": 0
+    },
+    {
+     "tick": 4412675928,
+     "chip": 1,
+     "reg": 5,
+     "value": 0
+    },
+    {
+     "tick": 4412675934,
+     "chip": 1,
+     "reg": 7,
+     "value": 0
+    },
+    {
+     "tick": 4412705660,
+     "chip": 1,
+     "reg": 6,
+     "value": 60
+    },
+    {
+     "tick": 4412705676,
+     "chip": 1,
+     "reg": 4,
+     "value": 81
+    },
+    {
+     "tick": 4412705689,
+     "chip": 1,
+     "reg": 2,
+     "value": 121
+    },
+    {
+     "tick": 4412705716,
+     "chip": 1,
+     "reg": 0,
+     "value": 153
+    },
+    {
+     "tick": 4412705760,
+     "chip": 1,
+     "reg": 1,
+     "value": 175
+    },
+    {
+     "tick": 4412705778,
+     "chip": 1,
+     "reg": 3,
+     "value": 0
+    },
+    {
+     "tick": 4412705796,
+     "chip": 1,
+     "reg": 5,
+     "value": 0
+    },
+    {
+     "tick": 4412705802,
+     "chip": 1,
+     "reg": 7,
+     "value": 0
+    },
+    {
+     "tick": 4412735522,
+     "chip": 1,
+     "reg": 6,
+     "value": 60
+    },
+    {
+     "tick": 4412735538,
+     "chip": 1,
+     "reg": 4,
+     "value": 81
+    },
+    {
+     "tick": 4412735554,
+     "chip": 1,
+     "reg": 2,
+     "value": 121
+    },
+    {
+     "tick": 4412735578,
+     "chip": 1,
+     "reg": 0,
+     "value": 153
+    },
+    {
+     "tick": 4412735622,
+     "chip": 1,
+     "reg": 1,
+     "value": 175
+    },
+    {
+     "tick": 4412735640,
+     "chip": 1,
+     "reg": 3,
+     "value": 0
+    },
+    {
+     "tick": 4412735658,
+     "chip": 1,
+     "reg": 5,
+     "value": 0
+    },
+    {
+     "tick": 4412735666,
+     "chip": 1,
+     "reg": 7,
+     "value": 0
+    },
+    {
+     "tick": 4412765418,
+     "chip": 1,
+     "reg": 6,
+     "value": 60
+    },
+    {
+     "tick": 4412765428,
+     "chip": 1,
+     "reg": 4,
+     "value": 81
+    },
+    {
+     "tick": 4412765441,
+     "chip": 1,
+     "reg": 2,
+     "value": 121
+    },
+    {
+     "tick": 4412765492,
+     "chip": 1,
+     "reg": 0,
+     "value": 153
+    },
+    {
+     "tick": 4412765518,
+     "chip": 1,
+     "reg": 1,
+     "value": 175
+    },
+    {
+     "tick": 4412765536,
+     "chip": 1,
+     "reg": 3,
+     "value": 0
+    },
+    {
+     "tick": 4412765550,
+     "chip": 1,
+     "reg": 5,
+     "value": 0
+    },
+    {
+     "tick": 4412765554,
+     "chip": 1,
+     "reg": 7,
+     "value": 0
+    },
+    {
+     "tick": 4412795288,
+     "chip": 1,
+     "reg": 6,
+     "value": 60
+    },
+    {
+     "tick": 4412795297,
+     "chip": 1,
+     "reg": 4,
+     "value": 81
+    },
+    {
+     "tick": 4412795310,
+     "chip": 1,
+     "reg": 2,
+     "value": 121
+    },
+    {
+     "tick": 4412795362,
+     "chip": 1,
+     "reg": 0,
+     "value": 153
+    },
+    {
+     "tick": 4412795388,
+     "chip": 1,
+     "reg": 1,
+     "value": 175
+    },
+    {
+     "tick": 4412795405,
+     "chip": 1,
+     "reg": 3,
+     "value": 0
+    },
+    {
+     "tick": 4412795419,
+     "chip": 1,
+     "reg": 5,
+     "value": 0
+    },
+    {
+     "tick": 4412795423,
+     "chip": 1,
+     "reg": 7,
+     "value": 0
+    }
+   ]
+  },
+  "state_after": {
+   "$5C": 0,
+   "$5D": 11,
+   "$5F": 22,
+   "$15": 0,
+   "$16": 0,
+   "$17": 0,
+   "$63": 0,
+   "$69": 0
+  }
+ },
+ "sorry_while_stopped": {
+  "state": {
+   "$5C": 0,
+   "$5D": 2,
+   "$5F": 0,
+   "$15": 192,
+   "$16": 33,
+   "$17": 193,
+   "$63": 30,
+   "$69": 0
+  },
+  "insns": {
+   "drive_input $A280": 1380,
+   "speed_update: rng/offroad/collisions $A2E7": 1860,
+   "console_keys $A39F": 420,
+   "clock_update ET $A53E": 0,
+   "frame_body/timer check $A55F": 660,
+   "car_dead_check $A580": 0,
+   "skid decay $A5AD": 220,
+   "tod_tick $A5BF": 255,
+   "tune_play $A60A": 1792,
+   "drive_frame sound ch2 $A6D2": 0,
+   "engine/throttle $A72A": 0,
+   "overrev_check $A8CA": 0,
+   "fuel burn / gauge / radar lamp $A92D": 0,
+   "pump_fill $A992": 0,
+   "timer countdown / distance $A9C1": 0,
+   "steer_input / view scroll $AADC": 0,
+   "police_hold + radar timer $AC77": 1095,
+   "object count + hour_update $ACDD": 2700,
+   "curve / police_alongside / spawn $ACFF": 0,
+   "curve_step / geometry / traffic $AED2": 0,
+   "roadside / pump entry / markings $B280": 0,
+   "player car rows $B508": 0,
+   "shape copy / road DL build $B554": 0,
+   "drive_tail $B7CD": 240,
+   "map_frame $B7DA": 0,
+   "dash_digits $BA5A": 11054
+  },
+  "pokey_writes": {
+   "valid": true,
+   "count": 80,
+   "sample": [
+    {
+     "tick": 4450666286,
+     "chip": 1,
+     "reg": 6,
+     "value": 60
+    },
+    {
+     "tick": 4450666302,
+     "chip": 1,
+     "reg": 4,
+     "value": 81
+    },
+    {
+     "tick": 4450666318,
+     "chip": 1,
+     "reg": 2,
+     "value": 121
+    },
+    {
+     "tick": 4450666342,
+     "chip": 1,
+     "reg": 0,
+     "value": 153
+    },
+    {
+     "tick": 4450666386,
+     "chip": 1,
+     "reg": 1,
+     "value": 175
+    },
+    {
+     "tick": 4450666404,
+     "chip": 1,
+     "reg": 3,
+     "value": 0
+    },
+    {
+     "tick": 4450666422,
+     "chip": 1,
+     "reg": 5,
+     "value": 0
+    },
+    {
+     "tick": 4450666430,
+     "chip": 1,
+     "reg": 7,
+     "value": 0
+    },
+    {
+     "tick": 4450696154,
+     "chip": 1,
+     "reg": 6,
+     "value": 60
+    },
+    {
+     "tick": 4450696170,
+     "chip": 1,
+     "reg": 4,
+     "value": 81
+    },
+    {
+     "tick": 4450696186,
+     "chip": 1,
+     "reg": 2,
+     "value": 121
+    },
+    {
+     "tick": 4450696210,
+     "chip": 1,
+     "reg": 0,
+     "value": 153
+    },
+    {
+     "tick": 4450696254,
+     "chip": 1,
+     "reg": 1,
+     "value": 175
+    },
+    {
+     "tick": 4450696272,
+     "chip": 1,
+     "reg": 3,
+     "value": 0
+    },
+    {
+     "tick": 4450696290,
+     "chip": 1,
+     "reg": 5,
+     "value": 0
+    },
+    {
+     "tick": 4450696298,
+     "chip": 1,
+     "reg": 7,
+     "value": 0
+    },
+    {
+     "tick": 4450726028,
+     "chip": 1,
+     "reg": 6,
+     "value": 60
+    },
+    {
+     "tick": 4450726044,
+     "chip": 1,
+     "reg": 4,
+     "value": 81
+    },
+    {
+     "tick": 4450726057,
+     "chip": 1,
+     "reg": 2,
+     "value": 121
+    },
+    {
+     "tick": 4450726084,
+     "chip": 1,
+     "reg": 0,
+     "value": 153
+    },
+    {
+     "tick": 4450726128,
+     "chip": 1,
+     "reg": 1,
+     "value": 175
+    },
+    {
+     "tick": 4450726146,
+     "chip": 1,
+     "reg": 3,
+     "value": 0
+    },
+    {
+     "tick": 4450726164,
+     "chip": 1,
+     "reg": 5,
+     "value": 0
+    },
+    {
+     "tick": 4450726170,
+     "chip": 1,
+     "reg": 7,
+     "value": 0
+    },
+    {
+     "tick": 4450755923,
+     "chip": 1,
+     "reg": 6,
+     "value": 60
+    },
+    {
+     "tick": 4450755936,
+     "chip": 1,
+     "reg": 4,
+     "value": 81
+    },
+    {
+     "tick": 4450755946,
+     "chip": 1,
+     "reg": 2,
+     "value": 121
+    },
+    {
+     "tick": 4450755998,
+     "chip": 1,
+     "reg": 0,
+     "value": 153
+    },
+    {
+     "tick": 4450756024,
+     "chip": 1,
+     "reg": 1,
+     "value": 175
+    },
+    {
+     "tick": 4450756039,
+     "chip": 1,
+     "reg": 3,
+     "value": 0
+    },
+    {
+     "tick": 4450756053,
+     "chip": 1,
+     "reg": 5,
+     "value": 0
+    },
+    {
+     "tick": 4450756058,
+     "chip": 1,
+     "reg": 7,
+     "value": 0
+    },
+    {
+     "tick": 4450785782,
+     "chip": 1,
+     "reg": 6,
+     "value": 60
+    },
+    {
+     "tick": 4450785794,
+     "chip": 1,
+     "reg": 4,
+     "value": 81
+    },
+    {
+     "tick": 4450785807,
+     "chip": 1,
+     "reg": 2,
+     "value": 121
+    },
+    {
+     "tick": 4450785854,
+     "chip": 1,
+     "reg": 0,
+     "value": 153
+    },
+    {
+     "tick": 4450785882,
+     "chip": 1,
+     "reg": 1,
+     "value": 175
+    },
+    {
+     "tick": 4450785900,
+     "chip": 1,
+     "reg": 3,
+     "value": 0
+    },
+    {
+     "tick": 4450785911,
+     "chip": 1,
+     "reg": 5,
+     "value": 0
+    },
+    {
+     "tick": 4450785920,
+     "chip": 1,
+     "reg": 7,
+     "value": 0
+    }
+   ]
+  },
+  "state_after": {
+   "$5C": 0,
+   "$5D": 11,
+   "$5F": 0,
+   "$15": 192,
+   "$16": 51,
+   "$17": 193,
+   "$63": 30,
+   "$69": 0
+  }
+ },
+ "welcome_radar_skid": {
+  "state": {
+   "$5C": 255,
+   "$5D": 4,
+   "$5F": 22,
+   "$15": 0,
+   "$16": 240,
+   "$17": 1,
+   "$63": 0,
+   "$69": 142
+  },
+  "insns": {
+   "drive_input $A280": 1380,
+   "speed_update: rng/offroad/collisions $A2E7": 1860,
+   "console_keys $A39F": 420,
+   "clock_update ET $A53E": 0,
+   "frame_body/timer check $A55F": 660,
+   "car_dead_check $A580": 0,
+   "skid decay $A5AD": 212,
+   "tod_tick $A5BF": 255,
+   "tune_play $A60A": 1800,
+   "drive_frame sound ch2 $A6D2": 0,
+   "engine/throttle $A72A": 0,
+   "overrev_check $A8CA": 0,
+   "fuel burn / gauge / radar lamp $A92D": 0,
+   "pump_fill $A992": 0,
+   "timer countdown / distance $A9C1": 0,
+   "steer_input / view scroll $AADC": 0,
+   "police_hold + radar timer $AC77": 600,
+   "object count + hour_update $ACDD": 2640,
+   "curve / police_alongside / spawn $ACFF": 0,
+   "curve_step / geometry / traffic $AED2": 0,
+   "roadside / pump entry / markings $B280": 0,
+   "player car rows $B508": 0,
+   "shape copy / road DL build $B554": 0,
+   "drive_tail $B7CD": 240,
+   "map_frame $B7DA": 0,
+   "dash_digits $BA5A": 11790
+  },
+  "pokey_writes": {
+   "valid": true,
+   "count": 80,
+   "sample": [
+    {
+     "tick": 4488656812,
+     "chip": 1,
+     "reg": 6,
+     "value": 68
+    },
+    {
+     "tick": 4488656823,
+     "chip": 1,
+     "reg": 4,
+     "value": 91
+    },
+    {
+     "tick": 4488656836,
+     "chip": 1,
+     "reg": 2,
+     "value": 45
+    },
+    {
+     "tick": 4488656874,
+     "chip": 1,
+     "reg": 0,
+     "value": 217
+    },
+    {
+     "tick": 4488656904,
+     "chip": 1,
+     "reg": 1,
+     "value": 169
+    },
+    {
+     "tick": 4488656922,
+     "chip": 1,
+     "reg": 3,
+     "value": 171
+    },
+    {
+     "tick": 4488656936,
+     "chip": 1,
+     "reg": 5,
+     "value": 173
+    },
+    {
+     "tick": 4488656941,
+     "chip": 1,
+     "reg": 7,
+     "value": 173
+    },
+    {
+     "tick": 4488686680,
+     "chip": 1,
+     "reg": 6,
+     "value": 68
+    },
+    {
+     "tick": 4488686691,
+     "chip": 1,
+     "reg": 4,
+     "value": 91
+    },
+    {
+     "tick": 4488686704,
+     "chip": 1,
+     "reg": 2,
+     "value": 45
+    },
+    {
+     "tick": 4488686742,
+     "chip": 1,
+     "reg": 0,
+     "value": 217
+    },
+    {
+     "tick": 4488686772,
+     "chip": 1,
+     "reg": 1,
+     "value": 169
+    },
+    {
+     "tick": 4488686790,
+     "chip": 1,
+     "reg": 3,
+     "value": 171
+    },
+    {
+     "tick": 4488686804,
+     "chip": 1,
+     "reg": 5,
+     "value": 173
+    },
+    {
+     "tick": 4488686809,
+     "chip": 1,
+     "reg": 7,
+     "value": 173
+    },
+    {
+     "tick": 4488716648,
+     "chip": 1,
+     "reg": 6,
+     "value": 60
+    },
+    {
+     "tick": 4488716664,
+     "chip": 1,
+     "reg": 4,
+     "value": 81
+    },
+    {
+     "tick": 4488716674,
+     "chip": 1,
+     "reg": 2,
+     "value": 40
+    },
+    {
+     "tick": 4488716698,
+     "chip": 1,
+     "reg": 0,
+     "value": 243
+    },
+    {
+     "tick": 4488716740,
+     "chip": 1,
+     "reg": 1,
+     "value": 169
+    },
+    {
+     "tick": 4488716758,
+     "chip": 1,
+     "reg": 3,
+     "value": 171
+    },
+    {
+     "tick": 4488716776,
+     "chip": 1,
+     "reg": 5,
+     "value": 173
+    },
+    {
+     "tick": 4488716783,
+     "chip": 1,
+     "reg": 7,
+     "value": 173
+    },
+    {
+     "tick": 4488746410,
+     "chip": 1,
+     "reg": 6,
+     "value": 60
+    },
+    {
+     "tick": 4488746424,
+     "chip": 1,
+     "reg": 4,
+     "value": 81
+    },
+    {
+     "tick": 4488746437,
+     "chip": 1,
+     "reg": 2,
+     "value": 40
+    },
+    {
+     "tick": 4488746466,
+     "chip": 1,
+     "reg": 0,
+     "value": 243
+    },
+    {
+     "tick": 4488746502,
+     "chip": 1,
+     "reg": 1,
+     "value": 169
+    },
+    {
+     "tick": 4488746520,
+     "chip": 1,
+     "reg": 3,
+     "value": 171
+    },
+    {
+     "tick": 4488746537,
+     "chip": 1,
+     "reg": 5,
+     "value": 173
+    },
+    {
+     "tick": 4488746541,
+     "chip": 1,
+     "reg": 7,
+     "value": 173
+    },
+    {
+     "tick": 4488776296,
+     "chip": 1,
+     "reg": 6,
+     "value": 60
+    },
+    {
+     "tick": 4488776309,
+     "chip": 1,
+     "reg": 4,
+     "value": 81
+    },
+    {
+     "tick": 4488776326,
+     "chip": 1,
+     "reg": 2,
+     "value": 40
+    },
+    {
+     "tick": 4488776370,
+     "chip": 1,
+     "reg": 0,
+     "value": 243
+    },
+    {
+     "tick": 4488776394,
+     "chip": 1,
+     "reg": 1,
+     "value": 169
+    },
+    {
+     "tick": 4488776408,
+     "chip": 1,
+     "reg": 3,
+     "value": 171
+    },
+    {
+     "tick": 4488776422,
+     "chip": 1,
+     "reg": 5,
+     "value": 173
+    },
+    {
+     "tick": 4488776428,
+     "chip": 1,
+     "reg": 7,
+     "value": 173
+    }
+   ]
+  },
+  "state_after": {
+   "$5C": 255,
+   "$5D": 27,
+   "$5F": 22,
+   "$15": 0,
+   "$16": 240,
+   "$17": 1,
+   "$63": 0,
+   "$69": 133
+  }
+ }
+}

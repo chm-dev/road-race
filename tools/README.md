@@ -135,3 +135,15 @@ png2asset (`-map -pack_mode nes -use_nes_attributes -noflip`) gives the same til
 | `tools/nes_chr0_save.py` | Generates the road-tile restore data `src/nes/gen/road_chr0_save.s` |
 | `tools/nes_map_text_1x.py`, `nes_map_text_2x_check.py` | Current text generator / check run by `tests/host_map_text.ps1` (the names are historical) |
 | `tools/nes_map_screen.py`, `nes_map_screen_2x.py`, `nes_map_tiles.py`, `nes_map_tiles_2x.py` | Superseded layouts, reference only |
+
+## Stage 7: sound (docs/STAGE7_SOUND_RE.md)
+| Tool | Purpose |
+|---|---|
+| `tools/atari_sound_capture.py SCENARIO...` | Altirra per-frame sound captures with the game state, stopped at the sound code (`$A603`, `$B7DA`, `$BDA7`, `$BF75`) -> `tests/data/re_snd_*.json` (about 6 frames/s; commands are pipelined) |
+| `tools/atari_sound_model.py check\|tables` | Reference model: state -> the 8 POKEY bytes and the message line; replays the captures. `tables` prints the data from the load image. `python -I` |
+| `tools/atari_sound_tuneframes.py` | Altirra instruction profile and POKEY write trace of tune frames -> `tests/data/re_snd_tuneframes.json` |
+| `tools/nes_sound_render.py` | WAV renders and mapping metrics; its `convert()` is the reference model of the NES converter (`docs/STAGE7_SOUND_DESIGN.md`) |
+| `tools/nes_sound_gen.py` | Converter tables from that model -> `src/nes/gen/snd_tab.s` (run by `build.ps1 -Gen`) |
+| `tools/host_sound.py` (`tests/host_sound.ps1`) | Built sound asm in the host 6502 interpreter: converter, engine (captures + fuzz), frame dispatch, cycles |
+| `tests/nes_sound.mjs` | Mesen: the 2A03 state through boot, drive, the driving sounds, map, standings, game over; message line identical to the pre-sound ROM |
+| `tests/nes_sound_margin.mjs` | Mesen CPU margin in dense traffic (kernel idle, late palettes, sound call cost); `PADS=` replays one drive on several ROMs |

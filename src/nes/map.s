@@ -5,8 +5,8 @@
 ; The Atari's map_select_dest $B8A7-$B92D, carried over line by line (same 6502, same BCD arithmetic): the stick
 ; (PORTA | route_mode) & $0F & player_game matched against map_stick_dirs, then the leg row $8600 (city_to, hazard
 ; $32), the terrain row $8700 ($A8 -> terrain $30 at the leg start), last destination $AD, distance $3A/$39, leg
-; miles $F3/$F4 and leg timer $37/$38 (carry $A2/$A3 + allowance).  Not ported here: the beep $070D/$03 (sound
-; stage), sub_83AD after $B92D.  race_end_check is race.s race_end (after every map_select).  Step 4g: the status index
+; miles $F3/$F4 and leg timer $37/$38 (carry $A2/$A3 + allowance).  The pick beep $03 = 2
+; is set at $B8CB (sound: snd.s).  Not ported here: sub_83AD after $B92D.  race_end_check is race.s race_end (after every map_select).  Step 4g: the status index
 ; (B92C rule, label ms_stat) and the row 9 text are ported (mapscreen.s txw_status); the place (field_place_tbd)
 ; is flow.s flow_place, called at the leg end.  The rank and the status are two separate rows on the NES map
 ; (docs/STAGE6_MAP_TEXT_CENTRED.md).
@@ -35,6 +35,7 @@
         .globl  map_leg_end                     ; also race.s (tune over)
         .globl  race_new_game, race_end, race_map_frame, g_msg, g_screen, g_newgame  ; race.s (bank 5)
         .globl  _map_req, _tx_dirty, _b6_call                 ; mapscreen.s (bank 6 entries go through _b6_call)
+        .globl  _pump_beep                      ; Atari $03 (pump.s RAM)
         .globl  __current_bank, .identity
         .globl  _rd_porta, _rd_leg_req, _rd_pad, _rd_pad_prev
         .globl  g_5C, g_30, g_32, g_37, g_38, g_39, g_3A, g_3D, g_3C, g_35, g_AD, g_A2, g_A3, g_A7, g_A8, g_A9
@@ -248,7 +249,9 @@ ms_hit:
         cmp     g_AD                    ; B8C2 CMP $AD
         beq     ms_same                 ; B8C4
         ldy     #0x5D                   ; B8C6-B8C8: tab_070D = $5D (Y is free here; X is the row index)
-        sty     g_msg                   ; B8CB beep_timer = 2: sound stage, not written
+        sty     g_msg
+        ldy     #2                      ; B8CB beep_timer = 2: the pick beep (snd.s)
+        sty     _pump_beep
 ms_same:
         cmp     g_3D                    ; Stage 6 step 4b: a new destination = the TO text changes
         beq     ms_nd

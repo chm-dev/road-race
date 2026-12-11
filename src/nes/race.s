@@ -13,7 +13,7 @@
         .globl  g_5A, g_5C, g_5D, g_5F, g_60, g_61, g_62, g_63, g_64, g_65, g_66, g_67, g_68, g_69, g_6A, g_6B, g_6C, g_6D
         .globl  g_6E, g_6F, g_70, g_71, g_72, g_73, g_75, g_76, g_79, g_02
         .globl  g_35, g_3C, g_3D, g_A2, g_A3, g_C9, g_route, g_goal, g_status, g_place, g_flow_status
-        .globl  g_mph0, g_mph1, g_mph2, g_map_pend, g_map_pick, _map_req, _tx_dirty
+        .globl  g_mph0, g_mph1, g_mph2, g_map_pend, g_map_pick, _map_req, _tx_dirty, _pump_beep
 
 MSG_START = 0x5D                        ; $070D start value (sub_8000 $8066, changed pick $B8C6)
 MSG_END   = 0xD4                        ; map DLI $8FE7: wraps back to $5D
@@ -135,6 +135,8 @@ rn_obj: sta     g_62,x                  ; $62-$68 road objects
         sta     g_75
         lda     #MSG_START
         sta     g_msg
+        lda     #2                      ; $A3C4 START: beep_timer = 2 (snd.s)
+        sta     _pump_beep
         lda     #1                      ; $A3E9: status line 1 (the default pick then writes the leg's line)
         sta     g_status
         sta     _tx_dirty

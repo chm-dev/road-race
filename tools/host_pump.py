@@ -2,7 +2,8 @@
 """Stage 5 step 5 part 2 host check: the NES pump asm (src/nes/pump.s, PRG bank 5 of the BUILT ROM, run in the host
 6502 interpreter of tools/atari_traffic_model.py) against the Python model tools/atari_pump_model.py, byte for byte.
 
-  mode 0  _pump_run with _pump_mode = 0 (pump_tick): VBI beep count + pump_fill, against beep_vbi + pump_fill.
+  mode 0  _pump_run with _pump_mode = 0 (pump_tick): pump_fill, against pump_fill.  (The VBI beep count moved to
+          snd.s in Stage 7: checked by tools/host_sound.py.)
   mode 1  _pump_run with _pump_mode = 1 (pump_entry): against pump_entry (the station test and the entry effect).
 
 Compared after each call: $20 $23 $1B $19 $1A $03 ($_pump_beep) $1F $17 $5F (the entry zeroes speed). Random
@@ -144,10 +145,10 @@ def model_step(st: dict, inp: dict, mode: int) -> tuple[dict, dict, str]:
     s["5F"] = st["5F"]
     tag = ""
     if mode == 0:
-        pm.beep_vbi(s)
         before = s["23"]
         pm.pump_fill(s, inp["02"])
-        tag = "fill_tick" if (s["23"] != before) else ("beep_dec" if s["03"] != st["03"] else "fill_idle")
+        blocked = bool(st["20"] & 0x40) and not inp["02"] & 7 and bool(s["03"] & 0x7F)
+        tag = "fill_tick" if (s["23"] != before) else ("beep_running" if blocked else "fill_idle")
         if s["23"] != before and s["23"] >= pm.FUEL_END:
             tag = "fill_end"
         if (st["19"] & 0x80) and (inp["02"] & 7) == 0 and (st["20"] & 0x40):
@@ -204,7 +205,7 @@ def main(argv: list[str]) -> int:
             if len(mism) < 10:
                 mism.append({"n": n, "mode": mode, "tag": tag, "in": {k: st[k] for k in STATE} | {"03": st["03"]},
                              "inp": {k: inp[k] for k in inp}, "exp": exp, "got": {k: got5[k] for k in exp}})
-    need = [(0, "fill_tick"), (0, "fill_end"), (0, "repair"), (0, "beep_dec"), (0, "fill_idle"),
+    need = [(0, "fill_tick"), (0, "fill_end"), (0, "repair"), (0, "beep_running"), (0, "fill_idle"),
             (1, "entry"), (1, "entry_no_skid"), (1, "entry_no_bit5"), (1, "entry_no_21"), (1, "entry_no_2E"),
             (1, "entry_no_speed"), (1, "entry_no_25"), (1, "entry_no_side_or_range")]
     uncovered = [f"mode {m} {t}" for m, t in need if tags[(m, t)] == 0]

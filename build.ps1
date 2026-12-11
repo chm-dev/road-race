@@ -76,7 +76,7 @@ if ($Clean) {
 }
 $genFiles = 'road_data.s', 'road_init.s', 'road_kernel.s', 'road_state.s', 'road_gen.h', 'road_gen.json', 'dash_gen.s',
             'sky_data.s', 'sky_tab.s', 'sky_gen.json', 'spr_data.s', 'spr_tab.s', 'spr_gen.json', 'spr_m2.s', 'spr_m2.json',
-            'spr_rs.s', 'spr_rs.json', 'coll_tab.s'
+            'spr_rs.s', 'spr_rs.json', 'coll_tab.s', 'snd_msg.s', 'snd_tab.s'
 if ($Gen -or ($genFiles | Where-Object { -not (Test-Path (Join-Path $genSrc $_)) })) {
     Write-Host 'GEN tools/nes_road_gen.py gen'
     & python -I (Join-Path $repoRoot 'tools\nes_road_gen.py') gen
@@ -94,6 +94,10 @@ if ($Gen -or ($genFiles | Where-Object { -not (Test-Path (Join-Path $genSrc $_))
     Write-Host 'GEN tools/nes_coll_gen.py --out src/nes/gen'
     & python -I (Join-Path $repoRoot 'tools\nes_coll_gen.py') --out $genSrc
     if ($LASTEXITCODE -ne 0) { throw 'collision table generator failed' }
+    # Stage 7: sound converter tables (PRG bank 3), from the reference model tools/nes_sound_render.py
+    Write-Host 'GEN tools/nes_sound_gen.py'
+    & python -I (Join-Path $repoRoot 'tools\nes_sound_gen.py')
+    if ($LASTEXITCODE -ne 0) { throw 'sound table generator failed' }
     # D25: layout L1 must hold on every regeneration (docs/NES_SCREEN_LAYOUT.md)
     $chk = & python -I (Join-Path $repoRoot 'tools\nes_layout_check.py') 2>&1
     $res = $chk | Select-String -Pattern '^RESULT:'
@@ -120,8 +124,11 @@ $compileFlags = @('-mmos6502:nes', "-I$srcRoot", '-Wf--opt-code-size', "-Wa-I$cf
 $sources = @(
     Get-Item (Join-Path $nesSrc 'crt0.s')
     Get-Item (Join-Path $genSrc 'road_kernel.s')
-    Get-ChildItem -Path $nesSrc -Filter '*.s' -File | Where-Object Name -ne 'crt0.s' | Sort-Object Name
+    Get-ChildItem -Path $nesSrc -Filter '*.s' -File | Where-Object { $_.Name -ne 'crt0.s' -and $_.Name -ne 'snd.s' } | Sort-Object Name
     Get-ChildItem -Path $genSrc -Filter '*.s' -File | Where-Object Name -ne 'road_kernel.s' | Sort-Object Name
+    # Stage 7: snd.s has code in _CODE_3 and MUST be linked after gen/sky_data.s: gen/sky_tab.s holds the absolute
+    # addresses of the skyline records in banks 1-3 (checked below)
+    Get-Item (Join-Path $nesSrc 'snd.s')
     Get-ChildItem -Path $srcRoot -Filter '*.c' -File | Sort-Object Name
     Get-ChildItem -Path $nesSrc -Filter '*.c' -File | Where-Object Name -ne 'testpat.c' | Sort-Object Name
 )
@@ -252,6 +259,30 @@ foreach ($a in $areas | Where-Object { $_.Size -gt 0 -and $_.Addr -ge 0x10000 })
     $skyUse[$b] = $a.Size
 }
 foreach ($b in @($SkyBanks) + $SprBank + $RsBank + 6) { if (-not $skyUse.ContainsKey($b)) { $skyUse[$b] = 0 } }
+# Stage 7: the skyline records must sit at the START of banks 1-3, byte for byte (gen/sky_tab.s addresses them
+# absolutely; anything linked into _CODE_1.._CODE_3 before gen/sky_data.s would move them without a linker error)
+$skyBytes = @{}
+$bk = 0
+foreach ($line in [IO.File]::ReadLines((Join-Path $genSrc 'sky_data.s'))) {
+    if ($line -match '^\s*\.area\s+_CODE_(\d)') { $bk = [int]$Matches[1]; if (-not $skyBytes[$bk]) { $skyBytes[$bk] = [Collections.Generic.List[byte]]::new() } }
+    elseif ($line -match '^\s*\.db\s+([0-9A-Fa-fx, ]+)') { foreach ($v in $Matches[1].Split(',')) { $skyBytes[$bk].Add([Convert]::ToByte($v.Trim(), 16)) } }
+}
+foreach ($b in $SkyBanks) {
+    if (-not $skyBytes[$b] -or $skyBytes[$b].Count -eq 0) { throw "sky_data.s: no bytes parsed for bank $b" }
+    $off = 16 + $b * 16384
+    $want = $skyBytes[$b].ToArray()
+    for ($i = 0; $i -lt $want.Length; $i++) {
+        if ($rom[$off + $i] -ne $want[$i]) { throw ('Skyline records MOVED: bank {0} differs from gen/sky_data.s at +0x{1:X4} (something is linked into _CODE_{0} before sky_data.s)' -f $b, $i) }
+    }
+}
+Write-Host ('CHK skyline records at the start of banks 1-3: ' + (($SkyBanks | ForEach-Object { 'bank {0} {1} B' -f $_, $skyBytes[$_].Count }) -join ', '))
+# Stage 7: bank 3 also holds the sound code (snd.s), entered only through the fixed-bank trampoline _snd_call
+$sndEntry = Sym 'snd_entry'
+if ($sndEntry -lt 0x38000 -or $sndEntry -ge 0x3C000) { throw ('snd_entry at 0x{0:X5}, not in PRG bank 3' -f $sndEntry) }
+foreach ($n in '_snd_call', '_snd_frame_call', '_snd_msg_call') {
+    $sndCall = Sym $n
+    if ($sndCall -lt 0xC000 -or $sndCall -ge $RoadTabBase) { throw ('{0} at 0x{1:X5}, not in the fixed bank' -f $n, $sndCall) }
+}
 # Stage 6 step 4c: bank 6 = the map / text bulk code (src/nes/mapscreen.s, gen/map_screen_data.s), entered through the
 # _FIXHI trampoline _b6_call (mode table in mapscreen.s).  Bank placement only: no mapper change.
 $b6Entry = Sym 'b6_entry'
@@ -317,7 +348,7 @@ foreach ($a in $areas | Where-Object { $_.Size -gt 0 -and $_.Addr -ge 0x8000 } |
     Write-Host ('       {0,-14} 0x{1:X5}  {2,5} bytes' -f $a.Name, $a.Addr, $a.Size)
 }
 Write-Host ('BANK0 _ROADINIT {0} bytes ({1} free in bank 0)' -f $init.Size, (0x4000 - $init.Size))
-Write-Host ('BANKS skyline/mesa sets: ' + (($SkyBanks | ForEach-Object { 'bank {0} {1} used / {2} free' -f $_, $skyUse[$_], (0x4000 - $skyUse[$_]) }) -join '; ') + ('; bank {0} sprite sets {1} used / {2} free; bank {3} roadside {4} used / {5} free; bank 6 map/text {6} used / {7} free' -f $SprBank, $skyUse[$SprBank], (0x4000 - $skyUse[$SprBank]), $RsBank, $skyUse[$RsBank], (0x4000 - $skyUse[$RsBank]), $skyUse[6], (0x4000 - $skyUse[6])))
+Write-Host ('BANKS skyline/mesa sets (bank 3 + sound): ' + (($SkyBanks | ForEach-Object { 'bank {0} {1} used / {2} free' -f $_, $skyUse[$_], (0x4000 - $skyUse[$_]) }) -join '; ') + ('; bank {0} sprite sets {1} used / {2} free; bank {3} roadside {4} used / {5} free; bank 6 map/text {6} used / {7} free' -f $SprBank, $skyUse[$SprBank], (0x4000 - $skyUse[$SprBank]), $RsBank, $skyUse[$RsBank], (0x4000 - $skyUse[$RsBank]), $skyUse[6], (0x4000 - $skyUse[6])))
 if (Test-Path (Join-Path $genSrc 'spr_gen.json')) {
     $sg = Get-Content (Join-Path $genSrc 'spr_gen.json') -Raw | ConvertFrom-Json
     $mx = ($sg.sets.PSObject.Properties.Value | Measure-Object -Property tiles -Maximum).Maximum

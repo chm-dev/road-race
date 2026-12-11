@@ -14,8 +14,13 @@
 ; $A8CA overrev_check, $BB22 and the rpm digits stay in dash.s _ds_every (later in the frame: nothing in between
 ; writes their inputs _ds_ac, TRIG0, $1F, $02, $19, $1B).
 ; NES deviations (no behaviour change): PORTA = _rd_porta, TRIG0 = pad A (_rd_pad bit7: pressed = 1, the Atari's 0),
-; the SMC rpm lookup LDA $14xx,Y = _T1400 + tab_10A6[gear] + (speed & tab_9373[gear]) (max $62, no carry); the POKEY
-; sound stores (AUDF1/AUDC1) are left out (sound stage); $A8F4 beep $03 = #$8F stays out (sound stage).
+; the SMC rpm lookup LDA $14xx,Y = _T1400 + tab_10A6[gear] + (speed & tab_9373[gear]) (max $62, no carry).
+; Stage 7: the driving sound of channel 1 is stored at the Atari's own points into the virtual POKEY of snd.s
+; (_snd_pk+0, +1 = AUDF1, AUDC1): $A743-$A761 skid,
+; $A77C / $A792 / $A7EE engine pitch, $A891 off-road / push noise, $A8A1 brake, $A8B3-$A8BF VOL (snow halving, $5C).
+; $A7 holds the distortion bits as on the Atari.  Channel 2 ($A6D2) is computed at the end of the frame by snd.s.
+; $A8F4 beep $03 = #$8F is dash.s _ds_every.  Checked against tools/atari_sound_model.py and the re_snd_* captures by
+; tools/host_sound.py.
 ; Stage 5 step 4: collisions $A319-$A39E (coll.s, called from L_A317) and the skid tick $A5AD (at L_A5AD).
 ; NOT carried over (later steps): $A572 timer-0:00 gate (timer_out), $03 beep.  Car x $3F / steering mask $27: _rd_car_x
 ; below ($B177-$B1D8).
@@ -27,6 +32,7 @@
         .globl  g_02, g_3F, g_26, g_5F, g_1F, g_19, g_1B, g_20, g_23, g_5C, g_5D, g_69, g_29, g_27, g_5E
         .globl  g_1E, g_12, g_25, g_2A, g_1C, g_15
         .globl  _coll_call, g_02
+        .globl  _snd_pk, g_77, _rd_a6d2, _rd_eng
 
         .area _ROADINIT
 
@@ -93,7 +99,7 @@ L_A5A1: lda     #0x00                   ; stopped (or pushing): gear 0, push sta
         sta     g_1B
 L_A5AD:
         ; A5AD skid tick (every 8 frames; every path of car_dead_check arrives here): $69 low nibble counts down, then the
-        ; skid ends.  A5BF tod, A603 tune, A6D2 road sound: not carried over
+        ; skid ends.  A5BF tod, A603 tune: not carried over
         lda     g_02                    ; frame_ctr & 7
         and     #0x07
         bne     tk_done
@@ -104,6 +110,8 @@ L_A5AD:
         beq     tk_done
 tk_dec: dec     g_69
 tk_done:
+_rd_a6d2::                              ; $A6D2: where the Atari computes channel 2 (snd.s snd_road_rule; tests)
+_rd_eng::                               ; $A72A
         ; ---- A72A rpm $AC
         ldx     g_1F
         lda     *g_5F
@@ -116,22 +124,56 @@ L_A734: and     sp_9373,x               ; A734 / A737-A73E SMC: LDA $1400 + tab_
         tay
         lda     _T1400,y
 L_A741: sta     _ds_ac
-        lda     g_69                    ; A743 skid: rpm without the lug override, nothing else (A747-A761 sound)
+        lda     g_69                    ; A743 skid: rpm without the lug override, nothing else runs
         beq     L_A77A
+        bmi     1$                      ; A747-A761 skid sound: Y = volume, X = pitch, A = distortion
+        ldy     #0x0F                   ; hazard hit
+        ldx     #0x1A
+        lda     #0x20
+        bne     3$
+1$:     and     #0x0F
+        cmp     #0x09
+        bcc     2$
+        tay                             ; fade: volume n, pitch n ^ $0F
+        eor     #0x0F
+        tax
+        lda     #0x00
+        beq     3$
+2$:     ldy     #0x05
+        ldx     #0x0A
+        lda     #0xC0
+3$:     sta     *0xA7
+        stx     _snd_pk+0
+        lda     g_02                    ; $78 = frame parity
+        and     #0x01
+        ora     _snd_pk+0
+        sta     _snd_pk+0               ; A754
+        tya                             ; not halved on snow
+        and     g_5C
+        and     #0x0F
+        ora     *0xA7
+        sta     _snd_pk+1               ; A75E
         jmp     L_A8C2
-L_A77A: txa                             ; A785 (A77A-A783: engine sound)
+L_A77A: lda     #0x20                   ; A77F distortion of the engine
+        sta     *0xA7
+        lda     _ds_ac                  ; A77A AUDF1 = rpm
+        sta     _snd_pk+0
+        txa                             ; A785
         beq     L_A797
         lda     *g_5F
         cmp     sp_1098,x
         bcs     L_A797
         lda     sp_10B5,x               ; A78F lug rpm
         sta     _ds_ac
+        sta     _snd_pk+0               ; A792
 L_A797: bit     g_5C                    ; A797 attract: creep to #$46
         bmi     L_A7B2
         lda     #0x46
         cmp     *g_5F
         bcs     L_A7A4
-L_A7A1: jmp     L_A8C2                  ; (A8B9: sound)
+L_A7A1: lda     #0x20                   ; A8B9 with $5C = 0: AUDC1 = $20
+        sta     _snd_pk+1
+        jmp     L_A8C2
 L_A7A4: lda     g_02
         and     #0x07
         bne     L_A7A1
@@ -148,8 +190,10 @@ L_A7B9: bit     g_20                    ; at the pump: nothing
         jmp     coast_or_brake
 L_A7C4: bpl     L_A7D5                  ; pushing
         jsr     sp_7B50
-        jsr     sp_offroad_gate         ; A7C9 (BCS A7D1 / JMP A891: sound only)
-L_A7D1: jmp     L_A8C2
+        jsr     sp_offroad_gate         ; A7C9
+        bcs     L_A7D1
+        jmp     snd_noise               ; A7CE
+L_A7D1: jmp     snd_v0                  ; A7D1: volume 0 (pump, push, dead engine)
 L_A7D5: lda     g_12                    ; shift lock
         beq     L_A7DE
         dec     g_12
@@ -162,6 +206,7 @@ L_A7DE: lda     _rd_porta               ; A7DE PORTA: exactly up
         bpl     L_A7F5
         lda     #0x13                   ; A7EC fire held: no shift, rpm forced high
         sta     _ds_ac
+        sta     _snd_pk+0               ; A7EE
         bne     throttle
 L_A7F5: lda     #0x2A                   ; fire released: lock 42 frames, gear +1 below 3
         sta     g_12
@@ -180,12 +225,16 @@ L_A809: lda     *g_5F
         beq     L_A817
         cmp     #0x13
         bne     L_A81E
-L_A817: jsr     sp_offroad_gate         ; (BCS A824 / BCC A891: sound only)
-        jmp     L_A8C2
+L_A817: jsr     sp_offroad_gate
+        bcc     1$
+        jmp     snd_v7                  ; A81A
+1$:     jmp     snd_noise               ; A81C
 L_A81E: bcs     coast_or_brake          ; above #$13: off-road slow
 L_A820: cmp     #0x78                   ; absolute cap
-        bcs     L_A853
-        lda     *g_5F                   ; A827
+        bcc     L_A827
+        jmp     snd_v7                  ; A824: at the cap the engine is quieter
+L_A827: lda     *g_5F                   ; A827
+        ldy     #0x0F                  ; A829 accelerating: full volume
         ldx     g_1F
         beq     L_A834
         cmp     sp_109B,x
@@ -202,7 +251,7 @@ L_A834: lda     g_02                    ; every 4 frames below the gear's cap
         sta     g_1E
         bcc     L_A853
         inc     *g_5F
-L_A853: jmp     L_A8C2
+L_A853: jmp     snd_vol                 ; A8B3 (Y = $0F from $A829)
 L_A856: lda     g_02                    ; lugging: +1 every 16 frames
         and     #0x0F
         bne     L_A853
@@ -212,24 +261,62 @@ coast_or_brake:                         ; A860
         lda     *0xCA
         and     #0x20
         beq     L_A86D
-        jmp     L_A8C2                  ; coast (A866-A86A: sound only)
+        bit     g_1B                    ; A866 coast; a dead engine is silent
+        bvs     snd_v0
+        bvc     snd_v7
 L_A86D: bit     g_25
         bmi     L_A877
         lda     *g_5F
-        beq     L_A8C2
+        beq     snd_v7
         bne     L_A8A1
 L_A877: jsr     sp_offroad_gate         ; off road
-        bcs     L_A8C2                  ; (A87A-A87E: sound only, C kept)
+        ldy     #0x07                   ; A87A-A87E: volume 0 if $1B != 0 (C kept)
+        lda     g_1B
+        beq     1$
+        ldy     #0x00
+1$:     bcs     snd_vol
         lda     *g_5F
         cmp     #0x14
         bcs     L_A88D
         bit     _rd_pad                 ; A888 TRIG0: fire held below #$14 -> no loss
-        bmi     L_A8C2
+        bmi     snd_noise
 L_A88D: dec     *g_5F
         dec     *g_5F
-        jmp     L_A8C2
+snd_noise:                              ; A891 off road / push scrape: pitch from the speed (after the -2)
+        lda     *g_5F
+        lsr     a
+        lsr     a
+        lsr     a
+        eor     #0x0F
+        clc
+        adc     #0x1F
+        sta     _snd_pk+0
+        lda     #0x80
+        sta     *0xA7
+        ldy     #0x0F
+        bne     snd_vol
 L_A8A1: jsr     sp_auto_gear            ; brake: gear from the speed before the -1
         dec     *g_5F
+        lda     g_02                    ; A8A6 AUDF1 = $0A | $78
+        and     #0x01
+        ora     #0x0A
+        sta     _snd_pk+0
+        lda     #0xC0
+        sta     *0xA7
+        ldy     #0x08
+        bne     snd_vol
+snd_v0: ldy     #0x00
+        beq     snd_vol
+snd_v7: ldy     #0x07
+snd_vol:                                ; A8B3 VOL: Y = POKEY volume
+        tya
+        bit     g_77                    ; snow: half the volume (the previous frame's $77, as the Atari)
+        bvc     1$
+        lsr     a
+1$:     and     g_5C
+        and     #0x0F
+        ora     *0xA7                   ; A8BD distortion
+        sta     _snd_pk+1
 L_A8C2: lda     *g_5F                   ; A8C2 clamp
         bpl     _rd_speed_end
         lda     #0x00

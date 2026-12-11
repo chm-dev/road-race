@@ -5,6 +5,18 @@ Each entry: who reported it and when, what happens, the cause once known, and wh
 
 # BUGS
 
+- [ ] **No sound when a leg is finished** (user, 2026-12-11, playtest). Not built yet (sound step d: WELCOME / SORRY
+  tunes). Top priority.
+- [x] **FEATURE: S7 leg-finish tunes** (2026-12-11): WELCOME on arrival, SORRY on timeout (`snd.s` `snd_tune`). Confirmed by the user.
+- [~] **FEATURE: S7 sound steps a-c** (agent, 2026-12-11; `docs/STAGE7_SOUND_BUILD.md`): engine, road/traffic, brake, off
+  road, skid, beeps, siren, blown engine, pump. Not confirmed in play.
+- [ ] **FEATURE: driving messages** (GAS ON LEFT/RIGHT etc.) (user, 2026-12-11): second priority.
+- [ ] **FEATURE: select starting time on the map before the first race** (user, 2026-12-11): third priority; not built yet.
+- [ ] **Map screen gets broken after a leg is finished** (user, 2026-12-10). DEFERRED by the user: fix after Stage 7 sound
+  is done. Happens after every leg (user): a large centre part of the map looks shifted or replaced with garbage and
+  distortions; the screen is still usable. No screenshot. Cause not yet investigated.
+  **Repro (user):** race, press START to jump near the city, then drive to the real arrival. The map after SELECT+A
+  (debug end of leg) is fine, so suspect the real arrival path (tune frames, then the map), not the map upload alone.
 - [~] **FEATURE: S6-2b race end, standings, name entry, route view, U.S. Tour** (agent, 2026-12-10, `roms/road_race.nes`;
   user decisions in `docs/STAGE6_RACE_END_DESIGN.md`, build and checklist in `docs/STAGE6_RACE_END_BUILD.md`). Built, NOT
   play-tested (deferred by the user until sound is built, 2026-12-10). Real arrival now ends a leg; SELECT on the map opens the route view; START and SELECT+A are the only debug

@@ -6,11 +6,12 @@
 ; Atari routines carried over line by line (docs/atari_disasm_a000_bfff.txt, same 6502):
 ;   pump_fill  $A98E-$A9C1 (mode 0): at the pump ($20 bit6), every 8 frames: blown engine ($19 bit7) -> $19 >>= 1 and
 ;              the beep $FF; beep ($03 & $7F) == 0 -> beep 1, fuel +1; fuel >= $29 -> $20 = ($20 & $BF) | $20, $19 = 0.
-;   beep count $BDCD-$BDD6 (mode 0, VBI part): DEC $03 while $03 & $7F != 0. The beep SOUND is not here (Stage 7).
+;   (the beep count $BDCD-$BDD6 and the sound of $03 are the VBI part of snd.s, Stage 7: after this fill in the same
+;   frame, as on the Atari.)
 ;   pump_entry $B3CA-$B40E (mode 1, the roadside placement's exits): the station test and the entry.
 ;
 ; Calls: road_live.s _rd_frame. Mode 0 after _ds_every (the Atari order: dead check, fuel burn, then the fill);
-; called only when $20 bit6 is set or $03 & $7F != 0 (the caller's early-out). Mode 1 after _rs_place_call on the
+; called only when $20 bit6 is set (the caller's early-out). Mode 1 after _rs_place_call on the
 ; placement frames with $5D = 0 (the Atari's B282 skips the placement and the entry on tune frames).
 ;
 ; Trampoline (_FIXHI, as _map_call): A = mode -> _pump_mode; bank 5 mapped; _pump_run; bank 0 restored. X and Y kept.
@@ -26,8 +27,8 @@ PUMP_BANK = 5
 
         .area   _BSS
 _pump_mode::    .ds 1                   ; trampoline mode: 0 = beep count + fill, 1 = pump_entry (placement exit)
-_pump_beep::    .ds 1                   ; Atari $03 beep_timer: counted down by the VBI; the repair and the fill use it.
-                                        ; No sound here (Stage 7): the pump's timing only.
+_pump_beep::    .ds 1                   ; Atari $03 beep_timer: set here (repair, fill) and by dash.s, map.s, race.s,
+                                        ; stctl.s; counted down and heard in snd.s snd_vbi
 
 ; =====================================================================================================
 ; trampoline (fixed bank, _FIXHI). Bank switch as _map_call (map.s) and _rs_place_call (roadside.s).
@@ -63,14 +64,9 @@ _pump_run::
         jmp     pump_tick
 pr_1:   jmp     pump_entry
 
-; ---- mode 0: the VBI beep count (Atari $BDCD: DEC $03 while $03 & $7F != 0), then pump_fill ($A992-$A9C1).
-; The count comes first in the frame, as the VBI does on the Atari; the fill is the logic part (after the dead check).
+; ---- mode 0: pump_fill ($A992-$A9C1), after the dead check
 pump_tick:
-        lda     _pump_beep              ; BDCD LDA beep_timer / AND #$7F / BEQ
-        and     #0x7F
-        beq     pt_1
-        dec     _pump_beep              ; BDD4 DEC beep_timer
-pt_1:     bit     g_20                    ; A98E BIT $20 / A990 BVC: fill only at the pump ($20 bit6)
+        bit     g_20                    ; A98E BIT $20 / A990 BVC: fill only at the pump ($20 bit6)
         bvc     pt_9
         lda     g_02                    ; A992 LDA frame_ctr / AND #$07 / BNE: every 8 frames
         and     #0x07

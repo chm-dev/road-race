@@ -22,7 +22,7 @@ const PAD = { A: 0x80, B: 0x40, SEL: 0x20 };        // B = the stick DOWN in the
 const SYM = symbolsFromNoi(NOI);
 const S = n => requireSymbol(SYM, n);
 const ZP = [0x00, 0x80];                              // zero page block read per frame
-const RAM = [0x0300, 0x04A0];                         // RAM block read per frame (all the RAM variables below are inside)
+const RAM = [0x0300, 0x0600];                         // RAM block read per frame (all the RAM variables below are inside)
 
 const FIELDS = () => ({
     '02': S('g_02'), '2F': S('g_2F'), '5C': S('g_5C'), '5D': S('g_5D'), '5F': S('g_5F'), '69': S('g_69'),

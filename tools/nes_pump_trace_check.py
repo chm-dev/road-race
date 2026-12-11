@@ -32,7 +32,13 @@ def step(prev: dict, cur: dict, off: int, q: int) -> tuple[dict, list[str]]:
     inp = {"spd": prev["5F"], "2E": prev["2E"], "25": prev["25"], "3F": prev["3F"], "26": prev["26"],
            "7B": prev["7B"], "69": prev["69"], "21": prev["21"], "5D": prev["5D"], "5C": prev["5C"]}
     place = (((cur["2F"] >> 7) & 1) ^ q) == 0
-    pm.frame(st, inp, (cur["02"] + off) & 0xFF, place)
+    # Stage 7: the $03 count is the VBI part of snd.s, at the END of the NES frame (after the fill, as on the Atari)
+    pm.car_dead_check(st, inp)
+    pm.overrev_reset_stopped(st, inp)
+    pm.pump_fill(st, (cur["02"] + off) & 0xFF)
+    if place and inp["5D"] == 0:
+        pm.pump_entry(st, inp)
+    pm.beep_vbi(st)
     st["5F"] = inp["spd"]
     bad = []
     for c in COMPARE:
@@ -114,7 +120,7 @@ def main(argv: list[str]) -> int:
         # call-site evidence (counts, not per sample: Mesen samples are mid-frame, _rd_nbegin != _rd_nend in most
         # samples). The exec hook in tools/nes_pump_trace.mjs counts the trampoline calls by mode (A). Mode 1 (entry)
         # runs on every placement frame ($2F bit7 clear, $5D = 0): the count must equal that frame count exactly.
-        # Mode 0 runs on every frame with $20 bit6 (plus beep-only frames after a fill end).
+        # Mode 0 runs on every frame with $20 bit6.
         place_n = sum(1 for s_ in samples if ((s_["2F"] >> 7) & 1) == 0 and s_["5D"] == 0)
         bit6_n = sum(1 for k_ in range(len(samples)) if (samples[k_]["20"] & 0x40) or (k_ > 0 and samples[k_ - 1]["20"] & 0x40))
         calls = calls_of(data, name)

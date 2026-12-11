@@ -17,7 +17,7 @@
 
         .globl  st_open_final, st_screen_frame, st_map_input
         .globl  st_name, st_cur, st_ch, st_touch, st_phase, st_view, st_dirty, st_lock, st_arm
-        .globl  g_screen, g_AE, g_route, g_newgame, g_5C, _map_req, _rd_pad, _rd_pad_prev
+        .globl  g_screen, g_AE, g_route, g_newgame, g_5C, _map_req, _rd_pad, _rd_pad_prev, _pump_beep
 
 PAD_A     = 0x80
 PAD_B     = 0x40
@@ -173,6 +173,11 @@ sv_b:   txa
 ; ---- name entry
 sf_entry:
         txa
+        and     #(PAD_A | PAD_B | PAD_START)   ; $BC4B: the key click, once per accepted character, delete or field end
+        beq     1$
+        lda     #2
+        sta     _pump_beep
+1$:     txa
         and     #PAD_A
         bne     se_a
         txa
