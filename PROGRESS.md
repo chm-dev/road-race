@@ -467,3 +467,6 @@ Revert = session 15f (white / black writes in map.s pz_draw and the old planes i
 
 ### 2026-12-11 - final standings exit
 - User: everything else listed as open is done or accepted. Final standings prompt is now flashing PRESS START TO EXIT; START soft-resets to attract (`stctl.s`, `standings.s`, `nes_standings_gen.py`). ROM rebuilt, awaiting playtest.
+
+### 2026-12-11 - NES accepted; docs handover
+- User play-tested everything. Open BUGS&FEATS entries closed and the file moved to `archive/nes/`; fresh root file. HANDOFF reduced to next steps: full regression, GB planning, then NES docs cleanup.
