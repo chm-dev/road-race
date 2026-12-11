@@ -4,7 +4,7 @@
 
 Reference: the expected pixels are drawn with the MOCKUP's own routine (tools/nes_map_mockups.py draw_text, OS font)
 from the Atari strings, independently of the NES tile tables.  The NES side is the VRAM nametable of a Mesen trace,
-rendered with the generator's $0000 table (which tools/nes_map_screen_2x1_check.py compares with CHR-RAM).
+rendered with the generator's $0000 table.
 
   host     (no emulator)  the generator's name / template tiles against every Atari RAM dump with a map text, and the
            expected band against shots/map_scale2/C_2x2_smalltext_legend.png (its rows at y 8, 24, 32, 40, 48; here

@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { callTool, readBytes, writeBytes, symbolsFromNoi, requireSymbol, sleep } from './mcp_client.mjs';
-import { ROOT, startMesen, stopMesen, hardResetPaused } from './nes_probe.mjs';
+import { ROOT, startMesen, stopMesen, hardResetPaused, exitAttract, startLeg } from './nes_probe.mjs';
 
 const [ROM1, ROM0] = [process.argv[2], process.argv[3]];
 const SHOTS = process.argv[4] || path.join(ROOT, 'shots', 'oam_m1');
@@ -27,7 +27,10 @@ async function shots(rom, tag, junk) {
     await sleep(1500);
     await callTool('mesen_playback', { action: 'pause' });
     await hardResetPaused();
-    await step(90);
+    await step(90);                    // the ROM boots into the attract demo
+    await exitAttract(S);              // -> map pending
+    await startLeg(S);                 // -> driving: the demo clears g_17 every frame, so the radar light "on"
+                                       //   state is only capturable here
     await writeBytes(S('rd_test_ctl'), [1]);
     await writeBytes(S('rd_test_pad'), [0]);
     await step(60);

@@ -81,6 +81,11 @@ Mockups: `tools/nes_standings_mockups.py` -> `shots/standings_mock/` (`layout_b`
 3. **Picker:** letter spins in place (Up/Down), A next, B delete, START finishes early (deviation). Set: A-Z, 0-9, space,
    period, hyphen. Date: 4 digits.
 4. **SELECT:** map screen only; B cancels back to the map with the race untouched (deviation). Y/N = D-pad Up/Down.
+   - **2026-12-11 update (user decision, do not reopen):** the route view opens on **START release** — `st_map_input`
+     (`stctl.s`) checks `PAD_START`: hold START to arm (`st_arm`), release while the player game runs (`g_5C` bit 7)
+     opens the view. The code is the truth; the SELECT trigger in this line and in S7 above (and the old `sm_sel`
+     label / header comment) is superseded. The view's own controls are unchanged: Up = new game on the shown route,
+     Down/Start = next route, B = back.
 5. **Debug helpers:** keep START (jump near the city) and SELECT+A (end the leg), both while driving only; remove
    SELECT+Left/Right (hour), +Up (message), +Down (fuel), +B (radar). `_rd_skip_state` must not run on pending frames.
 6. **Tour without route marks** for now.

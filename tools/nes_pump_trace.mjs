@@ -3,8 +3,9 @@
  *
  *   node tools/nes_pump_trace.mjs            # starts its own MesenCE-MCP on :9100 and stops only that PID
  *
- * Sequence (as tests/nes_map_probe.mjs): hard reset, test hook on (_rd_test_ctl = 1), stick down picks a destination,
- * SELECT+A starts the leg, the car settles. Then two scenarios, poked at the pump (the entry itself is not poked: it
+ * Sequence (as tests/nes_map_probe.mjs): hard reset, a few boot frames, attract demo ended (exitAttract: SELECT tap,
+ * test hook _rd_test_ctl = 1), stick down picks a destination, a plain A edge starts the leg, the car settles.
+ * Then two scenarios, poked at the pump (the entry itself is not poked: it
  * is evaluated by the code from the live $2E/$21/$25/$3F/$26/$7B/$69 values):
  *   A  fuel fill:   $20 = $41 (at the pump), $23 = 0, $19 = 0, beep 0, speed 0, 340 frames (41 steps x 8 = 328)
  *   B  engine fix:  $20 = $41, $23 = $26, $19 = $80 (blown), beep 0, speed 0, 160 frames
@@ -16,7 +17,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { callTool, readBytes, writeBytes, symbolsFromNoi, requireSymbol, stepFrames } from '../tests/mcp_client.mjs';
-import { ROOT, ROM, NOI, startMesen, stopMesen, loadRom, hardResetPaused } from '../tests/nes_probe.mjs';
+import { ROOT, ROM, NOI, startMesen, stopMesen, loadRom, hardResetPaused, exitAttract } from '../tests/nes_probe.mjs';
 
 const PAD = { A: 0x80, B: 0x40, SEL: 0x20 };        // B = the stick DOWN in the map probe's naming (tests/nes_map_probe.mjs)
 const SYM = symbolsFromNoi(NOI);
@@ -61,14 +62,14 @@ async function main() {
     try {
         await loadRom();
         await hardResetPaused();
-        await writeBytes(S('_rd_test_ctl'), [1]);
-        await setPad(0);
+        await stepFrames(90);                         // the ROM boots into the attract demo; rd_reset runs first
+        await exitAttract(S);                         // -> map pending with the boot default pick (test hook on)
         await setPad(PAD.B);                          // stick down: pick a destination (map.s)
         await stepFrames(40);
         await setPad(0);
         await stepFrames(5);
-        await setPad(PAD.SEL | PAD.A);                // SELECT+A: start the leg
-        await stepFrames(1);
+        await setPad(PAD.A);                          // plain A edge: start the leg (map.s map_frame mf_in)
+        await stepFrames(2);
         await setPad(0);
         await stepFrames(120);                        // the leg settles (sets the state the pump reads)
         // persistent exec hook on the trampoline entry: counts the calls by mode (A) into $07E0-$07E3 (no ROM symbol there)

@@ -18,7 +18,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { callTool, readBytes, writeBytes, symbolsFromNoi, requireSymbol } from './mcp_client.mjs';
-import { ROOT, NOI, startMesen, stopMesen, loadRom } from './nes_probe.mjs';
+import { ROOT, NOI, startMesen, stopMesen, loadRom, exitAttract, startLeg } from './nes_probe.mjs';
 
 const OUT = process.argv[2] || path.join(ROOT, 'build', 'coll_contact.json');
 const SYM = symbolsFromNoi(NOI);
@@ -110,7 +110,10 @@ async function main() {
     try {
         await loadRom();
         await hardResetPaused();
-        await step(90);
+        await step(90);                    // the ROM boots into the attract demo
+        await exitAttract(S);              // -> map pending
+        await startLeg(S);                 // -> driving: _coll_call runs on the logic frames (the demo never calls it)
+        // arm the collision probe, then drive (A held = throttle) and look for a contact
         const log = await callTool('mesen_run_lua_script', { code: probeLua(), waitMs: 500, persistent: true });
         if (!/coll probe armed/.test(log)) throw new Error(`collision probe did not arm: ${String(log).slice(0, 300)}`);
         await writeBytes(S('_rd_test_pad'), [PAD_A]);

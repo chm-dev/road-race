@@ -15,7 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { callTool, readBytes, writeBytes, symbolsFromNoi, requireSymbol, stepFrames, sleep } from '../tests/mcp_client.mjs';
-import { ROOT, ROM, NOI, startMesen, stopMesen, loadRom, hardResetPaused } from '../tests/nes_probe.mjs';
+import { ROOT, ROM, NOI, startMesen, stopMesen, loadRom, hardResetPaused, exitAttract } from '../tests/nes_probe.mjs';
 
 const PAD = { A: 0x80, B: 0x40, SEL: 0x20, UP: 0x08 };       // B = stick DOWN; UP = stick UP (14 -> 6, step 4e)
 const SYM = symbolsFromNoi(NOI);
@@ -103,6 +103,7 @@ async function main() {
         await stepFrames(90);
         await writeBytes(S('_rd_test_ctl'), [1]);
         await setPad(0);
+        await exitAttract(S);                         // the ROM boots into the attract demo: end it -> map pending
         await logFrames(log, addr, 120, 'boot_pending');
         dumps.pending_a = await ppuDump();
         dumps.pending_a_state = await state(addr);
@@ -171,6 +172,7 @@ async function mphMain() {
         await stepFrames(90);
         await writeBytes(S('_rd_test_ctl'), [1]);
         await setPad(0);
+        await exitAttract(S);                         // the ROM boots into the attract demo: end it -> map pending
         await stepFrames(120);
         await setPad(PAD.UP);
         await stepFrames(40);
@@ -234,6 +236,7 @@ async function textMain() {
         await stepFrames(90);
         await writeBytes(S('_rd_test_ctl'), [1]);
         await setPad(0);
+        await exitAttract(S);                         // the ROM boots into the attract demo: end it -> map pending
         await stepFrames(120);
         const st = {};
         for (const [k, n] of Object.entries({ k: 'g_status', rank: 'g_place', from: 'g_3C', to: 'g_3D' })) st[k] = (await readBytes(S(n), 1))[0];
@@ -303,6 +306,7 @@ async function placeMain() {
         await stepFrames(90);
         await writeBytes(S('_rd_test_ctl'), [1]);
         await setPad(0);
+        await exitAttract(S);                         // the ROM boots into the attract demo: end it -> map pending
         await stepFrames(120);
         for (let c = 0; c < PLACE_CASES.length; c++) {
             const pc = PLACE_CASES[c];
@@ -453,6 +457,7 @@ async function markerMain() {
         await stepFrames(90);
         await writeBytes(S('_rd_test_ctl'), [1]);
         await setPad(0);
+        await exitAttract(S);                         // the ROM boots into the attract demo: end it -> map pending
         await stepFrames(120);
         // every city for the arrow (the ring 13 cities on), then the (to, from) pairs of the Altirra screenshots:
         // map_flash A, B, C and cl_map
@@ -509,25 +514,46 @@ async function runToExec(address, before) {
     throw new Error(`breakpoint $${address.toString(16)} not reached; PC ${pc}`);
 }
 
-// Boot reference: reload the ROM while paused (it starts at frame ~1), step frame by frame and keep the last dump in
-// which NT0 is still the road's (rows 12-13 are the mesa set), i.e. the upload has not started, and _map_req is set.
+// Boot reference: all 32 KiB of CHR-RAM in the road_init state, before anything writes the map.  The ROM now boots
+// into the attract demo (2026-12-11), so the old marker (the first _map_req == 1 at boot) never fires - demo_boot
+// clears _map_req (map.s) and only a demo exit sets it again.  Instead, capture during the demo at the first frame
+// where the CHR $0000 table equals road_init's layout (map_rd_chr0 from gen/road_chr0_save.s, the same data
+// nes_map_chr_check.py derives): the demo never writes $0000 - its dashboard writes only $1000 tiles ~195-253 and
+// the road view scrolls NT0, not CHR - so this is a genuine pre-map reference.  Then end the demo (exitAttract) so
+// chrMain continues from the map-pending state.
 async function bootReference() {
-    const lines = fs.readFileSync(path.join(ROOT, 'src', 'nes', 'gen', 'road_init.s'), 'ascii').split(/\r?\n/);
-    const nt0 = [];
-    for (let i = lines.findIndex(l => l.startsWith('_rd_nt0::')) + 1; !lines[i].startsWith('_rd_nt1::'); i++) {
-        const m = /^\s*\.db\s+(.*)/.exec(lines[i]);
-        if (m) nt0.push(...m[1].split(',').filter(x => x.trim()).map(x => parseInt(x, 16)));
+    const rd = fs.readFileSync(path.join(ROOT, 'src', 'nes', 'gen', 'road_chr0_save.s'), 'ascii').split(/\r?\n/);
+    const chr0 = [];
+    for (let i = rd.findIndex(l => l.startsWith('map_rd_chr0::')) + 1; i < rd.length; i++) {
+        const m = /^\s*\.db\s+(.*)/.exec(rd[i]);
+        if (m) chr0.push(...m[1].split(',').filter(x => x.trim()).map(x => parseInt(x, 16)));
+        else if (rd[i].trim() && !rd[i].trim().startsWith(';')) break;
     }
+    // The expected $0000 table (4096 B): tiles 0-31 = map_rd_chr0, 32-121 = 0, 122-254 = map_rd_chr0 tile 0 repeated,
+    // 255 = 0.
+    const exp = new Array(4096).fill(0);
+    for (let i = 0; i < 512 && i < chr0.length; i++) exp[i] = chr0[i];
+    for (let n = 122; n < 255; n++) for (let k = 0; k < 16; k++) exp[16 * n + k] = chr0[k];
     const startFrame = /frame=(\d+)/.exec(await callTool('mesen_get_status'))[1];
+    // The demo arms a few dozen frames after reset and passes through _rd_demo == 2 (first frame, dm_prev = $FF,
+    // which suppresses button edges) before settling at == 1 (driving).  Wait for == 1 so the SELECT exit below
+    // (exitAttract) is seen by demo_frame's edge test.  The demo never writes CHR $0000, so the reference is still
+    // a genuine pre-map road_init state here.
+    let armed = -1;
+    for (let f = 0; f < 300; f++) {
+        if ((await readBytes(S('_rd_demo'), 1))[0] === 1) { armed = f; break; }
+        await stepFrames(1);
+    }
+    if (armed < 0) throw new Error(`attract demo never reached the driving state (reload started at frame ${startFrame})`);
     let ref = null, at = -1;
     for (let f = 0; f < 120; f++) {
+        const c0 = await readBytes(0x0000, 4096, 'NesChrRam');
+        if (c0.every((v, i) => v === exp[i])) { ref = await chrDump(); at = f; break; }
         await stepFrames(1);
-        if ((await readBytes(S('_map_req'), 1))[0] !== 1) { if (ref) break; continue; }
-        const nt = await readBytes(0x2000, 1024, 'NesPpuMemory');
-        if (nt.every((v, i) => (i >= 384 && i < 448) || v === nt0[i])) { ref = await chrDump(); at = f; }
     }
-    if (!ref) throw new Error(`no boot reference (reload started at frame ${startFrame})`);
-    console.log(`boot reference: reload at frame ${startFrame}, last pre-upload frame +${at}`);
+    if (!ref) throw new Error(`no boot reference (CHR $0000 never matched road_init; reload started at frame ${startFrame})`);
+    await exitAttract(S);                       // end the demo -> map pending (chrMain continues from there)
+    console.log(`boot reference: captured during the demo at +${at} frames (CHR $0000 == road_init), demo ended -> map pending`);
     return ref;
 }
 

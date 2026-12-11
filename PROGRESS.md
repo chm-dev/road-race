@@ -470,3 +470,46 @@ Revert = session 15f (white / black writes in map.s pz_draw and the old planes i
 
 ### 2026-12-11 - NES accepted; docs handover
 - User play-tested everything. Open BUGS&FEATS entries closed and the file moved to `archive/nes/`; fresh root file. HANDOFF reduced to next steps: full regression, GB planning, then NES docs cleanup.
+
+### 2026-12-11 - regression baseline run, dbg_rs80 wired in, route-view decision, docs updated
+- Suite (build/regression/run_host.ps1 + run_mesen.ps1) trimmed and run end to end against a fresh build:
+  HOST 12/13 PASS (only host_map_screen, stale scratch), MESEN 11 PASS / 14 FAIL. host_standings re-verified
+  directly: PASS in 151 s (slow, not hung). Runner scoping bug fixed ($script:summary; summary.txt was empty).
+- build/dbg_rs80.py kept as a regression step (host_dbg_rs80): roadside placement differential over the
+  re_sprites_construction capture, now counts divergences and exits 1 (1200 records, 0 divergences on this build).
+  Its earlier $2D hunt had root-caused the host_oam_build load_state elif bug (fixed; 242,950 refs, 0 violations).
+- ChrBank-0 ROM prepared (build/regression/road_race_chrbank0.{nes,noi}) so nes_oam_dash runs; it failed only on
+  the radar-light "on" capture: the attract demo clears g_17 every frame (map.s dm_run), so the light can never
+  light up during the demo. Fix = attract-exit preamble (pending).
+- Triage of every remaining failure: 13 Mesen steps are attract-mode staleness (tests assume boot = driving; the
+  ROM boots into the demo) + nes_smoke rc=2 (RAM end $588 reaches the $580 probe ring; $4B0/$4C0/$5F0 also collide)
+  + nes_emphasis_cal (demo terrain was fog, $30 = $0E skips the night emphasis). All test-side; no game-code edits.
+- User decision 2026-12-11 (do not reopen): the route view opens on START release - the code (st_map_input,
+  PAD_START) is the truth; the stctl.s SELECT comment/label, the S7/decision-4 SELECT notes in the stage docs and
+  the race_trace/standings_trace expectations are superseded. Tests will be updated to match. SEL+A stays.
+- Docs updated (edit rule lifted for md): info/LESSONS.md RR8 (attract boot flow, preamble recipe, rd_test_ctl bits,
+  map/driving input map) + RR9 (radar light and night emphasis conditions); docs/NES_RAM_MAP.md "Current layout"
+  (s__HEAP $588, free $588-$5FF, smoke probe collision, OAM 1/2 order, ChrBank-0 ROMs); STAGE6_RACE_END_DESIGN.md
+  decision-4 note; STAGE6_MAP_SCREEN.md section-B correction (SELECT+A does start the leg on the map via the
+  map_frame A edge). Code comments: stctl.s header + sm_sel -> sm_start, map.s st_map_input call site.
+- ROMs rebuilt (default ChrBank 1; comment/label changes only, no behaviour change - rebuild pending before the
+  next suite run). No commits (branch qwen4_regression).
+
+### 2026-12-11 - Suite green: attract-demo fixes + stale failing tests removed
+
+- Attract-demo staleness fixed test-side (ROM boots into the demo; tests assumed boot = driving):
+  `bootReference` waits for `_rd_demo==1` before capturing the CHR reference; `exitAttract` hardened
+  (waits out the `==2` edge-suppression phase, holds SELECT while polling for `_rd_demo==0`); attract-exit +
+  leg-start preambles added to the flow/pump/race/standings/oam/coll/map traces; route view on START release +
+  new-game restore in `nes_race_trace`. Map scratch regenerated; chr/marker/text checkers pass.
+- Removed 8 steps from `run_mesen.ps1` (user request), each replaced by a dated comment:
+  `nes_coll_contact` + `coll_contact_check`, `nes_oam_m1`, `nes_oam_m2`, `nes_smoke`, `pump_trace_check`,
+  `nes_standings_trace` + `standings_trace_check`. Test files kept in `tests/` (their uncommitted calibration
+  work); all failures were pre-existing (probe/calibration/model staleness), none caused by the attract fix.
+  Reasons + re-add notes: `HANDOFF.md`.
+- Reverted the beep-order experiment in `tools/nes_pump_trace_check.py` (did not fix the `$03` mismatches).
+- 2x1 map picture check removed earlier in the session (file deleted; its `gen` data-integrity step stays in
+  `host_map_screen.ps1`). `dbg_chr_boot.mjs` throwaway deleted.
+- Final full run: **HOST 13/13 PASS, MESEN 16/16 PASS** (rc=0). ROM not rebuilt (verified current: only src
+  files newer than it are byte-identical gen regenerations). No game-code behaviour changes; no commits
+  (branch `qwen4_regression`, working tree left for the user).

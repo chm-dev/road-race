@@ -122,7 +122,7 @@ png2asset (`-map -pack_mode nes -use_nes_attributes -noflip`) gives the same til
 | Tool | Purpose |
 |---|---|
 | `tools/nes_map_tiles_2x1.py`, `tools/nes_map_screen_2x1.py` | Current map generators (2x1 picture, centred 1:1 text, strings, flash colours, `MAP_COND_COL`) |
-| `tools/nes_map_screen_trace.mjs` | Mesen traces of the map (`default`, `text`, `place`, `mph`, `marker`; `start` / `real` are stale); checks `nes_map_screen_2x1_check.py`, `nes_map_marker_2x1_check.py`, `nes_map_chr_check.py` (road CHR restored). Host: `tests/host_map_tiles.ps1`, `host_map_text.ps1`, `host_map_screen.ps1` |
+| `tools/nes_map_screen_trace.mjs` | Mesen traces of the map (`text`, `place`, `mph`, `marker`, `chr`; `default` / `start` / `real` are stale); checks `nes_map_marker_2x1_check.py`, `nes_map_chr_check.py` (road CHR restored), `nes_map_text_2x_check.py`. Host: `tests/host_map_tiles.ps1`, `host_map_text.ps1`, `host_map_screen.ps1`. 2026-12-11: the default trace + `nes_map_screen_2x1_check.py` (2 x 1 picture) were removed at the user's request |
 | `tools/nes_flow_model.py`, `nes_flow_host.py`, `nes_flow_trace.mjs` + `nes_flow_trace_check.py` | Leg end / timer / default pick model and checks (`tests/host_flow.ps1`) |
 | `tools/atari_flow_trace.py` | S6-2b live Altirra captures (tune counter `/`, `, race end, rank with an ET tie, a played U.S. Tour with a revisit) -> `tests/data/atari_flow_s62b.json` + `build/state_trace_scratch/s62b_*`; arrivals / goal / ET / timeout / route by poke. About 10 min |
 | `tools/host_race.py` | S6-2b: `src/nes/race.s` / `map.s` / `flow.s` from the **built ROM** (bank 5) in the host 6502 vs `nes_flow_model.py` and the captures (run by `tests/host_flow.ps1`) |

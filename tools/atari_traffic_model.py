@@ -72,13 +72,15 @@ _OPS.update({0x86: ("STX", "zp", 3), 0x96: ("STX", "zpy", 4), 0x8E: ("STX", "abs
              0xE0: ("CPX", "imm", 2), 0xE4: ("CPX", "zp", 3), 0xEC: ("CPX", "abs", 4),
              0x24: ("BIT", "zp", 3), 0x2C: ("BIT", "abs", 4),
              0x4C: ("JMP", "abs", 3), 0x6C: ("JMP", "ind", 5), 0x20: ("JSR", "abs", 6), 0x60: ("RTS", "imp", 6),
+             0x40: ("RTI", "imp", 6), 0x9A: ("TXS", "imp", 2),
              0x48: ("PHA", "imp", 3), 0x68: ("PLA", "imp", 4), 0x08: ("PHP", "imp", 3), 0x28: ("PLP", "imp", 4)})
 for _c, _mn in ((0x10, "BPL"), (0x30, "BMI"), (0x50, "BVC"), (0x70, "BVS"), (0x90, "BCC"), (0xB0, "BCS"),
                 (0xD0, "BNE"), (0xF0, "BEQ")):
     _OPS[_c] = (_mn, "rel", 2)
-for _c, _mn in ((0x18, "CLC"), (0x38, "SEC"), (0xB8, "CLV"), (0xAA, "TAX"), (0xA8, "TAY"), (0x8A, "TXA"),
+for _c, _mn in ((0x18, "CLC"), (0x38, "SEC"), (0xB8, "CLV"), (0x58, "CLI"), (0x78, "SEI"),
+                (0xD8, "CLD"), (0xF8, "SED"), (0xAA, "TAX"), (0xA8, "TAY"), (0x8A, "TXA"),
                 (0x98, "TYA"), (0xE8, "INX"), (0xC8, "INY"), (0xCA, "DEX"), (0x88, "DEY"), (0xEA, "NOP")):
-    _OPS[_c] = (_mn, "imp", 2)
+    _OPS[_c] = (_mn, "imp", 2)          # CLI/SEI/CLD/SED: the host does not emulate the I/D flags (no-op)
 _PX = {"absx", "absy", "indy"}       # +1 on page cross for reads
 
 
@@ -199,6 +201,12 @@ class Cpu:
             elif mn == "CLC": self.c = 0
             elif mn == "SEC": self.c = 1
             elif mn == "CLV": self.v = 0
+            elif mn in ("CLI", "SEI", "CLD", "SED"): pass    # the host keeps no I/D flags
+            elif mn == "TXS": self.sp = self.x
+            elif mn == "RTI":
+                lo = self.pull(); hi = self.pull(); p = self.pull()
+                self.n = p >> 7; self.v = (p >> 6) & 1; self.z = (p >> 1) & 1; self.c = p & 1
+                self.pc = (hi << 8 | lo) & 0xFFFF
             elif mn == "NOP": pass
             elif mn == "PHA": self.push(self.a)
             elif mn == "PLA": self.a = self.nz(self.pull())

@@ -140,7 +140,9 @@ class Mapping:
         self.__dict__.update(kw)
 
 
-DEFAULT = Mapping()
+DEFAULT = Mapping(engine_mode='pulse+tri')    # what the built ROM ships (ENG_PULSE = 1 in snd.s: the engine pulse
+                                              # timer also runs the triangle an octave down); keep this in sync with
+                                              # src/nes/snd.s - the reference model must mirror the ROM
 
 
 def engine_period(f, k):
@@ -168,8 +170,10 @@ def buzz_period(f):
     return min(2047, int(round(cyc / 16)) - 1)
 
 
-def convert(v, m=DEFAULT, frame=0):
-    """virtual POKEY (F1,C1,F2,C2,F3,C3,F4,C4) -> APU state dict {p1,p2: (t, vol, duty), tri: t|None, noise: (idx, vol, short)}"""
+def convert(v, m=DEFAULT, frame=0, stale_p1=0):
+    """virtual POKEY (F1,C1,F2,C2,F3,C3,F4,C4) -> APU state dict {p1,p2: (t, vol, duty), tri: t|None, noise: (idx, vol, short)}
+    stale_p1: the pulse 1 period already in $4002/$4003 (a WELCOME octave branch with AUDF2 < 2 re-enables
+    pulse 1 at $7F without touching the period registers, so the ROM plays the previous period)."""
     f1, c1, f2, c2, f3, c3, f4, c4 = v
     p1 = p2 = tri = None
     noise = {}                          # priority -> (idx, vol, short)
@@ -181,10 +185,13 @@ def convert(v, m=DEFAULT, frame=0):
         if v3 or (v4 and d4 in pure):   # WELCOME (not a SORRY with a noise-ramp beep on channel 4: D2)
             if f1 >= 2:
                 tri = pure_tri(f1)
-            if v4 and f4 >= 2:
+            # pulse 1 = voice 4, or voice 2 at 25 % duty / volume 15 when its AUDF sits exactly one octave
+            # under voice 4 in 8-bit AUDF space (AUDF2 = 2 AUDF4 + 1 or + 2, wrapped): voice 2's 2nd
+            # harmonic is then voice 4, so both are heard. Not gated on AUDF4: the ROM never looks at it here.
+            if ((2 * f4 + 1) & 0xFF == f2 or (2 * f4 + 2) & 0xFF == f2) and v4:
+                p1 = (pure_pulse(f2), 15, 1) if f2 >= 2 else (stale_p1, 15, 1)
+            elif v4 and f4 >= 2:
                 p1 = (pure_pulse(f4), v4, 2)
-                if f2 - 2 * f4 in (1, 2):    # voice 2 an octave under voice 4: 25 % duty at voice 2 sounds both
-                    p1 = (pure_pulse(f2), 15, 1)
             src = (f3, v3)
             if m.tune_arp and v2 and f2 >= 2 and (frame & 1):
                 src = (f2, v2)

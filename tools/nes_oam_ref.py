@@ -252,9 +252,11 @@ class Builder:
         self.rs_app = 0                           # itself reads them from zp)
 
     # --- colour helpers
-    def nes(self, atari: int, day: bool, dk: bool = False) -> int:
+    def nes(self, atari: int, day: bool, dk: bool = False, hazard: bool = False) -> int:
         if dk:
-            return self.T.a2n_dk[atari >> 1]          # D42: darker day car colours (not the snow night)
+            v = self.T.a2n_dk[atari >> 1]          # D42: darker day car colours (not the snow night)
+            # ob_resolve: $00 is the road's grey - a hazard object in it would be invisible -> light grey $10
+            return 0x10 if hazard and v == 0x00 else v
         if atari & 0xFE == 0 and day:
             return 0x2D                           # D38: day Atari $00 -> grey $2D, black only at night
         return self.a2n[atari >> 1]
@@ -350,10 +352,11 @@ class Builder:
 
     def rs_colour(self, atari: int, day: bool, dk: bool) -> int:
         """NES colour of the roadside object: the traffic body rule, except that by day it is never black: where
-        _spr_a2n_dk gives $0F, greys ($22 < $10) take $00 and $10 / $C0 take $09."""
+        _spr_a2n_dk gives $0F, Atari $00 (the oil slick: $00 grey is the road itself) takes $2D, the other greys
+        ($22 < $10) take $00 and $10 / $C0 take $09."""
         v = self.nes(atari, day, dk)
         if dk and v == 0x0F:
-            v = 0x00 if atari < 0x10 else 0x09
+            v = 0x2D if atari == 0 else (0x00 if atari < 0x10 else 0x09)
         return v
 
     def rs_state(self, zp):
@@ -539,7 +542,7 @@ class Builder:
                 self.sprites_of(res, "traffic", k, d, y, x16, 0, 0, s0, cap)
                 continue
             c1 = zp[0x62 + k] if z32 == 0 else T.c2[(z32 & 7) * 8 + k]
-            want = self.nes(c1, day, dk)
+            want = self.nes(c1, day, dk, z32 != 0)          # hazard leg: ob_resolve lifts an invisible $00 to $10
             p, fb = self.alloc(slots, want, res, car_col)
             self.prev_pal = p
             self.sprites_of(res, "traffic", k, d, y, x16, p, 0, s0, cap)

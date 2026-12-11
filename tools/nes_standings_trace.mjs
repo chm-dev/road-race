@@ -1,6 +1,6 @@
 /*
  * nes_standings_trace.mjs - Stage 6 S5-S7: Mesen state / pixel trace of the BUILT ROM: final standings, name entry,
- * "press any key", route view (SELECT), and that the map and the road come back unchanged.
+ * "press any key", route view (START release), and that the map and the road come back unchanged.
  *
  *   node tools/nes_standings_trace.mjs        # starts its own MesenCE-MCP on :9100 and stops only that PID
  *   then: python -I -B tools/nes_standings_trace_check.py      (pixels of the screenshots)
@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { callTool, readBytes, writeBytes, symbolsFromNoi, requireSymbol, stepFrames } from '../tests/mcp_client.mjs';
-import { ROOT, NOI, startMesen, stopMesen, loadRom, hardResetPaused } from '../tests/nes_probe.mjs';
+import { ROOT, NOI, startMesen, stopMesen, loadRom, hardResetPaused, exitAttract } from '../tests/nes_probe.mjs';
 
 const PAD = { A: 0x80, B: 0x40, SEL: 0x20, START: 0x10, UP: 0x08, DOWN: 0x04, LEFT: 0x02, RIGHT: 0x01 };
 const SYM = symbolsFromNoi(NOI);
@@ -127,6 +127,7 @@ async function boot() {
     await poke('_rd_test_ctl', 1);
     await setPad(0);
     await step(4);
+    await exitAttract(S);                       // the ROM boots into the attract demo: end it -> map pending, new game
     return state();
 }
 async function startLeg() {
@@ -278,7 +279,7 @@ async function main() {
             await shotAt(name, 5);
         }
 
-        // ================= S7: SELECT on the map
+        // ================= S7: route view (START release) on the map, and SELECT+A as the leg-end shortcut
         s = await boot();
         s = await startLeg();
         s = await press(PAD.SEL | PAD.A, 30);
@@ -300,11 +301,11 @@ async function main() {
         s = await run(30);
         const race0 = RACE.map(f => s[f]);
         const map0 = await mapPicture();
-        await setPad(PAD.SEL); await step(30);
+        await setPad(PAD.START); await step(30);
         s = await state();
-        check('SELECT held: still the map', s.g_screen === 0);
+        check('START held: still the map', s.g_screen === 0);
         s = await run(30);
-        check('SELECT release: route view of the current route', s.g_screen === 2 && s.st_view === 1 && s.g_route === 1);
+        check('START release: route view of the current route', s.g_screen === 2 && s.st_view === 1 && s.g_route === 1);
         await shotAt('15_view_route1', 5);
         for (const [r, n] of [[2, '16_view_route2'], [3, '17_view_route3'], [4, '18_view_route4'], [1, '19_view_route1_again']]) {
             s = await press(PAD.DOWN, 30);
@@ -329,7 +330,7 @@ async function main() {
         const want = { 2: [0, 24, 4], 3: [6, 17, 4], 4: [0, 0x1B, 0], 1: [12, 11, 4] };
         for (const r of [2, 3, 4, 1]) {
             s = await boot();
-            await setPad(PAD.SEL); await step(3);
+            await setPad(PAD.START); await step(3);
             s = await run(30);
             for (let i = 1; i < (r === 1 ? 5 : r); i++) s = await press(PAD.DOWN, 24);
             await setPad(PAD.UP); await step(50);

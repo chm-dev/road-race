@@ -18,7 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { callTool, readBytes, writeBytes, symbolsFromNoi, requireSymbol } from './mcp_client.mjs';
-import { ROOT, NOI, startMesen, stopMesen, loadRom, hardResetPaused } from './nes_probe.mjs';
+import { ROOT, NOI, startMesen, stopMesen, loadRom, hardResetPaused, exitAttract, startLeg } from './nes_probe.mjs';
 
 const SHOTS = process.argv[2] || path.join(ROOT, 'shots', 'oam_m1');
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -85,7 +85,9 @@ async function main() {
     try {
         await loadRom();
         await hardResetPaused();
-        await step(90);
+        await step(90);                    // the ROM boots into the attract demo
+        await exitAttract(S);              // -> map pending (boot default pick)
+        await startLeg(S);                 // -> driving: the road view, the band and the car sprites are built
         // ---- 1. mapper writes while driving
         await writeBytes(S('rd_test_ctl'), [1]);
         await writeBytes(S('rd_test_pad'), [0x80]);

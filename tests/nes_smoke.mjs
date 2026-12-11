@@ -112,9 +112,14 @@ function ladderInSource() {
     const a = db('rd_gnd_a'), n = db('rd_gnd_n');
     return { a, n, ok: a.length === 4 && a.every((v, i) => GROUND_LADDER.get(v) === n[i]) && GROUND_LADDER.size === 4 };
 }
-const ENDBOX = 0x05F0;                  // Stage 5 step 2: logic end scanline per parity, u16 x 8 ($05F0-$05FF)
-const RING = 0x0580;                    // Stage 5 step 2: snapshot ring, 4 x SNAP + count ($0580-$05E8)
-const MASKBOX = 0x06F6;                 // D30 probe counters: $06F6-$06FF (free: dash queue ends $06EF, snapshot $06F0-$06F5)
+// 2026-12-11: game RAM grew to s__HEAP = $0588, so the old probe regions ($04B0/$04C0/$0580/$05F0) sit inside
+// game BSS.  All probe scratch now lives in the test-only page above the dash stripe queue ($0600-$06EF):
+//   RING $06F0-$0758 (4 x SNAP + count), XRING $0760-$077F (4 x XTRA), ENDBOX $0780-$078F,
+//   MASKBOX $0790-$0799, SNAP_DEST $07A0-$07B9, PAL63DIAG $07C0-$07C1.  (docs/NES_RAM_MAP.md "Current layout".)
+const ENDBOX = 0x0780;                  // Stage 5 step 2: logic end scanline per parity, u16 x 8 ($0780-$078F)
+const RING = 0x06F0;                    // Stage 5 step 2: snapshot ring, 4 x SNAP + count ($06F0-$0758)
+const MASKBOX = 0x0790;                 // D30 probe counters: $0790-$0799
+const PAL63DIAG = 0x07C0;               // pal63 diagnostic: first bad frame, u16 ($07C0-$07C1)
 
 // D20: horizon colours BG0 slots 1-3 the NES must show (VBI $BE72-$BECB), or null while $33 = 8
 let A2N = null;
@@ -196,18 +201,18 @@ const COUNTERS = ['pal179_bad', 'pal63_bad', 'msgcol_bad', 'msgcol_distinct', 'r
     'draw_bad', 'w2001_other', 'blink_bad', 'blink_off', 'builds', 'overrun_n', 'frames_78'];
 const CNT0 = NAMES.length * 4;
 // Stage 5 step 1: per logic frame snapshot at _ds_every_end (after speed.s and overrev_check, before the geometry
-// writes $26: what the Atari samples at $A929), written by the probe to free RAM $07EC-$07FF + $06F0-$06FF
+// writes $26: what the Atari samples at $A929), written by the probe to the test-only page $07A0-$07B9
 const SNAP = ['nb', '02', '5F', '1E', '1F', '12', '19', '25', '2A', 'AC', '1B', '1C', 'CA', '3F', '26', '69', '15', '20',
     '23', '5C', '5D', '3E', 'BB22', '8F10', 'porta', 'pad'];
-const SNAP_DEST = [...Array(20).keys()].map(i => 0x07EC + i).concat([...Array(16).keys()].map(i => 0x06F0 + i));
+const SNAP_DEST = Array.from({ length: SNAP.length }, (_, i) => 0x07A0 + i);
 const snapSym = n => n === 'nb' ? S('rd_nbegin') : n === 'AC' ? S('ds_ac') : n === 'CA' ? 0xCA : n === '8F10' ? S('ds_hposp3')
     : n === 'porta' ? S('rd_porta') : n === 'pad' ? S('rd_pad') : S(`g_${n}`);
 // Speed-model inputs of the collision decision ($A319-$A39E, atari_speed_model.py DEC_WATCH): $0F/$10 are the frame's
 // _coll results (BSS on the NES, not zero page: the old $0F/$10 watch read 0 and never excluded a contact).  Own ring at
-// $04C0 (2026-12-09: moved from $0490, the map port's BSS reached $0493; free RAM above s__HEAP, asserted in main;
-// $04B0-$04B1 is the pal63 diagnostic): 4 x XTRA.length bytes, same slot index as RING.
+// $0760 (test-only page above the dash queue, 2026-12-11: the old $04C0 sits inside game RAM now that s__HEAP = $0588;
+// free RAM above s__HEAP, asserted in main): 4 x XTRA.length bytes, same slot index as RING.
 const XTRA = ['0F', '10', '11', '17', '21', '7B', '32', '6D'];
-const XRING = 0x04C0;
+const XRING = 0x0760;
 const xtraSym = n => n === '0F' ? S('_coll_0F') : n === '10' ? S('_coll_10') : n === '7B' ? 0x7B : S(`g_${n}`);
 
 function probeLua() {
@@ -301,8 +306,8 @@ on(A.band, function()
   local map = {[0]=0, [1]=1, [2]=2, [3]=3, [5]=4, [6]=5, [7]=6, [9]=7, [10]=8, [13]=10, [14]=11, [15]=12}
   for i, k in pairs(map) do if pr(i) ~= rd(V.sh + k) then bad = bad + 1 end end
   if pr(11) ~= rd(V.road) then bad = bad + 1 end
-  if bad > 0 then inc('pal63_bad'); if cn.pal63_bad == 1 then   -- diagnostic: first bad frame (probe count) -> $04B0
-    emu.write(0x04B0, frames & 255, emu.memType.nesMemory); emu.write(0x04B1, (frames >> 8) & 255, emu.memType.nesMemory) end end end)
+  if bad > 0 then inc('pal63_bad'); if cn.pal63_bad == 1 then   -- diagnostic: first bad frame (probe count) -> PAL63DIAG
+    emu.write(${PAL63DIAG}, frames & 255, emu.memType.nesMemory); emu.write(${PAL63DIAG + 1}, (frames >> 8) & 255, emu.memType.nesMemory) end end end)
 on(A.tail, function()
   -- only count a band whose entry we saw (the hook can attach mid-band: tail first, counts 0)
   if inband then upd('x_count', xc); upd('vt_count', vc); upd('c2000_count', cc) end
@@ -448,7 +453,7 @@ async function readProbe() {
     NAMES.forEach((n, i) => { res[n] = { min: u16(raw, i * 4), max: u16(raw, i * 4 + 2) }; });
     res.counters = {};
     COUNTERS.forEach((n, i) => { res.counters[n] = u16(raw, CNT0 + 2 * i); });
-    res.pal63_first_frame = u16(await readBytes(0x04B0, 2), 0);   // diagnostic (lua band hook); 0 = none
+    res.pal63_first_frame = u16(await readBytes(PAL63DIAG, 2), 0);   // diagnostic (lua band hook); 0 = none
     res.nmi_long = { cycles: u16(raw, 0xD8), nmi: u16(raw, 0xDA), stripes: raw[0xDC], sky_jobs_in: raw[0xDD], sky_jobs_out: raw[0xDE], end_sl: raw[0xDF] };
     return res;
 }
@@ -581,8 +586,8 @@ async function readSnaps() {
 }
 
 async function readSnap() {
-    const a = await readBytes(0x07EC, 20), b = await readBytes(0x06F0, 16);
-    const v = [...a, ...b], o = {};
+    const v = await readBytes(SNAP_DEST[0], SNAP.length);
+    const o = {};
     SNAP.forEach((n, i) => { o[n] = v[i]; });
     return o;
 }
@@ -639,7 +644,7 @@ async function speedRules() {
     // (police_hold: speed and gear 0 for ~1,000 frames), which would block these scripted speed events.  Police off,
     // radar "done for this leg" ($17 = 1, as after a release $ACA5), so none starts here (host_traffic.ps1 covers them)
     await writeBytes(S('g_15'), [0]); await writeBytes(S('g_16'), [0]); await writeBytes(S('g_17'), [1]);
-    if ((SYM.s__HEAP ?? 0) > RING) throw new Error(`RAM end $${SYM.s__HEAP.toString(16)} reaches the snapshot ring $0580`);
+    if ((SYM.s__HEAP ?? 0) > RING) throw new Error(`RAM end $${SYM.s__HEAP.toString(16)} reaches the snapshot ring $${RING.toString(16)}`);
     if ((SYM.s__HEAP ?? 0) > XRING) throw new Error(`RAM end $${SYM.s__HEAP.toString(16)} reaches the decision ring $${XRING.toString(16)}`);
     await readSnaps();                                      // ring position now
     brk();
@@ -986,7 +991,7 @@ async function main() {
         await step(4); frame += 4;
         probe = await readProbe();
         {
-            if ((SYM.s__HEAP ?? 0) > ENDBOX) throw new Error(`RAM end $${SYM.s__HEAP.toString(16)} reaches the probe box $05F0`);
+            if ((SYM.s__HEAP ?? 0) > ENDBOX) throw new Error(`RAM end $${SYM.s__HEAP.toString(16)} reaches the probe box $${ENDBOX.toString(16)}`);
             const b = await readBytes(ENDBOX, 16), w = k => u16(b, 2 * k);
             probe.logic_end_parity = { even: { end_a_max: w(0), end_b_max: w(1), frames_ending_in_a: w(2) },
                 odd: { end_a_max: w(4), end_b_max: w(5), frames_ending_in_a: w(6) } };

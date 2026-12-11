@@ -113,6 +113,11 @@ SELECT+A while driving is still the arrival stand-in (placeholder): it ends the 
 Earlier attempt (SELECT+A start, plus a SELECT-while-A-held chord) was removed. Checks (Mesen, one run each):
 `node tools/nes_map_screen_trace.mjs start {pick_then_a|selA_map|a_held_pick|drive_sel_a_held}`, `... real`, the default
 trace (leg start by A) and `tests/host_map_screen.ps1` (PASS).
+- **2026-12-11 correction (code is the truth, `rd_placeholder` / `map_frame`):** on the map a held SELECT runs a normal
+  map frame (`rd_placeholder` falls through to the stick/map-frame path, "on the map SELECT is the starting time"), so
+  **SELECT+A does start the leg** — through `map_frame`'s A-bit edge. "SELECT+A on the map does nothing" applies to the
+  mode-1 leg-end handler (`map_btn`) only; SELECT+A while driving remains the leg-end shortcut. Also: START release on
+  the map opens the route view (`st_map_input`, `PAD_START`, user decision 2026-12-11 — not SELECT).
 
 **A2. Marker shape and dot (2026-12-09, user decision).** The arrow must sit directly under the city dot with the Atari
 shape. The Atari P2 bytes (0F 07 07 0D 18) are MSB = leftmost colour clock: clock c at raw x = 116 + 2c, which gives the

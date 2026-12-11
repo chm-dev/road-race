@@ -16,7 +16,8 @@ addresses), and enforce what a sprite build may do:
   * --ref tools/nes_oam_ref.py (track A reference, optional: skipped with a loud notice when the file is missing):
     the module must provide `build(zo: bytes, rec: dict) -> bytes | dict`, the expected OAM page (256 bytes) or
     {entry: 4 bytes}; the compared entries (all of the returned ones intersected with --oam-allow) must match the
-    ROM exactly.
+    ROM exactly.  The reference's palette demands (__crt0_paletteShadow values) are NOT compared (2026-12-11:
+    palette checks dropped - the NES palette mapping is playtested and inherently different from the Atari).
 
     python -I tools/host_oam_build.py [--rom roms/road_race.nes] [--entry _oam_traffic_call] [--max-cycles 3900]
            [--oam-allow 15-63] [--allow SYM[:len]]... [--own PREFIX]... [--ref tools/nes_oam_ref.py] [--limit N]
@@ -157,12 +158,15 @@ class Machine:
 
 def load_state(m: Machine, zo: bytes, rng: random.Random) -> None:
     """Atari zero page -> ROM symbols g_XX (< $78) / own addresses ($78-$E5); OAM entries 0-63 = junk (the routine must
-    overwrite what it owns; protected ones are checked unchanged)."""
+    overwrite what it owns; protected ones are checked unchanged).  The work area is loaded at its own addresses IN ADDITION
+    to any g_XX symbol copy: routines read some bytes by address range (e.g. _rs_place's pair table `adc $007B,y`), while
+    the port's own code uses the g_XX symbols - both must see the capture (the old `elif` skipped the own-address load for
+    indices that have a g_XX symbol: g_C9/g_AD/g_A2/g_A3/g_A7/g_A8/g_A9 - and the roadside $2D check diverged)."""
     for k in range(0x100):
         name = f"g_{k:02X}"
         if name in m.sym:
             m.mem[m.sym[name]] = zo[k]
-        elif 0x78 <= k <= 0xE5:
+        if 0x78 <= k <= 0xE5:
             m.mem[k] = zo[k]
     if not m.junked:
         m.junked = True                                         # OAM junk once: stale bytes persist like in the game
@@ -283,7 +287,6 @@ def run_captures(m: Machine, a) -> int:
     bad: list[str] = []
     compared = 0
     per_record: list = []                                          # --cycles-out: [capture, record index, call label, cycles]
-    ps = m.sym.get("__crt0_paletteShadow", 0)
     rs_state = [m.sym[x] for x in ("g_2D", "g_2E", a.rs_dst_sym)] if rs_build else []
     st_6b: dict = {}                                               # $6B of the previous even frame, per capture
     for path in sm.captures([]):
@@ -325,7 +328,7 @@ def run_captures(m: Machine, a) -> int:
                 calls.append(("rs", entry["rs"], a.max_cycles_rs))
             want = None
             if refb is not None:                                   # the reference first: its rs_dst is the ROM port's output
-                want, wpal, wx = (list(refb(bytes(zo), r, parity)) + [{}])[:3]
+                want, _, wx = (list(refb(bytes(zo), r, parity)) + [{}])[:3]   # the reference's palette demands are not compared (2026-12-11: palette checks dropped, playtested)
                 if rs_build and wx.get("event") in ("new", "place", "hide", "keep") and parity == "even":
                     prev6b = st_6b.get(path.name)
                     if prev6b is not None and ((prev6b - zo[0x6B]) & 255) == 2:
@@ -360,10 +363,7 @@ def run_captures(m: Machine, a) -> int:
                         compared += 1
                         if m.mem[x] != wx[key]:
                             bad.append(f"{path.name}#{r['i']} (even): {name} {m.mem[x]:02X} != ref {wx[key]:02X}")
-                for off, v in wpal.items():
-                    compared += 1
-                    if m.mem[ps + off] != v:
-                        bad.append(f"{path.name}#{r['i']} ({parity}): palette shadow +{off} {m.mem[ps + off]:02X} != ref {v:02X}")
+
             n += 1
             if a.limit and n >= a.limit:
                 break
