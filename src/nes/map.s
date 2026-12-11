@@ -412,7 +412,7 @@ mf_map:
         beq     mf_in
         jmp     st_open_final
 mf_in:
-        jsr     st_map_input            ; C = 1: buttons not released yet, or SELECT opened the route view
+        jsr     st_map_input            ; C = 1: buttons not released yet, or START opened the route view
         bcs     mf_tx
         jsr     clk_input               ; race.s: START on the pre-race map
         bit     g_5C                    ; $B9B1: no leg start when the game is over

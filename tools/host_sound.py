@@ -130,8 +130,8 @@ class Apu:
         return out
 
 
-def want(v):
-    return nsr.convert(tuple(v))
+def want(v, stale_p1=0):
+    return nsr.convert(tuple(v), stale_p1=stale_p1)
 
 
 def captured_states():
@@ -227,7 +227,7 @@ def check_converter(nes, fuzz, seed):
         nes.log.clear()
         max_cyc[0] = max(max_cyc[0], nes.call(mem, 'snd_convert'))
         apu.apply(nes.log)
-        got, exp = apu.decode(), want(v)
+        got, exp = apu.decode(), want(v, before[2] | (before[3] & 7) << 8)
         n[tag] += 1
         if got != exp:
             bad.append((tag, [f'{b:02X}' for b in v], got, exp))
@@ -254,7 +254,7 @@ def check_converter(nes, fuzz, seed):
     print(f"converter: {n['capture']} capture frames ({len(distinct)} distinct), {n['sweep']} class-sweep states, "
           f"{n['fuzz']} random: {len(bad)} mismatches; init {'ok' if not bad_init and order_ok else bad_init}; "
           f"max snd_convert {max_cyc[0]} cycles")
-    for b in bad[:10]:
+    for b in bad[:120]:
         print('   ', b)
     return ok
 
@@ -554,7 +554,11 @@ def check_frame(nes, count, seed):
         frz = 1 if pend or rng.random() < 0.1 else 0
         before = tuple(rand_state(rng))
         mem[pk:pk + 8] = bytes(before)
-        g = {0x02: rng.randrange(256), 0x5C: rng.choice([0xFF, 0xFF, 0]), 0x5D: rng.choice([1, 0x30]) if frz and not pend else 0,
+        g5c = rng.choice([0xFF, 0xFF, 0])
+        # a tune frame: g_5D is the tune's step and indexes the tables (WELCOME 96 steps, SORRY only 34)
+        g5d = ((rng.randrange(1, 0x22) if not g5c & 0x80 else rng.choice([1, 0x30, 0x5F]))
+               if frz and not pend else 0)
+        g = {0x02: rng.randrange(256), 0x5C: g5c, 0x5D: g5d,
              0x17: rng.choice([0, 0, 0x80, 0xC1]), 0xBDB6: rng.choice([0xB8, 0xC2]), 0x03: rng.choice([0, 0, 2, 0x8F, 0x80]),
              0x38: rng.choice([0, 1]), 0x32: rng.choice([0, 0, 1]), 0x5F: rng.choice([0, 20]), 0x1B: rng.choice([0, 0x80]),
              0x62: rng.choice([0, 1]), 0x63: rng.choice([0, 1]), 0x77: rng.choice([0, 0x40])}
@@ -583,12 +587,21 @@ def check_frame(nes, count, seed):
                     exp[0], exp[1] = r['F1'], r['C1']
             elif frz:
                 kind = 'tune frame (step d)'
-                exp[1] = exp[3] = exp[5] = exp[7] = 0
+                # snd_tune (step g_5D) writes all four channels; WELCOME (g_5C bit 7) has four voices,
+                # SORRY only channel 1 (C2-C4 zero)
+                welcome = g[0x5C] & 0x80
+                step = g[0x5D]
+                exp[0] = (am.T_CH1 if welcome else am.T_SORRY)[step]
+                exp[1] = 0xA9 if welcome else 0xAF
+                exp[2], exp[3] = am.T_CH2[step], 0xAB & g[0x5C]
+                exp[4], exp[5] = am.T_CH3[step], 0xAD & g[0x5C]
+                exp[6], exp[7] = am.T_CH4[step], 0xAD & g[0x5C]
             else:
                 kind = 'driving'
                 exp[2], exp[3] = held
                 exp[5] = 0
-            v = dict(g, **{}) if not pend else {**g, 0x17: 0}
+            # the VBI part: a pending map or a tune frame masks the siren ($17); the tune keeps AUDC4
+            v = {**g, 0x17: 0} if (pend or frz) else dict(g)
             (exp[6], exp[7]), beep = vbi_model(v, (exp[6], exp[7]))
             if kind == 'driving':
                 rr = dict.fromkeys(am.REGS, 0)

@@ -35,8 +35,9 @@ def kind(c):
 
 def main():
     m = nsr.DEFAULT
-    if m.engine_mode != 'pulse' or m.traffic_mode != 'pulse':
-        raise SystemExit('src/nes/snd.s implements the default mapping only (engine pulse, road pulse)')
+    if m.engine_mode not in ('pulse', 'pulse+tri') or m.traffic_mode != 'pulse':
+        raise SystemExit('src/nes/snd.s implements the default mapping only (engine pulse - the triangle '
+                         'an octave down when ENG_PULSE - and road pulse)')
     eng = [nsr.engine_period(f, m.engine_k) for f in range(256)]
     buz = [nsr.buzz_period(f) for f in range(256)]
     noi = [nsr.noise_index(f) for f in range(256)]

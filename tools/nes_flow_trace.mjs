@@ -4,8 +4,10 @@
  *
  *   node tools/nes_flow_trace.mjs            # starts its own MesenCE-MCP on :9100 and stops only that PID
  *
- * Sequence (pad OFF except for the events; the test hook _rd_test_ctl = 1 feeds _rd_test_pad).  A leg starts on a plain
- * A press after at least one released frame (map.s map_frame); SELECT+A while driving is the arrival stand-in.
+ * Sequence (pad OFF except for the events; the test hook _rd_test_ctl = 1 feeds _rd_test_pad).  The ROM boots into the
+ * attract demo, so it is ended first (exitAttract: SELECT tap) and the map pending state is what gets logged.  A leg
+ * starts on a plain A press after at least one released frame (map.s map_frame); SELECT+A while driving is the arrival
+ * stand-in.
  *   1. boot (pending): 60 frames, no input (the freeze: nothing moves, the timer does not run)
  *   2. pick: stick down 40 frames (map picks every 8th pending frame), release, A starts the leg
  *   3. drive 300 frames (the leg timer counts down by whole minutes on frame & $1F == 0)
@@ -19,7 +21,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { callTool, readBytes, writeBytes, symbolsFromNoi, requireSymbol, stepFrames } from '../tests/mcp_client.mjs';
-import { ROOT, ROM, NOI, startMesen, stopMesen, loadRom, hardResetPaused } from '../tests/nes_probe.mjs';
+import { ROOT, ROM, NOI, startMesen, stopMesen, loadRom, hardResetPaused, exitAttract } from '../tests/nes_probe.mjs';
 
 const PAD = { A: 0x80, B: 0x40, SEL: 0x20 };        // B = stick DOWN (as tools/nes_pump_trace.mjs)
 const SYM = symbolsFromNoi(NOI);
@@ -76,6 +78,7 @@ async function main() {
         await stepFrames(90);
         await writeBytes(S('_rd_test_ctl'), [1]);
         await setPad(0);
+        await exitAttract(S);                       // the ROM boots into the attract demo: end it -> map pending
         await logFrames(log, addr, 60, 'boot');
 
         const press = async (pad, ev, n) => {            // one frame with the buttons, then released

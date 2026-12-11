@@ -114,3 +114,20 @@ Numbers are from the Stage 4 L1 build.
   (`_T91C5`, bank 0); a third writer of the attribute array (found by the live captures, `docs/STAGE5_TRAFFIC_LIVE.md`).
 - Tests only (`tests/nes_smoke.mjs`): `$0580-$05E8` snapshot ring (4 logic frames, D33 timing), `$05F0-$05FF` logic-end
   lines per parity. The smoke test fails if the C/asm RAM end reaches `$0580`.
+
+## Current layout (2026-12-11 regression work; numbers from the 2026-12-11 build, `.map`/`build.ps1` output)
+
+- **C/asm RAM end `s__HEAP` = `$0588`** (the Stage 6/7 state grew: standings/name-entry state, flow, map screen).
+  Free: **`$0588-$05FF`, 120 bytes** (the build prints this). Dashboard stripe queue `$0600-$06EF` unchanged;
+  `$06F0-$06FF` + mailbox `$0700-$07FF` still tests-only (smoke `SNAP_DEST` uses `$07EC-$07FF` and `$06F0-$06FF`).
+- **The smoke probe regions now collide with game RAM** (`nes_smoke` rc=2 "RAM end $0588 reaches the snapshot ring
+  $0580"): `XRING $04C0` (4 x 8 B), `RING $0580` (4 x SNAP + count), `ENDBOX $05F0` (16 B) and the pal63 diagnostic
+  `$04B0-$04B1` (which writes into game BSS) are all at or below `$0588`. The 120 free bytes above `$0588` are not
+  enough for all of them: move the probe regions (e.g. into the mailbox page, keeping `SNAP_DEST` clear) before
+  running smoke.
+- **OAM entry order (current `dash.s`):** 0 = sprite-0 hit sprite, **1 = fuel marker right 4 px, 2 = fuel marker
+  left 8 px (`OAM_MARK_L = OAM + 8`)**, 3 = radar light. The table row above ("1-2 = fuel marker (left 8 px /
+  right 4 px)") is from an older build; HANDOFF lists the 1/2 swap as a known stale trap.
+- **Cross-build ROMs:** `build.ps1 -ChrBank 0` (CHR band bank 0: no sprite set upload, no car sprite) -> copy
+  `roms/road_race.{nes,noi}` to `build/regression/road_race_chrbank0.{nes,noi}` -> `build.ps1` to restore the default
+  (ChrBank 1). `tests/nes_oam_dash.mjs` compares the two builds' dashboard sprites.

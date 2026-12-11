@@ -85,6 +85,9 @@ class Nes:
         self.sym = {k: v & 0xFFFF for k, v in noi(rom_path.with_suffix(".noi")).items()}
         self.mem = bytearray(0x10000)
         self.mem[0xC000:] = prg[(nb - 1) * 0x4000:]
+        # START on the final standings prompt soft-resets: the code jumps to the reset vector.  The harness
+        # treats that vector as a stop address (the crt0 reset sequence itself is not emulated here).
+        self.reset_pc = self.mem[0xFFFC] | self.mem[0xFFFD] << 8
         self.ppu = Ppu()
 
     def a(self, name):
@@ -103,7 +106,7 @@ class Nes:
         r = SENT - 1
         cpu.push(r >> 8)
         cpu.push(r & 0xFF)
-        cpu.run(self.sym[entry], {SENT}, limit=2000000)
+        cpu.run(self.sym[entry], {SENT, self.reset_pc}, limit=2000000)
         return cpu
 
 
@@ -434,8 +437,14 @@ def check_entry(nes, nseq, rng):
         check("any key", nes.s("g_newgame") == 0 and nes.s("st_phase") == 3, "a held button started the new game")
         ctl.frame(0)
         check("any key", nes.s("g_newgame") == 0 and nes.s("st_phase") == 4, "release")
-        ctl.frame(rng.choice([A, B, START, UP, DOWN, LEFT, RIGHT]))
-        check("any key", nes.s("g_newgame") == 1 and nes.s("st_lock") == 1, "press after release")
+        # "PRESS START TO EXIT" (2026-12-11): after the release only START acts, and it soft-resets
+        # (jmp [$FFFC], the attract demo) instead of setting g_newgame / st_lock like the old "any key"
+        for pad in (A, B, UP, DOWN, LEFT, RIGHT):
+            cpu = ctl.frame(pad)
+            check("exit", cpu is not None and cpu.pc == SENT and nes.s("g_newgame") == 0 and nes.s("st_phase") == 4,
+                  "button $%02X acted after the release" % pad)
+        cpu = ctl.frame(START)
+        check("exit", cpu is not None and cpu.pc == nes.reset_pc, "START did not jump to the reset vector")
 
 
 def check_flow(nes):
@@ -452,22 +461,21 @@ def check_flow(nes):
         cpu = c.frame(pad, "st_map_input")
         return None if cpu is None else cpu.c
 
-    # SELECT down on the map and released: opens
+    # START down on the map and released: opens (the map input is START now, not SELECT; g_5C bit 7 = player game)
     c = reset()
-    m(c, 0)
-    m(c, SEL)
-    m(c, SEL)
+    m(c, START)
+    m(c, START)
     check("select", m(c, 0) == 1 and nes.s("g_screen") == 2 and nes.s("st_view") == 1 and nes.s("_map_req") == 1,
           "release does not open the view")
-    # SELECT already held when the map appears (SELECT+A leg skip, st_arm = 0): does not open
-    c = reset(held=SEL)
-    check("select", m(c, 0) == 0 and nes.s("g_screen") == 0, "a SELECT held from driving opened the view")
+    # START already held when the map appears (leg-skip preamble, st_arm = 0): the first release does not open
+    c = reset(held=START)
+    check("select", m(c, 0) == 0 and nes.s("g_screen") == 0, "a START held from driving opened the view")
     m(c, 0)
-    m(c, SEL)
-    check("select", m(c, 0) == 1 and nes.s("g_screen") == 2, "second press does not open")
+    check("select", m(c, START) == 0 and nes.s("g_screen") == 0, "the press alone opened the view")
+    check("select", m(c, 0) == 1 and nes.s("g_screen") == 2, "release after the press does not open")
     c = reset(game_on=False)
-    m(c, 0)
-    m(c, SEL)
+    m(c, START)
+    m(c, START)
     check("select", m(c, 0) == 0 and nes.s("g_screen") == 0, "view opened after the game was over")
     # view: held buttons do nothing, Down cycles all four, B returns, Up starts the shown route
     c = reset()
@@ -480,10 +488,11 @@ def check_flow(nes):
           "acted before all buttons were up")
     c.frame(0)
     seen = []
-    for _ in range(5):
+    for i in range(5):
         nes.w("_map_req", 0)
-        c.frame(DOWN)
-        c.frame(DOWN)
+        btn = DOWN if i % 2 == 0 else START     # the view cycles on Down and, since the button changes, on START
+        c.frame(btn)
+        c.frame(btn)
         seen.append((nes.s("st_view"), nes.s("_map_req")))
         c.frame(0)
         c.frame(0)
@@ -510,9 +519,13 @@ def check_flow(nes):
         check("rank 10", write_frame(nes) == 0, "wrote name cells without a row")
         c.frame(0)
         c.frame(0)
-        c.frame(SEL)
-        c.frame(0)
-        check("rank 10", nes.s("g_newgame") == 1, "SELECT as 'any key'")
+        check("rank 10", nes.s("st_phase") == 4 and nes.s("g_newgame") == 0, "not waiting for the press yet")
+        for pad in (A, B, UP, DOWN, LEFT, RIGHT):
+            cpu = c.frame(pad)
+            check("rank 10", cpu is not None and cpu.pc == SENT and nes.s("g_newgame") == 0,
+                  "button $%02X acted on the final screen" % pad)
+        cpu = c.frame(START)
+        check("rank 10", cpu is not None and cpu.pc == nes.reset_pc, "START did not jump to the reset vector")
     # the NMI gate: nothing queued while stripes or a skyline upload are pending
     open_final(nes, 3, 1)
     for sym, v in (("g_2F", 0), ("_sky_jobs", 1)):

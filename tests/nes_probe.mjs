@@ -16,7 +16,10 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
-import { init, callTool, readBytes, sleep } from './mcp_client.mjs';
+import { init, callTool, readBytes, writeBytes, stepFrames, sleep } from './mcp_client.mjs';
+
+// NES controller bits (map/driving input, LESSONS.md RR8)
+export const PAD = { A: 0x80, B: 0x40, SEL: 0x20, START: 0x10, UP: 0x08, DOWN: 0x04, LEFT: 0x02, RIGHT: 0x01 };
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // RR_ROM=<path to a .nes> runs the suites on another build (its .noi next to it), e.g. roms\road_race_chrbank0.nes
@@ -80,6 +83,61 @@ export async function loadRom() {
     await callTool('mesen_load_rom', { filepath: ROM });
     await sleep(1500);                                   // reset window (LESSONS.md)
     await callTool('mesen_playback', { action: 'pause' });
+}
+
+// ---- attract demo exit + leg start (LESSONS.md RR8: the ROM boots into the attract demo, not gameplay) ----
+const u8 = async (S, n) => (await readBytes(S(n), 1))[0];
+
+/*
+ * exitAttract(S): leave the attract demo and the map pending with the boot default pick (g_map_pick = 1).
+ * Code-truth flow (src/nes/map.s demo_frame): _rd_test_ctl = 1 + _rd_test_pad = 0, then a NEW press edge of
+ * SELECT ends the demo (g_newgame = 1, g_map_pend = 1, st_lock = 1, hour restored).  SELECT is used (not B,
+ * which is stick-down on the map, and not START, whose release opens the route view).  Releasing the pad
+ * clears st_lock; map_frame then runs map_new_game (race_new_game + the default RIGHT / city 14 pick).
+ * Does NOT start the leg: use startLeg(S).  Idempotent: if the demo is already off it only waits for the
+ * map to settle.  Call it while the demo is running (right after loadRom + a few boot frames).
+ */
+export async function exitAttract(S) {
+    // The demo arms a few dozen frames after reset and passes through _rd_demo == 2 (first frame, dm_prev = $FF,
+    // which suppresses button edges) before == 1 (driving).  Wait for the driving state (or for the demo to be
+    // already off) so the SELECT edge below is actually seen by demo_frame.
+    for (let i = 0; i < 300; i++) {
+        const d = await u8(S, '_rd_demo');
+        if (d !== 2) break;
+        await stepFrames(1);
+    }
+    if ((await u8(S, '_rd_demo')) !== 0) {               // demo running: hold SELECT until it ends
+        await writeBytes(S('rd_test_ctl'), [1]);
+        await writeBytes(S('rd_test_pad'), [0]);
+        await stepFrames(1);
+        await writeBytes(S('rd_test_pad'), [PAD.SEL]);
+        for (let i = 0; i < 10; i++) {                   // hold + poll: the edge is seen within a frame or two
+            await stepFrames(1);
+            if ((await u8(S, '_rd_demo')) === 0) break;
+        }
+        await writeBytes(S('rd_test_pad'), [0]);
+        await stepFrames(2);
+    }
+    for (let i = 0; i < 30; i++) {
+        // map_frame -> map_new_game runs the same frame as the demo exit (rd_placeholder calls mode 2 while
+        // g_map_pend), so the boot default pick (g_map_pick) is already set; st_lock clears on pad release.
+        if (!(await u8(S, 'st_lock')) && (await u8(S, 'g_map_pend')) && (await u8(S, 'g_map_pick'))) return;
+        await writeBytes(S('rd_test_pad'), [0]);
+        await stepFrames(1);
+    }
+    throw new Error('exitAttract: map pending / st_lock / default pick did not settle');
+}
+
+/*
+ * startLeg(S): from the map pending state (after exitAttract), a plain A press edge starts the leg
+ * (map_frame mf_in: A edge + g_map_pick + g_5C bit 7 -> clk_start).  Ends in the driving state.
+ */
+export async function startLeg(S) {
+    await writeBytes(S('rd_test_pad'), [PAD.A]);
+    await stepFrames(2);
+    await writeBytes(S('rd_test_pad'), [0]);
+    await stepFrames(4);
+    if ((await u8(S, 'g_map_pend'))) throw new Error('startLeg: leg did not start (g_map_pend still set)');
 }
 
 export const PROBE_NAMES = [

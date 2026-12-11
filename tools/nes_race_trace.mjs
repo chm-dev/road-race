@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { callTool, readBytes, writeBytes, symbolsFromNoi, requireSymbol, stepFrames } from '../tests/mcp_client.mjs';
-import { ROOT, NOI, startMesen, stopMesen, loadRom, hardResetPaused } from '../tests/nes_probe.mjs';
+import { ROOT, NOI, startMesen, stopMesen, loadRom, hardResetPaused, exitAttract } from '../tests/nes_probe.mjs';
 
 const PAD = { A: 0x80, B: 0x40, SEL: 0x20, START: 0x10, UP: 0x08, DOWN: 0x04, LEFT: 0x02, RIGHT: 0x01 };
 const SYM = symbolsFromNoi(NOI);
@@ -55,6 +55,7 @@ async function boot() {
     await poke('_rd_test_ctl', 1);
     await setPad(0);
     await step(4);
+    await exitAttract(S);                       // the ROM boots into the attract demo: end it -> map pending, new game
     return state();
 }
 
@@ -115,19 +116,23 @@ async function main() {
             s.g_3C === 12 && s.g_3D === 14 && s.g_goal === 11 && s.g_35 === 4 && s.g_5C === 0xFF && s.g_23 === 0x2A && s.visit === (1 << 12) && s.g_dfrom === 12 && s.g_dto === 14,
             `from ${s.g_3C} to ${s.g_3D} goal ${s.g_goal} 5C ${s.g_5C} fuel ${s.g_23} visit ${s.visit.toString(16)}`);
         check('boot: tune delay $14', s.g_14 === Number(process.env.BOOT14 ?? 0), `g_14 ${s.g_14}`);
-        // ---- START is inert on the map
-        const before = s;
-        s = await press(PAD.START, 6);
-        check('START on the map does nothing', s.g_map_pend === 1 && s.g_3A === before.g_3A && s.g_39 === before.g_39 && s.g_34 === before.g_34);
-        // ---- removed helpers
+        // ---- S7: START release on the map opens the route view (user decision 2026-12-11; stctl.s sm_start).
+        // START is no longer inert on the map, and SELECT + direction no longer change hour / fuel / radar.
+        await setPad(PAD.START); await step(4);
+        check('START held: still the map', (await state()).g_screen === 0);
+        s = await run(10);                                   // release: the route view opens
+        check('START release on the map opens the route view (S7)', (await state()).g_screen === 2);
+        await press(PAD.B, 30);                              // B leaves it, back on the map
+        // ---- removed helpers: SELECT + direction must not touch the race state
+        const pre = await state();
         await setPad(PAD.SEL); await step(2);
         for (const p of [PAD.LEFT, PAD.RIGHT, PAD.UP, PAD.DOWN, PAD.B]) { await setPad(PAD.SEL | p); await step(3); await setPad(PAD.SEL); await step(3); }
         await setPad(0); await step(30);
-        // S7: that SELECT release now opens the route view; B leaves it
-        check('SELECT release on the map opens the route view (S7)', (await state()).g_screen === 2);
-        await press(PAD.B, 30);
         let t = await state();
-        check('SELECT + direction / B helpers are gone (hour, fuel, radar unchanged)', t.g_79 === s.g_79 && t.g_23 === s.g_23 && t.g_17 === s.g_17, `hour ${t.g_79} fuel ${t.g_23} radar ${t.g_17}`);
+        check('SELECT + direction / B helpers are gone (hour, fuel, radar unchanged)', t.g_79 === pre.g_79 && t.g_23 === pre.g_23 && t.g_17 === pre.g_17, `hour ${t.g_79} fuel ${t.g_23} radar ${t.g_17}`);
+        // restore the new game so the tests below start from a clean route 1 (the block above ran on the map)
+        await poke('g_newgame', 1);
+        s = await run(12);
 
         // ---- S1: arrival tune (first tune after power on)
         s = await startLeg();

@@ -2,7 +2,8 @@
 ; stctl.s - Stage 6 S6 / S7: state and input of the standings screen.  PRG bank 5 (area _CODE_5), called from map.s
 ; map_frame only (every pending frame without SELECT held).  Drawing is standings.s (bank 6); RAM is the interface.
 ;
-; g_screen: 0 map, 1 final standings (race.s sets it), 2 route view (SELECT on the map).
+; g_screen: 0 map, 1 final standings (race.s sets it), 2 route view (START release on the map; user decision
+; 2026-12-11, replaces the earlier SELECT note).
 ;
 ; Final standings, row g_AE < 10: name_entry $BC05 with a letter picker (user decision 3): 17 name cells, then 4 date
 ; digits.  Up / Down spin the cell, A next, B delete ($BD09: back one cell, that character is erased), START finishes
@@ -11,7 +12,8 @@
 ; Route view (decision 4; $A49C-$A4CD): Up = new game on the shown route, Down = next route, B = back to the map.
 ;
 ; Buttons act on a new press only, and after every change of screen nothing acts until all buttons are released
-; (st_lock).  SELECT opens the view on its RELEASE, and only when it went down on the map (st_arm).
+; (st_lock).  START opens the view on its RELEASE, and only when it went down on the map (st_arm; user decision
+; 2026-12-11: the code checks PAD_START, the comment and the label used to say SELECT - the code is the truth).
 ;
         .module stctl
 
@@ -75,13 +77,13 @@ so_ph:  stx     st_phase
 ; st_map_input (the map, game running or over): C = 1: no map input this frame.
 st_map_input::
         lda     st_lock
-        beq     sm_sel
+        beq     sm_start
         lda     _rd_pad
         bne     sm_no
         sta     st_lock
 sm_no:  sec
         rts
-sm_sel: lda     _rd_pad_prev            ; START released this frame?
+sm_start: lda     _rd_pad_prev            ; START released this frame?
         and     #PAD_START
         beq     sm_up
         lda     _rd_pad

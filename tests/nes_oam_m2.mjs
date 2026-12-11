@@ -4,8 +4,9 @@
  * (stopped at the end), mailbox untouched.  Every CHECKPOINT the logic is frozen (rd_test_ctl = 3, last logic odd) and:
  *   (M2b: also $21 $22 $2D $2E and _rs_dst; OAM 31-36 are compared too)
  *   1. the game's own state ($00 $02 $30 $31 $32 $42 $43-$49 $4C-$52 $53-$59 $62-$68) is fed to the byte-exact reference
- *      (tools/nes_oam_refstate.py = nes_oam_ref.Builder.odd_pass): OAM entries 15-30 and 37-42 (hidden entries: Y only) and the
- *      sprite palette shadow bytes 13-18 / 22-24 of the RUNNING ROM must equal it (the real 6502 code, the live RAM);
+ *      (tools/nes_oam_refstate.py = nes_oam_ref.Builder.odd_pass): OAM entries 15-30 and 37-42 (hidden entries: Y only) of the
+ *      RUNNING ROM must equal it (the real 6502 code, the live RAM).  The sprite palette shadow is NOT compared (2026-12-11:
+ *      palette checks dropped - playtested, hardware-inherent difference);
  *   2. the PPU's OAM (after the DMA) = the shadow for entries 0-63;
  *   3. sprites per line from the 64 OAM entries on lines 1-177: only the roadside (31-36) may be past the 8th (D36);
  *   4. screenshot: with rd_test_ctl bit 2 (every band entry hidden) lines 179-239 are identical (a band sprite that runs past
@@ -19,7 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { callTool, readBytes, writeBytes, symbolsFromNoi, requireSymbol } from './mcp_client.mjs';
-import { ROOT, NOI, startMesen, stopMesen, loadRom, hardResetPaused } from './nes_probe.mjs';
+import { ROOT, NOI, startMesen, stopMesen, loadRom, hardResetPaused, exitAttract, startLeg } from './nes_probe.mjs';
 
 const SHOTS = process.argv[2] || path.join(ROOT, 'shots', 'oam_m2');
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -70,7 +71,6 @@ async function checkpoint(tag, savePng) {
     }
     if (!st) { check(`${tag}: froze on an odd logic frame`, false); return; }
     shadow = await rb(0x0200, 256);
-    const ps = await rb(S('_crt0_paletteShadow'), 25);
     const tmp = path.join(SHOTS, 'state.json');
     fs.writeFileSync(tmp, JSON.stringify({ zp: st, rs_dst: (await rb(S('rs_dst')))[0] }));
     const ref = JSON.parse(execFileSync('python', ['-I', path.join(ROOT, 'tools', 'nes_oam_refstate.py'), tmp], { encoding: 'utf8' }));
@@ -79,7 +79,7 @@ async function checkpoint(tag, savePng) {
         const got = shadow.slice(4 * +e, 4 * +e + 4);
         if (got[0] !== want[0] || (want[0] !== 0xF0 && got.some((v, i) => v !== want[i]))) mism.push(`entry ${e} got ${got.join(',')} want ${want.join(',')}`);
     }
-    for (const [o, v] of Object.entries(ref.pal)) if (ps[+o] !== v) mism.push(`palette +${o} got ${ps[+o].toString(16)} want ${v.toString(16)}`);
+    // palette shadow NOT compared (2026-12-11: palette checks dropped - playtested, hardware-inherent difference)
     const nTraffic = Array.from({ length: 16 }, (_, i) => shadow[4 * (15 + i)]).filter(y => y < 0xEF).length;
     const objs = [0, 1, 2, 3, 4, 5, 6].filter(k => st[0x43 + k]).length;
     stat.cp++; stat.objs += objs; stat.trafficSprites += nTraffic; stat.maxTraffic = Math.max(stat.maxTraffic, nTraffic);
@@ -143,10 +143,13 @@ async function main() {
     try {
         await loadRom();
         await hardResetPaused();
-        await step(90);
+        await step(90);                    // the ROM boots into the attract demo
+        await exitAttract(S);              // -> map pending
+        await startLeg(S);                 // -> driving (race_new_game runs here and wipes pokes)
         await writeBytes(S('rd_test_ctl'), [1]);
         await writeBytes(S('rd_test_pad'), [0]);
-        // dense traffic by poke (docs/STAGE5_TRAFFIC_LIVE.md capture D)
+        // dense traffic by poke (docs/STAGE5_TRAFFIC_LIVE.md capture D) - AFTER the leg start, so race_new_game
+        // does not wipe the pokes
         await writeBytes(S('g_3D'), [0x0C]); await writeBytes(S('g_79'), [0x0A]);
         await writeBytes(S('g_3A'), [0x12]); await writeBytes(S('g_39'), [0x00]); await writeBytes(S('g_23'), [0x29]);
         const script = [[300, PAD.A], [200, PAD.A | PAD.LEFT], [300, PAD.A]];

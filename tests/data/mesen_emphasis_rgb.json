@@ -2,7 +2,7 @@
  "generated_by": "tests/nes_emphasis_cal.mjs",
  "emulator": "MesenCE-MCP (NTSC, videoFilter None)",
  "method": "ROM frozen at hour 8 (night: _rd_mask_top & $E0 = $E0) / hour $0F; Lua at _nmi_exit sets palette RAM $3F00 = k; screenshot pixel (8,12) on a sky line",
- "terrain": 10,
+ "terrain": 0,
  "mask_night": 254,
  "mask_day": 30,
  "plain_matches_palette_map": true,

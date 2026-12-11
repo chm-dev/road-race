@@ -63,6 +63,36 @@ Full reference: `info/MESEN_MCP_NOTES.md`. Executable and launch flags are in `A
 - **A cart that boots into attract** needs a `startGame()` helper in the test client (River Raid: `tests/mcp_client.mjs`).
 
 - **Road Race (2026-12-03):** RR5. A mid-line `$2005` write changes fine X at once (coarse X only at dot 257): per-line X scrolling needs the `$2006/$2005/$2005/$2006` sequence with the last two writes in hblank (dots 257-320), cycle-exact 114/114/113. RR6. GBDK's NMI does OAM DMA only while main waits inside `vsync()` (bit 7 of `$2A`); see `docs/FEASIBILITY.md`. RR7. Probe timing with exec/write memory callbacks reading `emu.getState()` `cpu.cycleCount`, `ppu.scanline`, `ppu.cycle` (`tests/feasibility/measure.mjs`); a hook label placed on a loop target fires every iteration.
+- **Road Race (2026-12-11) — RR8: the ROM boots into the attract demo, not gameplay.** Every test that wants the driving
+  state must first exit the demo. Code-truth flow (src/nes, 2026-12-11):
+  - **Attract demo** (`map.s` `demo_boot`/`demo_frame`): `_rd_demo` 2 = boot, 1 = driving; `dm_prev` starts `$FF`.
+    A NEW press edge of A/B/SELECT/START ends it (`g_newgame = 1`, `g_map_pend = 1`, `st_lock = 1`, hour restored
+    from `dm_hour`). While running it drives a normal player game (`$5C = $FF`) with a synthetic pad: `dm_run` clears
+    `g_15 g_17 g_19 g_1B g_37 g_38 g_39 g_3A g_6C g_27 g_29` every frame (no police/radar, engine never dies, time and
+    distance stand still), holds fuel, moves speed (`DEMO_SPEED = 71`, `DEMO_TRAFFIC = 50`), is muted.
+  - **Preamble recipe** (works for every driving test): write `_rd_test_ctl = 1` + `_rd_test_pad = 0`, then tap
+    SELECT (down ~2 frames, up ~4) — any button edge ends the demo; SELECT avoids the START-release route-view trap
+    (`st_map_input` arms on START) and the A/B stick-down-on-map issue. Release, then press A (edge) to start the leg:
+    `map_frame` starts on the A-bit edge + `g_map_pick` (boot default pick = RIGHT, city 14) + `g_5C` bit 7.
+    Do NOT use PAD.B for the exit: B is stick-down on the map.
+  - **Map / driving input (code is the truth):** pad A $80, B $40, SELECT $20, START $10, UP $08, DOWN $04, LEFT $02,
+    RIGHT $01. On the map a held SELECT runs a normal map frame (`rd_placeholder`), so SELECT+A starts the leg through
+    `map_frame`'s A edge; B is stick-down on the map (`mf_go`); START release opens the route view (`st_map_input`,
+    `PAD_START`, user decision 2026-12-11 — the old SELECT comment/label were wrong). While driving: SELECT+A = leg-end
+    shortcut (`map_btn`), SELECT+START = test jump (`_rd_skip_state`), B = brake. Route view: Up = new game on the shown
+    route, Down/Start = next route, B = back. Standings exit: "PRESS START TO EXIT" — START = soft reset (`st_screen_frame`
+    `sf_press`).
+  - **`rd_test_ctl`** (`road_live.s`): bit 0 = the pad reads `_rd_test_pad`; bit 1 = freeze (state, palette, jk
+    unchanged — the logic and the dashboard queue build stop, only the drain/render runs, so poke-based captures need
+    the logic running: use bit 0, not bit 1); bit 2 = no sprites (`sprites.s`). `_rd_test_pad` forces the pad only
+    while bit 0 is set.
+- **Road Race (2026-12-11) — RR9: two state machines defeat naive pokes.** (a) **Radar light** (`dash.s` A97D): shown
+  (`$C2`) only while `g_17` bit 7 and `g_02` bit 1 (blinks every 4 frames). `g_17` bit 7 is cleared every frame by the
+  traffic radar machine (`traffic.s` AC87-AECD) unless player game + not tuning + fuel > 0 + `g_1B == 0`; the demo
+  clears `g_17` outright — so a radar-light test must run outside the demo and outside a police state. (b) **Night
+  emphasis** (`road_live.s` `rd_night_mask`): `g_30 != $0E` (not fog) AND `ground_colour_tab[g_79] == 0` (hours 3-8,
+  incl. snow nights) adds `$E0` to `_rd_mask_top`; the demo drives a random terrain, so force `g_30`/`g_79` before
+  measuring.
 
 ## Gearboy testing rules
 - **Launch:** `gearboy/Gearboy.exe --headless --mcp-http --mcp-http-port 7777 rom.gb rom.noi`; endpoint `http://127.0.0.1:7777/mcp`. `--help` prints nothing. It starts paused: call `debug_continue`.
