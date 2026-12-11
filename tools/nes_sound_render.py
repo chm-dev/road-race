@@ -183,6 +183,8 @@ def convert(v, m=DEFAULT, frame=0):
                 tri = pure_tri(f1)
             if v4 and f4 >= 2:
                 p1 = (pure_pulse(f4), v4, 2)
+                if f2 - 2 * f4 in (1, 2):    # voice 2 an octave under voice 4: 25 % duty at voice 2 sounds both
+                    p1 = (pure_pulse(f2), 15, 1)
             src = (f3, v3)
             if m.tune_arp and v2 and f2 >= 2 and (frame & 1):
                 src = (f2, v2)

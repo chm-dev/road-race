@@ -7,6 +7,8 @@ Each entry: who reported it and when, what happens, the cause once known, and wh
 
 - [ ] **No sound when a leg is finished** (user, 2026-12-11, playtest). Not built yet (sound step d: WELCOME / SORRY
   tunes). Top priority.
+- [x] **Passing-car, snow and last-hour sound missing** (user, 2026-12-11). Cause: `snd_tune` had been inserted into the fall-through from `snd_frame` to `snd_road_rule` (`snd.s`). Moved; rebuilt.
+- [x] **WELCOME ending sounded an octave off** (user, 2026-12-11): voice 2 (C4) was dropped. Now pulse 1 plays it at 25 % duty when it is an octave under voice 4.
 - [x] **FEATURE: S7 leg-finish tunes** (2026-12-11): WELCOME on arrival, SORRY on timeout (`snd.s` `snd_tune`). Confirmed by the user.
 - [~] **FEATURE: S7 sound steps a-c** (agent, 2026-12-11; `docs/STAGE7_SOUND_BUILD.md`): engine, road/traffic, brake, off
   road, skid, beeps, siren, blown engine, pump. Not confirmed in play.

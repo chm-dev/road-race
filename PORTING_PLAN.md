@@ -250,6 +250,8 @@ name entry (letter picker), U.S. Tour, OPTION start hour and `tod` (S6-2c), rout
 Approved in play by the user (2026-12-10), with 1:1 centred text and the default destination after a leg. Details: `HANDOFF.md`, `docs/STAGE6_MAP_2X1_BUILD.md`, `docs/STAGE6_FLOW_PORT.md`.
 
 ### Stage 7 - Sound (NEXT, before the rest of Stage 6; user, 2026-12-10)
+**Status 2026-12-11:** sounds and both tunes built (`docs/STAGE7_SOUND_BUILD.md`). Open: message selection, world state
+during tunes.
 Includes what was deferred to sound: status messages (`msg_select $BEEA`), beeps (name entry, pick, pump), siren, the
 arrival and timeout tunes with the world state during them. Plan code and data placement first (fixed bank and bank 6
 are tight).

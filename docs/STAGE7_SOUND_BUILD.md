@@ -315,3 +315,19 @@ Free: fixed `_CODE` 181 B, `_FIXHI` 18, bank 0 1,036, bank 3 7,366, bank 5 3,692
 Late colours on this drive: pre-sound 1,121, step b 1,489, step c **1,275** (so +154 over pre-sound remains, the channel 1
 stores).
 
+
+## Step d and user tuning (2026-12-11, session 13)
+
+No tests run (low-token mode).  Confirmed by the user in play: engine, passing cars, WELCOME tune.
+
+### 18. Tunes, engine, tune voices
+- `snd_tune` (`snd.s`) = the register writes of `tune_play $A60A`, step `$5D` from `race.s`.  Tables `snd_t_*` in
+  `gen/snd_tab.s`, generated from the load image.  The siren is masked on tune frames.  The `timer_out` frame plays
+  SORRY step 1 (the original writes nothing).
+- **Engine (user's choice, changes the design):** pulse 1 as before **plus** the triangle with the same period table =
+  one octave below (`ENG_PULSE = 1`; 0 = triangle only).  A last-hour beep displaced by the siren takes the triangle.
+  The pulse alone cannot go an octave down (11-bit period, about 55 Hz floor).
+- **WELCOME voice 2 (changes design item 5):** when `AUDF2 - 2 AUDF4` is 1 or 2, pulse 1 plays voice 2 at 25 % duty,
+  volume 15, so both octaves sound.  Otherwise voice 2 is dropped as before.
+- Fixed: `snd_tune` had first been placed in the fall-through `sf_road` -> `snd_road_rule`, which silenced channel 2.
+- Not updated: the render model has no engine triangle, so `host_sound.py` / `nes_sound.mjs` will report differences.

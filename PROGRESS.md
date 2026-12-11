@@ -397,3 +397,23 @@ snd.s snd_tune writes tune_play $A60A registers on tune frames; tables generated
 Leg-finish tunes confirmed by the user. Engine moved to the triangle with the same period table (snd.s tri_eng,
 ENG_PULSE 0 = triangle only, 1 = plus the old pulse). The pulse could not do it (11-bit period, about 55 Hz floor).
 ROMs: road_race.nes (tri only), road_race_eng_mix.nes, road_race_eng_old.nes. Awaiting the user's choice.
+
+### 2026-12-11 - engine mix chosen; passing-car sound report
+User chose triangle + pulse (ENG_PULSE = 1, default ROM). Passing-car sound reported missing: static read of
+snd_road_rule and the converter shows no defect. Built road_race_roadloud.nes (road volume x2) as a discriminator.
+
+### 2026-12-11 - road sound regression fixed
+snd_tune (added this session) sat in the fall-through snd_frame -> snd_road_rule, so channel 2 (traffic pass, snow,
+last-hour beep) was never computed. Moved before snd_vbi. road_race.nes rebuilt (engine mix); roadloud ROM removed.
+
+### 2026-12-11 - WELCOME ending: C4 restored
+Road-sound fix confirmed. Final chord F3 C4 F4 C5 lacked C4 (voice 2 dropped): pulse 1 now plays voice 2 at 25 % duty,
+volume 15, when AUDF2 = 2 AUDF4 + 1 (snd.s cvt_welcome; nes_sound_render.py the same). New sample
+build/sound_samples/tune_welcome__nes_fixed.wav. ROM rebuilt, not play-tested.
+
+### 2026-12-11 - WELCOME middle D
+Step $2E pair $6C/$35 is 2 AUDF4 + 2, missed by the octave test: now diff 1 or 2 (snd.s and render model). Rebuilt.
+
+### 2026-12-11 - session 13 wrap-up
+User confirmed the WELCOME tune. Docs updated (HANDOFF, BUGS&FEATS, STAGE7_SOUND_BUILD section 18,
+NEXT_SESSION_PROMPT). Next: driving messages.

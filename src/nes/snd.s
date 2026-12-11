@@ -30,7 +30,7 @@
         .globl  snd_t_f1, snd_t_f2, snd_t_f3, snd_t_f4, snd_t_sorry
 
 SND_BANK      = 3
-ENG_PULSE     = 0                       ; engine: triangle an octave down; 1 = also the old pulse, 0 = triangle only
+ENG_PULSE     = 1                       ; engine: triangle an octave down; 1 = also the old pulse, 0 = triangle only
 MSG_STRIPES   = 48                      ; = dash.s
 MSG_PAIRS     = 4                       ; slots (2 stripes each) per build
 
@@ -222,37 +222,6 @@ sf_road:
         jsr     snd_convert
         ; fall through: channel 2 of the next frame
 
-; ---- tune_play $A60A, the register writes (the step counter $5D is race.s race_tune, earlier in the frame).
-;      WELCOME ($5C = $FF): four voices; SORRY ($5C = 0): channel 1 only.  Deviation: the timer_out frame already
-;      plays step 1 (the original writes nothing on it).
-snd_tune:
-        ldy     g_5D
-        lda     snd_t_f4,y
-        sta     _snd_pk+6
-        lda     snd_t_f3,y
-        sta     _snd_pk+4
-        lda     snd_t_f2,y
-        sta     _snd_pk+2
-        lda     #0xAB
-        and     g_5C
-        sta     _snd_pk+3
-        lda     #0xAD
-        and     g_5C
-        sta     _snd_pk+5
-        sta     _snd_pk+7
-        bit     g_5C
-        bpl     1$
-        lda     snd_t_f1,y
-        sta     _snd_pk+0
-        lda     #0xA9
-        sta     _snd_pk+1
-        rts
-1$:     lda     snd_t_sorry,y
-        sta     _snd_pk+0
-        lda     #0xAF
-        sta     _snd_pk+1
-        rts
-
 ; ---- $A6D2-$A727 road / traffic / snow / last-hour beep.  The Atari computes it before the engine; here it runs at the
 ; END of a driving frame for the next one, so that nothing is added before rd_colours.  Same inputs: traffic, the timer,
 ; the scene colours, police hold and the pump change after $A6D2, i.e. they are already final; only the frame counter is
@@ -305,6 +274,37 @@ rs_none:
         lda     #0x00
 rs_set: sta     snd_c2n
         stx     snd_f2n
+        rts
+
+; ---- tune_play $A60A, the register writes (the step counter $5D is race.s race_tune, earlier in the frame).
+;      WELCOME ($5C = $FF): four voices; SORRY ($5C = 0): channel 1 only.  Deviation: the timer_out frame already
+;      plays step 1 (the original writes nothing on it).
+snd_tune:
+        ldy     g_5D
+        lda     snd_t_f4,y
+        sta     _snd_pk+6
+        lda     snd_t_f3,y
+        sta     _snd_pk+4
+        lda     snd_t_f2,y
+        sta     _snd_pk+2
+        lda     #0xAB
+        and     g_5C
+        sta     _snd_pk+3
+        lda     #0xAD
+        and     g_5C
+        sta     _snd_pk+5
+        sta     _snd_pk+7
+        bit     g_5C
+        bpl     1$
+        lda     snd_t_f1,y
+        sta     _snd_pk+0
+        lda     #0xA9
+        sta     _snd_pk+1
+        rts
+1$:     lda     snd_t_sorry,y
+        sta     _snd_pk+0
+        lda     #0xAF
+        sta     _snd_pk+1
         rts
 
 ; ---- the VBI's channel 4, $BDA7-$BDF5: siren, else the beep timer $03.  Registers keep their value when not written.
@@ -557,9 +557,25 @@ cvt_welcome:
         lda     snd_kind,y
         bne     3$
         tay                             ; Y = 0: volume 0
-3$:     ldx     _snd_pk+6
+3$:     lda     _snd_pk+6               ; voice 2 exactly one octave UNDER voice 4 (AUDF2 = 2 AUDF4 + 1: the final
+        sec                             ; arpeggio and chord)?  Then pulse 1 plays voice 2 at 25 % duty: its 2nd
+        rol     a                       ; harmonic is voice 4, so both are heard
+        cmp     _snd_pk+2
+        beq     30$
+        clc                             ; or 2 AUDF4 + 2 ($6C under $35: the D at step $2E)
+        adc     #1
+        cmp     _snd_pk+2
+        bne     31$
+30$:    tya
+        beq     31$
+        ldx     _snd_pk+2
         jsr     tune_p1
-        ldy     _snd_pk+5
+        lda     #0x7F                   ; 25 %, halt, constant volume 15
+        sta     APU_P1CTL
+        bne     32$
+31$:    ldx     _snd_pk+6
+        jsr     tune_p1
+32$:    ldy     _snd_pk+5
         lda     snd_kind,y
         beq     4$
         ldx     _snd_pk+4
@@ -573,14 +589,15 @@ cvt_welcome:
         sta     APU_P2LO
         lda     snd_pure_hi,x
         cmp     snd_hi2
-        beq     noi_off
+        beq     5$
         sta     snd_hi2
         ora     #0x08
         sta     APU_P2HI
-        bne     noi_off
+        bne     5$
 4$:     lda     #SIL
         sta     APU_P2CTL
-        bne     noi_off
+        bne     5$
+5$:     jmp     noi_off
 
 ; pulse 1 = pure tone X (AUDF) with the volume of Y (AUDC, or 0 = off)
 tune_p1:
