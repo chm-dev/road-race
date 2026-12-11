@@ -70,6 +70,15 @@ ms_c::          .ds 1                   ; timer: hour carry from the minutes (0/
 g_status::      .ds 1                   ; Stage 6 step 4g: status line index (B92C rule), text in mapscreen.s txw_status
         .ds     1                       ; spare (was g_row; keeps the RAM after it in place)
 g_place::       .ds 1                   ; the rank row: 0 = blank (before the first leg), 1-11 (field_place_tbd, flow.s)
+_rd_demo::      .ds 1                   ; attract demo: 0 off, 2 boot, 1 driving
+dm_prev:        .ds 1                   ; the real pad of the previous demo frame
+dm_hour:        .ds 1                   ; $79 at boot
+pz_sel:         .ds 1                   ; pause menu: 0 RESUME, 1 EXIT
+pz_new:         .ds 1                   ; pause menu: buttons newly down
+pz_nt:          .ds 1                   ; 1 = the pause layout is in the nametable
+pz_tick::       .ds 1                   ; pause flash counter
+        .globl  rd_paused, _ds_msg_want, _ds_msg_next, _ds_msg_cur, _ds_q, _ds_qn, _ds_qh, __crt0_paletteShadow
+        .globl  g_12, g_15, g_17, g_19, g_1B, g_1F, g_23, g_29, g_5F, g_79, g_27, g_76, g_6C
 
 ; =====================================================================================================
 ; trampoline (fixed bank): A = mode.  X and Y are preserved.  Bank switch as coll.s / roadside.s.
@@ -101,16 +110,25 @@ _map_call::
 ; =====================================================================================================
 _map_entry::
         lda     _map_mode
-        beq     map_reset
-        cmp     #1
-        beq     map_btn
-        cmp     #3
+        bne     me_m1
+        jmp     map_reset
+me_m1:  cmp     #1
+        bne     me_m1b
+        jmp     map_btn
+me_m1b: cmp     #3
         bne     me_m2
         jmp     flow_timer_check        ; mode 3: ET clock + timer zero on a driving frame (flow.s, Atari $A51B / $A572)
 me_m2:  cmp     #8
         bne     me_m2b
-        jmp     map_new_game            ; mode 8 (rd_reset, after rd_state_init): new game on route 1, default pick
-me_m2b: cmp     #2
+        jsr     map_new_game            ; mode 8 (rd_reset, after rd_state_init): new game on route 1, default pick,
+        jmp     demo_boot               ;   then the attract demo instead of the map
+me_m2b: cmp     #9
+        bne     me_m2c
+        jmp     demo_frame              ; mode 9 (road_live.s, every frame while _rd_demo)
+me_m2c: cmp     #10
+        bne     me_m2d
+        jmp     pause_frame             ; mode 10 (road_live.s, every frame)
+me_m2d: cmp     #2
         bne     me_rts                  ; modes 4-13 are bank 6 (_b6_call, mapscreen.s), never routed here
         jmp     map_frame
 
@@ -125,6 +143,225 @@ map_boot:
         jmp     race_end
 me_rts: rts
 
+; =====================================================================================================
+; Attract demo: a normal player game ($5C = $FF, so all road and collision physics run) driven by a synthetic pad.
+; Throttle to speed 71 (142 mph) with gear shifts; the car holds its line ($29 = $27 = 0) and the view follows the road.  Timer, fuel,
+; distance, engine and police are held so the demo never ends by itself.  Muted and "START" ENGINE: snd.s.
+; Any of A / B / SELECT / START ends it: new game, map.
+DEMO_SPEED = 71
+DEMO_TRAFFIC = 50                       ; other cars: 100 mph (user, seen on the Atari)
+
+demo_boot:
+        lda     #2                      ; 2 = the leg is not started yet
+        sta     _rd_demo
+        lda     #0xFF                   ; a button held at power on must be released first
+        sta     dm_prev
+        lda     g_79
+        sta     dm_hour
+        lda     #0
+        sta     g_map_pend
+        sta     _map_req
+        rts
+
+demo_frame:
+        lda     _rd_demo
+        cmp     #2
+        bne     dm_keys
+        lda     #1                      ; first frame (rd_reset clears _rd_leg_req after demo_boot)
+        sta     _rd_demo
+        sta     _rd_leg_req
+dm_keys:
+        lda     dm_prev
+        eor     #0xFF
+        and     _rd_pad
+        and     #0xF0                   ; A B SELECT START
+        beq     dm_run
+        lda     #0
+        sta     _rd_demo
+        sta     _rd_leg_req
+        lda     dm_hour
+        sta     g_79
+        lda     #1
+        sta     g_newgame               ; map_frame (this frame) runs map_new_game
+        sta     g_map_pend
+        sta     _map_req
+        sta     st_lock                 ; the map waits for the release
+        lda     _rd_pad
+        sta     _rd_pad_prev
+        rts
+dm_run:
+        lda     _rd_pad
+        sta     dm_prev
+        lda     #0                      ; held: no police, engine never dies, full tank, time and distance left
+        sta     g_15
+        sta     g_17
+        sta     g_19
+        sta     g_1B
+        sta     g_37                    ; time and mileage stand at 0 (flow.s / road_live.s skip their users)
+        sta     g_38
+        sta     g_39
+        sta     g_3A
+        sta     g_6C
+        sta     _rd_pad_prev
+        sta     g_27                    ; as attract: no lateral movement
+        sta     g_29
+        lda     #DEMO_TRAFFIC
+        sta     g_76
+        lda     #0x2A
+        sta     g_23
+        ldx     g_1F
+        beq     dm_up
+        lda     *g_5F
+        cmp     dm_cap-1,x
+        bcs     dm_up
+        dec     g_1F                    ; lugging (after a crash): one gear down
+        jmp     dm_gas
+dm_up:  cpx     #3
+        bcs     dm_gas
+        lda     *g_5F
+        cmp     dm_cap,x
+        bcc     dm_gas
+        lda     g_12
+        bne     dm_gas
+        lda     #0x08                   ; stick exactly up, fire released: upshift
+        sta     _rd_pad
+        rts
+dm_gas: ldx     #0
+        lda     *g_5F
+        cmp     #DEMO_SPEED
+        bcs     dm_side
+        ldx     #0x80
+dm_side:
+        stx     _rd_pad                 ; no left / right: road_live.s steer_input follows the road (attract path)
+        rts
+dm_cap: .db     0x0F, 0x1F, 0x3F        ; per-gear top speed (speed.s sp_109C)
+
+; =====================================================================================================
+; Pause menu (NES addition): a new START while driving (SELECT up) pauses.  The message line shows RESUME / EXIT
+; (snd.s lines 16, 17).  D-pad or SELECT moves, START or A takes it, B resumes.  EXIT = soft reset (attract demo).
+pause_frame:
+        inc     pz_tick                 ; flash counter (road_live.s)
+        jsr     pz_keys
+        jmp     pz_screen
+pz_keys:
+        lda     _rd_pad_prev
+        eor     #0xFF
+        and     _rd_pad
+        sta     pz_new
+        lda     rd_paused
+        bne     pz_on
+        lda     _rd_pad
+        and     #0x20
+        bne     pz_rts
+        lda     pz_new
+        and     #0x10
+        beq     pz_rts
+        lda     g_map_pend
+        ora     g_5D
+        bne     pz_rts
+        sta     pz_sel                  ; A = 0: RESUME
+        lda     #1
+        sta     rd_paused
+        bne     pz_draw
+pz_on:  lda     pz_new
+        and     #0x0A                   ; up / left
+        beq     1$
+        lda     #0
+        sta     pz_sel
+1$:     lda     pz_new
+        and     #0x05                   ; down / right
+        beq     2$
+        lda     #1
+        sta     pz_sel
+2$:     lda     pz_new
+        and     #0x20
+        beq     3$
+        lda     pz_sel
+        eor     #1
+        sta     pz_sel
+3$:     lda     pz_new
+        and     #0x40
+        bne     pz_resume
+        lda     pz_new
+        and     #0x90
+        beq     pz_draw
+        lda     pz_sel
+        beq     pz_resume
+        jmp     [0xFFFC]
+pz_resume:
+        lda     #0
+        sta     rd_paused
+        sta     _ds_msg_want            ; rewrite the message tiles, hidden until done
+        sta     _ds_msg_next
+        lda     #0xFF
+        sta     _ds_msg_cur
+pz_rts: rts
+pz_draw:
+        lda     #0x30                   ; silent; the next snd_convert restores the volumes
+        sta     0x4000
+        sta     0x4004
+        sta     0x400C
+        lda     #0x80
+        sta     0x4008
+        lda     pz_sel
+        clc
+        adc     #16
+        sta     _ds_msg_want
+        lda     __crt0_paletteShadow+2  ; options = the horizon's own colours 2 (text) and 3 (box).  Only when they are
+        cmp     __crt0_paletteShadow+3  ;   equal (fog) is colour 2 changed
+        bne     4$
+        eor     #0x30
+        sta     __crt0_paletteShadow+2
+4$:
+        rts
+
+; pz_screen: the pause layout in nametable 1 once the menu tiles are complete, the message row back after the pause.
+; Six 8-byte stripes through the dashboard queue, only when it is empty.  Message row T5 columns 6-29 (tiles $E6-$FD);
+; pause: PAUSE on T5, the boxed options on T6 / T7 (columns 14-21), their attributes palette 0 (the horizon colours).
+pz_screen:
+        lda     rd_paused
+        cmp     pz_nt
+        beq     9$
+        tax
+        beq     1$
+        lda     _ds_msg_next
+        cmp     #48
+        bcc     9$
+        lda     _ds_msg_cur
+        cmp     _ds_msg_want
+        bne     9$
+1$:     lda     *_ds_qh
+        cmp     *_ds_qn
+        bcc     9$
+        lda     #0
+        sta     *_ds_qn
+        sta     *_ds_qh
+        stx     pz_nt
+        txa
+        beq     2$
+        lda     #60
+2$:     tay                             ; source: 0 = road layout, 60 = pause layout
+        ldx     #0
+3$:     lda     pz_tab,y
+        sta     _ds_q,x
+        iny
+        inx
+        cpx     #60
+        bne     3$
+        stx     *_ds_qn                 ; publish
+9$:     rts
+pz_tab: .db     0x24,0xA6, 0xE6,0xE7,0xE8,0xE9,0xEA,0xEB,0xEC,0xED
+        .db     0x24,0xAE, 0xEE,0xEF,0xF0,0xF1,0xF2,0xF3,0xF4,0xF5
+        .db     0x24,0xB6, 0xF6,0xF7,0xF8,0xF9,0xFA,0xFB,0xFC,0xFD
+        .db     0x24,0xCE, 0,0,0,0,0,0,0,0
+        .db     0x24,0xEE, 0,0,0,0,0,0,0,0
+        .db     0x27,0xC8, 0xAA,0xAA,0xAA,0xAA,0xAA,0xAA,0xAA,0xAA
+        .db     0x24,0xA6, 0,0,0,0,0,0,0,0
+        .db     0x24,0xAE, 0xE6,0xE7,0xE8,0xE9,0xEA,0xEB,0xEC,0xED
+        .db     0x24,0xB6, 0,0,0,0,0,0,0,0
+        .db     0x24,0xCE, 0xEE,0xEF,0xF0,0xF1,0xF2,0xF3,0xF4,0xF5
+        .db     0x24,0xEE, 0xF6,0xF7,0xF8,0xF9,0xFA,0xFB,0xFC,0xFD
+        .db     0x27,0xC8, 0xAA,0xAA,0xAA,0x0A,0x0A,0x0A,0xAA,0xAA
 ; reset (rd_reset, boot, before rd_state_init): route 1 (route select is a later step).  The rest of the new game is
 ; mode 8 (race.s race_new_game), which must run after rd_state_init.
 map_reset:

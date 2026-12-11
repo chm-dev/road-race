@@ -2234,209 +2234,39 @@ rd_sled_end:
 
 ; ---- jk build (even frames, after road_accumulate): a0_k = D_k - p_k, p_k = zp $E5-2k
 _rd_jk_build::
+        ldx     #32
+        ldy     #0
+1$:
         lda     #141
         sec
-        sbc     *0xE5
-        sta     _rd_jk+0
+        sbc     *0xC5,x
+        bcs     2$
+        cmp     #192
+        bcs     2$
+        lda     #192
+2$:
+        sta     _rd_jk+0,y
         lda     #141
         sec
-        sbc     *0xE3
-        sta     _rd_jk+1
+        sbc     *0xA3,x
+        bcs     3$
+        cmp     #192
+        bcs     3$
+        lda     #192
+3$:
+        sta     _rd_jk+17,y
         lda     #141
         sec
-        sbc     *0xE1
-        sta     _rd_jk+2
-        lda     #141
-        sec
-        sbc     *0xDF
-        sta     _rd_jk+3
-        lda     #141
-        sec
-        sbc     *0xDD
-        sta     _rd_jk+4
-        lda     #141
-        sec
-        sbc     *0xDB
-        sta     _rd_jk+5
-        lda     #141
-        sec
-        sbc     *0xD9
-        sta     _rd_jk+6
-        lda     #141
-        sec
-        sbc     *0xD7
-        sta     _rd_jk+7
-        lda     #141
-        sec
-        sbc     *0xD5
-        sta     _rd_jk+8
-        lda     #141
-        sec
-        sbc     *0xD3
-        sta     _rd_jk+9
-        lda     #141
-        sec
-        sbc     *0xD1
-        sta     _rd_jk+10
-        lda     #141
-        sec
-        sbc     *0xCF
-        sta     _rd_jk+11
-        lda     #141
-        sec
-        sbc     *0xCD
-        sta     _rd_jk+12
-        lda     #141
-        sec
-        sbc     *0xCB
-        sta     _rd_jk+13
-        lda     #141
-        sec
-        sbc     *0xC9
-        sta     _rd_jk+14
-        lda     #141
-        sec
-        sbc     *0xC7
-        sta     _rd_jk+15
-        lda     #141
-        sec
-        sbc     *0xC5
-        sta     _rd_jk+16
-        lda     #141
-        sec
-        sbc     *0xC3
-        sta     _rd_jk+17
-        lda     #141
-        sec
-        sbc     *0xC1
-        sta     _rd_jk+18
-        lda     #141
-        sec
-        sbc     *0xBF
-        sta     _rd_jk+19
-        lda     #141
-        sec
-        sbc     *0xBD
-        sta     _rd_jk+20
-        lda     #141
-        sec
-        sbc     *0xBB
-        sta     _rd_jk+21
-        lda     #141
-        sec
-        sbc     *0xB9
-        sta     _rd_jk+22
-        lda     #141
-        sec
-        sbc     *0xB7
-        sta     _rd_jk+23
-        lda     #141
-        sec
-        sbc     *0xB5
-        sta     _rd_jk+24
-        lda     #141
-        sec
-        sbc     *0xB3
-        sta     _rd_jk+25
-        lda     #141
-        sec
-        sbc     *0xB1
-        sta     _rd_jk+26
-        lda     #141
-        sec
-        sbc     *0xAF
-        sta     _rd_jk+27
-        lda     #141
-        sec
-        sbc     *0xAD
-        sta     _rd_jk+28
-        lda     #141
-        sec
-        sbc     *0xAB
-        sta     _rd_jk+29
-        lda     #141
-        sec
-        sbc     *0xA9
-        sta     _rd_jk+30
-        lda     #141
-        sec
-        sbc     *0xA7
-        sta     _rd_jk+31
-        lda     #141
-        sec
-        sbc     *0xA5
-        sta     _rd_jk+32
-        lda     #141
-        sec
-        sbc     *0xA3
-        sta     _rd_jk+33
-        lda     #141
-        sec
-        sbc     *0xA1
-        sta     _rd_jk+34
-        lda     #141
-        sec
-        sbc     *0x9F
-        sta     _rd_jk+35
-        lda     #141
-        sec
-        sbc     *0x9D
-        sta     _rd_jk+36
-        lda     #141
-        sec
-        sbc     *0x9B
-        sta     _rd_jk+37
-        lda     #141
-        sec
-        sbc     *0x99
-        sta     _rd_jk+38
-        lda     #141
-        sec
-        sbc     *0x97
-        sta     _rd_jk+39
-        lda     #141
-        sec
-        sbc     *0x95
-        sta     _rd_jk+40
-        lda     #141
-        sec
-        sbc     *0x93
-        sta     _rd_jk+41
-        lda     #141
-        sec
-        sbc     *0x91
-        sta     _rd_jk+42
-        lda     #141
-        sec
-        sbc     *0x8F
-        sta     _rd_jk+43
-        lda     #141
-        sec
-        sbc     *0x8D
-        sta     _rd_jk+44
-        lda     #141
-        sec
-        sbc     *0x8B
-        sta     _rd_jk+45
-        lda     #141
-        sec
-        sbc     *0x89
-        sta     _rd_jk+46
-        lda     #141
-        sec
-        sbc     *0x87
-        sta     _rd_jk+47
-        lda     #141
-        sec
-        sbc     *0x85
-        sta     _rd_jk+48
-        lda     #141
-        sec
-        sbc     *0x83
-        sta     _rd_jk+49
-        lda     #141
-        sec
-        sbc     *0x81
-        sta     _rd_jk+50
+        sbc     *0x81,x
+        bcs     4$
+        cmp     #192
+        bcs     4$
+        lda     #192
+4$:
+        sta     _rd_jk+34,y
+        iny
+        dex
+        dex
+        bpl     1$
         rts
 

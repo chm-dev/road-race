@@ -39,7 +39,7 @@
         .globl  _rd_road_step, _rd_curve, _rd_curve_step, _rd_even_geo, _rd_ogeo_begin, _rd_ogeo_end
         .globl  _tr_police_hold, _tr_objects, _tr_roadside, _tr_seed, _rd_top_x, _tr_hazard_attr, g_62, _rd_geo_ok, _rd_geo_5E, _rd_geo_60
         .globl  _rs_place_call
-        .globl  _map_call, g_map_pend
+        .globl  _map_call, g_map_pend, _rd_demo, pz_tick
         .globl  _snd_call, _snd_frame_call      ; snd.s (Stage 7)
         .globl  _pump_call, g_20                             ; pump.s (Stage 5 step 5 part 2)
         .globl  g_11
@@ -99,7 +99,7 @@ _rd_zvalid::    .ds 1
 _rd_geo_ok::    .ds 1                   ; D33: 1 = $7D-$96 / $A0:$A1 are the odd pass's for ($5E, $60) below
 _rd_geo_5E::    .ds 1
 _rd_geo_60::    .ds 1
-rd_paused:      .ds 1
+rd_paused::     .ds 1
 _rd_frz::       .ds 1                   ; S6-2b: non-zero = no drive logic this frame (map pending or tune $5D)
 
         .area _CODE
@@ -154,28 +154,21 @@ _rd_frame_begin::
         bne     0$
         inc     _rd_nbegin+1
 0$:     jsr     rd_pad_read
-        lda     _rd_pad                 ; pause (NES addition): a new START while driving, SELECT up
-        and     #PAD_SEL
-        bne     2$
-        lda     _rd_pad_prev
-        eor     #0xFF
-        and     _rd_pad
-        and     #PAD_START
-        beq     2$
-        lda     g_map_pend
-        ora     g_5D
-        bne     2$
+        lda     _rd_demo                ; attract: map.s mode 9 replaces the pad
+        beq     1$
+        lda     #9
+        jsr     _map_call
+1$:     lda     #10                     ; pause menu (NES addition): map.s mode 10
+        jsr     _map_call
         lda     rd_paused
-        eor     #1
-        sta     rd_paused
-2$:     lda     rd_paused
         beq     3$
-        lda     #0x30                   ; silent; the next snd_convert restores the volumes
-        sta     0x4000
-        sta     0x4004
-        sta     0x400C
-        lda     #0x80
-        sta     0x4008
+        lda     g_02                    ; PAUSE flashes like the messages: the frame counter is frozen, use pz_tick
+        pha
+        lda     pz_tick
+        sta     g_02
+        jsr     _ds_msgcol
+        pla
+        sta     g_02
         jmp     _ds_render              ; nothing else moves
 3$:
         inc     g_02                    ; frame_ctr (Atari VBI)
@@ -218,6 +211,8 @@ _rd_frame_begin::
         lda     _rd_frz                 ; frozen (pending or tune): skip the state changers (see above)
         bne     22$
         jsr     _rd_speed              ; A306 off road, A578 car_dead_check, A72A-A8C8 rpm/speed/gears (speed.s, bank 0)
+        lda     _rd_demo                ; A9C1: player game only
+        bne     22$
         jsr     _rd_city                ; A9C1/A9D7-AACE city approach + distance (city.s, bank 0)
 22$:
 _rd_steer_begin::
@@ -442,11 +437,13 @@ L_AB1C: ldy     #0x01
         and     #0x10
         beq     L_AB44
         bne     L_AB78
-L_AB28: lda     g_5C
+L_AB28: lda     _rd_demo                ; attract demo: follow the road on curves too
+        bne     90$
+        lda     g_5C
         bne     L_AB40
         lda     *g_5E
         bne     L_AB3D
-        lda     g_3F
+90$:    lda     g_3F
         sec
         sbc     *g_26
         and     #0xFC

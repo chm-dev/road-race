@@ -218,9 +218,13 @@ def kernel_asm(lay) -> str:
     # on odd frames, spec 7a)
     out += ["; ---- jk build (even frames, after road_accumulate): a0_k = D_k - p_k, p_k = zp $E5-2k",
             "_spk_jk_build::"]
-    for k in range(51):
-        out += [f"        lda     #{lay.D[k]}", "        sec", f"        sbc     *0x{0xE5 - 2 * k:02X}",
-                f"        sta     _spk_jk+{k}"]
+    assert len(set(lay.D[:51])) == 1, "jk build assumes one D"
+    # a0 192..255 = negative (see scroll_tables); p_k > D + 64 clamps to 192
+    out += ["        ldx     #32", "        ldy     #0", "1$:"]
+    for s in range(3):
+        out += [f"        lda     #{lay.D[0]}", "        sec", f"        sbc     *0x{0xE5 - 34 * s - 32:02X},x",
+                f"        bcs     {s + 2}$", "        cmp     #192", f"        bcs     {s + 2}$", "        lda     #192", f"{s + 2}$:", f"        sta     _spk_jk+{17 * s},y"]
+    out += ["        iny", "        dex", "        dex", "        bpl     1$"]
     out += ["        rts", ""]
     return "\n".join(out) + "\n"
 
@@ -229,7 +233,7 @@ def kernel_asm(lay) -> str:
 def scroll_tables():
     tx, tc, tn = [], [], []
     for a in range(256):
-        s = L.scroll_x(a)
+        s = L.scroll_x(a - 256 if a >= 192 else a)   # jh < 192; 192.. = road past D
         tx.append(s & 0xFF)
         tc.append((s >> 3) & 0x1F)
         tn.append(0x04 if s & 0x100 else 0x00)

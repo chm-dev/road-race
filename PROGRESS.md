@@ -427,3 +427,40 @@ Oil slick = roadside type 0 (g_22 = $00), now $2D by day. Start city flash fixed
 
 ### 2026-12-11 - session 14 close
 User confirmed in play: messages, starting time and map dial, night sea, pause, map after arrival, tune freeze, flashing crosses. Open [~]: oil slick ($2D) and hazard barrier ($10) colours. HANDOFF.md and NEXT_SESSION_PROMPT.md rewritten.
+
+### 2026-12-11 - Session 15: attract mode (not play-tested)
+Boot goes to a demo drive: a player game with a synthetic pad (map.s demo_frame, mode 9), speed 71 = 142 mph with
+gear shifts, edge-keeping steering plus a pull-back on $29 beyond $1C; timer, fuel, distance, engine, police held;
+muted and "START" ENGINE (snd.s). A/B/SELECT/START -> new game map. Built, no tests run (low-token mode).
+
+### 2026-12-11 - Session 15b: attract traffic 100 mph, smooth line (not play-tested)
+Demo holds $76 = 50 and $29 = $27 = 0; steer_input takes the attract view-follow path (also on curves). The synthetic
+left/right steering and the $29 pull-back are removed.
+
+### 2026-12-11 - Session 15c: attract time and mileage stand at 0 (not play-tested)
+Demo holds $37-$39, $3A, $6C = 0, skips the clock / timeout test (flow.s) and _rd_city (road_live.s). Fixes the
+9:00 / 8:59 flashing.
+
+### 2026-12-11 - Session 15d: pause menu RESUME / EXIT (not play-tested)
+map.s mode 10 (pause_frame) replaces the pause toggle in road_live.s; menu text = message lines 16 / 17 (appended to
+snd.s), red. EXIT = jmp [$FFFC] -> attract demo.
+
+### 2026-12-11 - Session 15e: pause screen = flashing PAUSE + stacked RESUME / EXIT (not play-tested)
+Same 24 message tiles on three nametable rows (map.s pz_screen, via _ds_q); options 1:1 font in the road colour
+(attribute bytes $27CB-$27CD). Navigation unchanged.
+
+### 2026-12-11 - Session 15f: pause options in a black box, margin under PAUSE (not play-tested)
+5x5 font, lines 41-53 box (margin 37-40; T8 unusable: band split at line 59). Pause lines have two planes (snd.s);
+palette 0 colours 1 / 2 = white / black while paused (the horizon art changes colour then).
+
+### 2026-12-11 - Session 15g: pause box uses the horizon palette (trial, revert possible)
+Text = colour 2 (PF1), box = colour 3 (PF2); no forced white / black except colour 2 when the two are equal (fog).
+Revert = session 15f (white / black writes in map.s pz_draw and the old planes in snd.s).
+
+### 2026-12-11 - fix: road vanishing on right curves (NES)
+- Cause: a0 = 141 - road_x in `_rd_jk_build` wrapped when road_x > 141 (right curve, car left). Now clamped to 0; the build is a 3x unrolled loop (`road_kernel.s`, generator `spike_a_gen.py`, model checks updated).
+- ROM rebuilt; not play-tested, no regression suites run.
+
+### 2026-12-11 - road clamp corrected; MiSTer fuel marker
+- The clamp-to-0 drew a false left bend. Cause: a0 wraps at 256, the nametables at 341 Atari px. TX/TC/TN entries 192-255 now hold scroll_x(a0-256) (jh < 192); clamp only past road_x 205. Awaiting playtest.
+- Fuel marker OAM slots 1/2 swapped (`dash.s`): MiSTer now shows the left ~70% (was right ~30%); user accepts it as is.

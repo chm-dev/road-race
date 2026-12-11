@@ -27,7 +27,7 @@
         .globl  g_route, g_goal, flow_place                     ; step 4g place (route and goal set by map.s map_reset)
         .globl  map_rec, map_chk, map_thr_hi, map_thr_lo, map_tab8c21, map_bcd, map_rbase, map_cbase  ; map_screen_data.s
 
-        .globl  g_75, g_79, g_tod74
+        .globl  g_75, g_79, g_tod74, _rd_demo
 
         .area   _BSS
 g_tod74::       .ds 1                   ; Atari $74 tod_sub
@@ -79,6 +79,8 @@ fp_cb::         .ds 4                   ; binary checkpoint C4 / threshold T / T
 ; -> timer_out (Atari $A527-$A53B).  Otherwise +1 minute when $02 & $1F == 0.  Then the leg timer zero test, then the
 ; tune step (race.s race_tune, $A60A).  A timer_out frame has no tune step (Atari $A5F7 JMP hour_update).
 flow_timer_check::
+        lda     _rd_demo                ; attract demo: no clock, no timeout; the time of day runs
+        bne     ftc_go
         lda     g_5C
         bpl     ftc_timer               ; not the player's game: no clock
         lda     g_5D

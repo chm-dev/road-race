@@ -56,8 +56,8 @@ PAD_A     = 0x80
 DSC_SPR_MARK_RL = 41                    ; -ChrBank 1: red fuel marker (colour 3) = $1000 pairs 20/21 (bank 0, road.c)
 DSC_SPR_MARK_RR = 43
 OAM       = 0x0200                      ; shadow OAM
-OAM_MARK_L = OAM + 4                    ; entries 1-2: fuel marker (left 8 px, right 4 px), 3: radar light
-OAM_MARK_R = OAM + 8
+OAM_MARK_L = OAM + 8                    ; entries 1-2: fuel marker (right 4 px, left 8 px), 3: radar light
+OAM_MARK_R = OAM + 4                    ; (swapped: MiSTer did not show the left half from entry 1)
 OAM_LIGHT  = OAM + 12
 MSG_STRIPES = 48                        ; 24 slots x 2 planes (colour 3 = both planes)
 

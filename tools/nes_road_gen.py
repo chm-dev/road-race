@@ -911,7 +911,7 @@ def check(states_path: Path) -> int:
             mm = bytearray(m)
             rm.geometry(mm)
             rm.accumulate(mm)
-            jk = [(meta["D"][k] - mm[0xE5 - 2 * k]) & 0xFF for k in range(51)]
+            jk = [max(meta["D"][k] - mm[0xE5 - 2 * k], -64) & 0xFF for k in range(51)]
             if jk != st["jk"]:
                 errs.append(f"jk differs at {[k for k in range(51) if jk[k] != st['jk'][k]][:6]}")
             if mm[0x28] != g["g_28"] or mm[0x26] != g["g_26"]:
@@ -933,7 +933,7 @@ def check(states_path: Path) -> int:
             if key in st and sk[key] != st[key]:
                 errs.append(f"{key} model {sk[key]} NES {st[key]}")
         if sk["npairs"] and not (g["g_2F"] & 0x80) and errs and errs[0].startswith("jk differs"):
-            jk_m = [(meta["D"][k] - mm[0xE5 - 2 * k]) & 0xFF for k in range(51)]
+            jk_m = [max(meta["D"][k] - mm[0xE5 - 2 * k], -64) & 0xFF for k in range(51)]
             for n in range(sk["npairs"]):
                 jk_m[n] = sk["jh"]
             if jk_m == st["jk"]:
@@ -1031,7 +1031,7 @@ def render_diff(lay, rows, meta, st, g, nes_rgb) -> dict:
     nes = np.zeros((len(L.BAND), 256), dtype=np.int16)
     for i, Lb in enumerate(L.BAND):
         a0 = st["jh"] if Lb < 83 else st["jk"][(Lb - 83) // 2]
-        s = L.scroll_x(a0)
+        s = L.scroll_x(a0 - 256 if a0 >= 192 else a0)
         y = L.y_of_line(Lb)
         if i < SKY_LINES:
             y = sm["yt"][st["hx"] + i] if i < 13 else st["ly"][i - 13]

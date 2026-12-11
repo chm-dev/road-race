@@ -168,7 +168,7 @@ class Layout:
         """what the ROM computes: D_k - p_k (road), 4*(lo-$63) - fine + KH (horizon)"""
         if L < 83:
             return 4 * (rec["hz_lo"] - 0x63) - rec["hz_fine"] + self.KH
-        return (self.D[(L - 83) // 2] - rec["p"][(L - 83) // 2]) & 0xFF
+        return max(self.D[(L - 83) // 2] - rec["p"][(L - 83) // 2], -64) & 0xFF
 
 
 def scroll_x(a0: int, rounding: str = "floor") -> int:
