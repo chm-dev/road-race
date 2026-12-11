@@ -27,7 +27,11 @@
         .globl  g_route, g_goal, flow_place                     ; step 4g place (route and goal set by map.s map_reset)
         .globl  map_rec, map_chk, map_thr_hi, map_thr_lo, map_tab8c21, map_bcd, map_rbase, map_cbase  ; map_screen_data.s
 
+        .globl  g_75, g_79, g_tod74
+
         .area   _BSS
+g_tod74::       .ds 1                   ; Atari $74 tod_sub
+g_tod18:        .ds 1                   ; Atari $18 tod_div4
 g_6E::          .ds 1                   ; Atari $6E miles total, hi (BCD, 3 bytes $6E-$70)
 g_6F::          .ds 1                   ; Atari $6F miles total, mid
 g_70::          .ds 1                   ; Atari $70 miles total, lo
@@ -97,8 +101,41 @@ ftc_tick:
 ftc_timer:
         lda     g_37
         ora     g_38
-        beq     flow_timer_out
+        bne     ftc_go
+        jmp     flow_timer_out
+ftc_go: jsr     tod_tick
         jmp     race_tune
+
+; tod_tick $A5BF-$A601 and hour_update $ACED: every driving frame except the timer-zero frame (STAGE5_TOD_RE R1-R6).
+tod_tick:
+        dec     g_tod18                 ; 3,2,1,0, wraps to 3
+        bpl     tt_hour
+        lda     #3
+        sta     g_tod18
+        lda     g_tod74
+        dec     g_tod74                 ; 0 -> $FF: the tod step (one per 1,024 frames)
+        cmp     #0
+        bne     tt_hour
+        lda     g_75
+        and     #0x3F
+        bne     tt_1
+        lda     #0x3F
+        sta     g_75
+        bne     tt_hour
+tt_1:   cmp     #0x24
+        bne     tt_2
+        lda     g_75
+        sec
+        sbc     #0x0C
+        sta     g_75
+tt_2:   dec     g_75
+tt_hour:
+        lda     g_75
+        lsr     a
+        lsr     a
+        and     #0x0F
+        sta     g_79
+        rts
 
 ; et_tick: $73 (minutes) +1 BCD; at 60 -> 00 and the hours carry ($72, then $71).  Uses fl_add (binary + fix-up).
 et_tick:

@@ -12,9 +12,9 @@ Each entry: who reported it and when, what happens, the cause once known, and wh
 - [x] **FEATURE: S7 leg-finish tunes** (2026-12-11): WELCOME on arrival, SORRY on timeout (`snd.s` `snd_tune`). Confirmed by the user.
 - [~] **FEATURE: S7 sound steps a-c** (agent, 2026-12-11; `docs/STAGE7_SOUND_BUILD.md`): engine, road/traffic, brake, off
   road, skid, beeps, siren, blown engine, pump. Not confirmed in play.
-- [ ] **FEATURE: driving messages** (GAS ON LEFT/RIGHT etc.) (user, 2026-12-11): second priority.
-- [ ] **FEATURE: select starting time on the map before the first race** (user, 2026-12-11): third priority; not built yet.
-- [ ] **Map screen gets broken after a leg is finished** (user, 2026-12-10). DEFERRED by the user: fix after Stage 7 sound
+- [x] (confirmed 2026-12-11, session 14) **FEATURE: driving messages** (GAS ON LEFT/RIGHT etc.) (user, 2026-12-11): second priority.
+- [x] (confirmed 2026-12-11, session 14) **FEATURE: select starting time on the map before the first race** (user, 2026-12-11): third priority; not built yet.
+- [x] (confirmed 2026-12-11, session 14) **Map screen gets broken after a leg is finished** (user, 2026-12-10). DEFERRED by the user: fix after Stage 7 sound
   is done. Happens after every leg (user): a large centre part of the map looks shifted or replaced with garbage and
   distortions; the screen is still usable. No screenshot. Cause not yet investigated.
   **Repro (user):** race, press START to jump near the city, then drive to the real arrival. The map after SELECT+A
@@ -217,3 +217,16 @@ Each entry: who reported it and when, what happens, the cause once known, and wh
   shift, hazard tables, traffic speed `$76`, radar, police alongside/hold), projection `$B07F-$B170`, roadside step
   `$B280-$B30E` + pick, `$B55B`, shared LFSR (D34). `host_traffic` 0 mismatches. **Not visible yet** (no sprites until
   step 3), but traffic speed, radar and police now act on the game: SELECT+B starts a real police sequence.
+
+## 2026-12-11 (session 14)
+- [x] Driving messages (user's playtest: all good).
+- [x] Starting time: SELECT on the pre-race map steps the hour (map dial); clock, hour and dusk sky ported.
+- [x] Pause: START while driving (the test jump near the city is now SELECT+START).
+- [x] Map garbled after a real arrival: the next city's skyline was uploaded over the map tiles (`city.s` `_rd_sky`).
+- [x] Pause (user's playtest 2026-12-11).
+- [x] Map clock dial animated (8 original frames as sprites, OAM 58-59); sea black at night hours; SELECT = starting time, START = route screen (the ET readout is gone).
+- [x] Other cars moved erratically during the arrival / timeout tune: tune frames now skip geometry, projection and roadside, as the Atari.
+- [x] Map: Los Angeles always flashed, visited cities did not: flashing crosses now drawn from g_visit (S6-4 crosses).
+- [~] Oil slicks invisible: day colour of hazard objects was the road's own grey ($32 = 3 / 4).
+- [x] Start city did not flash: the starting-time code (session 14) sat in race_new_game's fall-through into race_mark.
+- [~] Oil slick on normal legs (roadside type 0) invisible by day: its black was mapped to the road grey; now $2D.

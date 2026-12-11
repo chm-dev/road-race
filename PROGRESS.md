@@ -417,3 +417,13 @@ Step $2E pair $6C/$35 is 2 AUDF4 + 2, missed by the octave test: now diff 1 or 2
 ### 2026-12-11 - session 13 wrap-up
 User confirmed the WELCOME tune. Docs updated (HANDOFF, BUGS&FEATS, STAGE7_SOUND_BUILD section 18,
 NEXT_SESSION_PROMPT). Next: driving messages.
+
+### 2026-12-11 - session 14: messages, starting time, pause, map-after-arrival
+msg_select (snd.s) confirmed in play. race.s clk_input/clk_start, flow.s tod_tick, dusk sky ramp, pause in _rd_frame, SELECT+START = test jump, city.s no skyline upload while the map is up. Built, no tests run.
+Later the same day: pause confirmed; map dial (sub_83F9 frames, 10 sprite pairs at $1000 slots 92-111), black sea at night, SELECT/START swapped on the map. Built, no tests.
+Tune frames: road_live.s skips geometry / projection / car x / roadside / markings (cars stand still). Built, no tests.
+Visited-city crosses (OAM 33-57, $1000 pair 112) replace the baked LA flash; hazard objects NES $00 -> $10 by day. Built, no tests.
+Oil slick = roadside type 0 (g_22 = $00), now $2D by day. Start city flash fixed (clk code was in race_new_game fall-through). Built, no tests.
+
+### 2026-12-11 - session 14 close
+User confirmed in play: messages, starting time and map dial, night sea, pause, map after arrival, tune freeze, flashing crosses. Open [~]: oil slick ($2D) and hazard barrier ($10) colours. HANDOFF.md and NEXT_SESSION_PROMPT.md rewritten.

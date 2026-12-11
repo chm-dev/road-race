@@ -35,6 +35,7 @@
         .globl  _shadow_PPUMASK
         .globl  g_mph0, g_mph1, g_mph2          ; flow.s (bank 5): MPH digits 0-9
         .globl  g_status, g_place               ; map.s / flow.s (bank 5): status index, place rank (0 = none)
+        .globl  g_79, map_dial_l, map_dial_r, g_visit, map_city_x, map_city_y
         .globl  g_dfrom, g_dto                  ; race.s (bank 5): cities shown as FROM / TO
         .globl  map_stat_a, map_stat_b, map_place_tmpl, map_suf_a, map_suf_b
         .globl  tx_n
@@ -54,6 +55,7 @@ MAP_RING_DIM  = 0x07
 
         .area   _BSS
 _map_req::      .ds 1                   ; 1 = upload the map before the next map frame (set at boot and leg end)
+mx_t:           .ds 1
 _tx_dirty::     .ds 1                   ; text: 1 = build (map_frame), 2 = part A, 3 = part B, 0 = none
 _b6_mode::      .ds 1                   ; mode of the bank-6 call
 tx_buf::        .ds 80                  ; text rows as tiles (3 x the Atari's 24 cells): ET/MPH 0-23, FROM 24-47, TO 48-71;
@@ -219,10 +221,81 @@ map_flash:
         lsr     a
         tax
         lda     map_cross_tab,x
+        sta     __crt0_paletteShadow+21 ; sprite palette 2 colour 3 = the visited crosses
+        lda     #0x20                   ; BG colour 2: the cross baked into the picture (Los Angeles) stays white
         sta     __crt0_paletteShadow+2
+; visited cities (g_visit, race.s): OAM 33-57, one per city
+        ldx     #24
+mx_l:   txa
+        lsr     a
+        lsr     a
+        lsr     a
+        sta     mx_t
+        txa
+        and     #7
+        tay
+        lda     mx_bits,y
+        ldy     mx_t
+        and     g_visit,y
+        php
+        txa
+        asl     a
+        asl     a
+        tay
+        plp
+        beq     mx_hide
+        lda     map_city_x,x
+        sta     0x0287,y
+        lda     #113                    ; $1000 pair 112/113
+        sta     0x0285,y
+        lda     #2
+        sta     0x0286,y
+        lda     map_city_y,x
+        bne     mx_set                  ; always
+mx_hide:
+        lda     #0xF0
+mx_set: sta     0x0284,y
+        dex
+        bpl     mx_l
+        ; fall through
+; the clock dial (OAM 58-59, sprite palette 3) and the night sea: $79 = 3-8 (ground_colour_tab 0) = black, not blue.
+; The hit sprite (OAM 0) uses colour 1 of the same palette, so it follows the sea.
+map_dial:
+        ldx     #0x01
+        lda     g_79
+        sec
+        sbc     #3
+        cmp     #6
+        bcs     1$
+        ldx     #0x0F
+1$:     stx     __crt0_paletteShadow+0
+        stx     __crt0_paletteShadow+22
+        lda     #0x20                   ; hand
+        sta     __crt0_paletteShadow+23
+        lda     #0x19                   ; marks (the picture's green)
+        sta     __crt0_paletteShadow+24
+        lda     g_79
+        and     #7
+        tax
+        lda     map_dial_l,x
+        sta     0x02E9
+        lda     map_dial_r,x
+        sta     0x02ED
+        lda     #151                    ; picture line 70
+        sta     0x02E8
+        sta     0x02EC
+        lda     #3
+        sta     0x02EA
+        sta     0x02EE
+        lda     #24
+        sta     0x02EB
+        lda     #32
+        sta     0x02EF
         rts
 
 ; =====================================================================================================
+mx_bits:        .db     0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80
+
 ; map_upload (mode 5): display off.  Writes NT0 (the picture, the hit cell, the hit attribute), $0000 tiles 0-255,
 ; $1000 slots 0-31 and 44-121 (picture, hit pair 2-3, ring 114-117, arrow 118-121), palettes, OAM 0 = the sprite-0 hit
 ; (line 135), OAM 1-63 hidden, scroll 0, PPUCTRL shadow $A8 (BG $0000), the text built on the next map frame

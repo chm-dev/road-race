@@ -11,6 +11,7 @@
         .globl  g_14, g_msg, g_visit, g_screen, g_AE, g_dfrom, g_dto, g_newgame
         .globl  g_15, g_16, g_17, g_19, g_1A, g_1B, g_1C, g_1F, g_20, g_23, g_24, g_29, g_2C, g_34
         .globl  g_5A, g_5C, g_5D, g_5F, g_60, g_61, g_62, g_63, g_64, g_65, g_66, g_67, g_68, g_69, g_6A, g_6B, g_6C, g_6D
+        .globl  clk_input, clk_start, g_tod74, g_prerace, _rd_pad
         .globl  g_6E, g_6F, g_70, g_71, g_72, g_73, g_75, g_76, g_79, g_02
         .globl  g_35, g_3C, g_3D, g_A2, g_A3, g_C9, g_route, g_goal, g_status, g_place, g_flow_status
         .globl  g_mph0, g_mph1, g_mph2, g_map_pend, g_map_pick, _map_req, _tx_dirty, _pump_beep
@@ -23,6 +24,8 @@ CITY_TOUR = 0x1A                        ; $B95A: TO shows city $1A ("TOUR")
 
         .area   _BSS
 g_14::          .ds 1                   ; Atari $14: tune step delay (kept across tunes, as the Atari)
+g_prerace::     .ds 1                   ; 1 = no leg driven yet in this game
+clk_rep:        .ds 1                   ; SELECT repeat countdown (Atari $4A)
 g_msg::         .ds 1                   ; Atari $070D: map status line scroll byte
 g_visit::       .ds 4                   ; map_mark_leg as a 25-bit mask (bit city & 7 of byte city / 8)
 g_screen::      .ds 1                   ; S5 hand-over (Atari $077E bit 7): 0 = map, 1 = final standings due
@@ -133,6 +136,8 @@ rn_obj: sta     g_62,x                  ; $62-$68 road objects
         asl     a
         asl     a
         sta     g_75
+        lda     #1                      ; pre-race map: SELECT picks the hour
+        sta     g_prerace
         lda     #MSG_START
         sta     g_msg
         lda     #2                      ; $A3C4 START: beep_timer = 2 (snd.s)
@@ -181,6 +186,50 @@ rm_city:
         bne     rm_rts
         inc     g_goal
 rm_rts: rts
+
+; =====================================================================================================
+; Starting time (NES SELECT = Atari OPTION $A4D0): on the pre-race map each press, and every 49th held frame, moves the
+; hour $79 down one step (the map dial, mapscreen.s map_dial).
+clk_input::
+        lda     g_prerace
+        beq     ck_rts
+        lda     _rd_pad
+        and     #0x20                   ; SELECT
+        bne     ck_held
+        sta     clk_rep                 ; released: the next press acts at once
+        rts
+ck_held:
+        dec     clk_rep
+        bpl     ck_rts
+        lda     #48
+        sta     clk_rep
+        lda     g_79
+        sec
+        sbc     #1
+        and     #0x0F
+        sta     g_79
+        lda     #3                      ; status line 3 = SELECT STARTING TIME
+        sta     g_status
+        lda     #1
+        sta     _tx_dirty
+ck_rts: rts
+
+; the first leg of a game starts: START $A3E1-$A3E7 (tod = hour x 4, tod_sub = $FF), ET = 0
+clk_start::
+        lda     g_prerace
+        beq     ck_rts
+        lda     #0
+        sta     g_prerace
+        sta     g_71
+        sta     g_72
+        sta     g_73
+        lda     #0xFF
+        sta     g_tod74
+        lda     g_79
+        asl     a
+        asl     a
+        sta     g_75
+        rts
 
 ; =====================================================================================================
 ; race_end: race_end_check $B945 plus the FROM rule of sub_8000 $8099-$80B2.  Routes ($35 << 1 != 0): over when

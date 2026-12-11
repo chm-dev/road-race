@@ -244,6 +244,34 @@ def build_all():
     put(HIT_SPR_PAIR, HIT_BG + bytes(16), "hit pair")
     put(RING_SLOTS, ring[0] + ring[1], "ring")
     put(ARROW_SLOTS, arrow[0] + arrow[1], "arrow")
+    # clock dial (sub_83F9): 8 pictures of 8 x 9 pixels (tab_443A/444A, bottom row first), drawn as two 8x16 sprites
+    # over the dial baked into the picture.  Sprite palette 3: 1 = sea (covers it), 2 = hand, 3 = marks.
+    rom, uniq, dial = ROM.read_bytes(), [], [[], []]
+    for h in range(8):
+        a = rom[0x443A + h] * 256 + rom[0x444A + h]
+        for half in range(2):
+            data = bytearray(32)
+            for y in range(9):
+                v = rom[a + 2 * (8 - y)] << 8 | rom[a + 2 * (8 - y) + 1]
+                for k in range(4):
+                    c = {0: 1, 1: 2, 3: 3}[(v >> (14 - 2 * (4 * half + k))) & 3]
+                    base = 0 if y < 8 else 16
+                    data[base + (y & 7)] |= (0xC0 >> 2 * k) if c & 1 else 0
+                    data[base + 8 + (y & 7)] |= (0xC0 >> 2 * k) if c & 2 else 0
+            if bytes(data) not in uniq:
+                uniq.append(bytes(data))
+            dial[half].append(92 + 2 * uniq.index(bytes(data)) + 1)
+    for i, d in enumerate(uniq):
+        put((92 + 2 * i, 93 + 2 * i), d, "dial")
+    # visited-city cross (map_mark_leg $8155: a plus, 3 x 3 pixels, at tab_93FA/9415): one sprite over the picture's
+    # white plus, colour 3 of sprite palette 2
+    plus = bytes([0x30, 0xFC, 0x30, 0, 0, 0, 0, 0])
+    put((112, 113), plus + plus + bytes(16), "cross")
+    city_x, city_y = [], []
+    for c in range(25):
+        off = rom[0x93FA + c] * 256 + rom[0x9415 + c] - 0x14E0
+        city_x.append(8 * (off % 32) + 2)
+        city_y.append(81 + off // 32)
     # restore rule: the map writes only slots that are blank after road_init ($1000: sprites from RD_SPR1_FIRST + the
     # red marker copies 40-43, dashboard etc. from RD_CHR1_FIRST)
     spr0, chr1_first = road_const("RD_SPR1_FIRST"), road_const("RD_CHR1_FIRST")
@@ -315,6 +343,12 @@ def build_all():
     lines += db_lines("map_t1b", b"".join(hi78), 16)
     lines += db_lines("map_pal", (MAP / "map_pal.bin").read_bytes(), 4)
     lines += db_lines("map_dashpal", DASH_PAL, 9)
+    lines += ["        .globl  map_dial_l, map_dial_r"]
+    lines += db_lines("map_dial_l", dial[0], 8)
+    lines += db_lines("map_dial_r", dial[1], 8)
+    lines += ["        .globl  map_city_x, map_city_y"]
+    lines += db_lines("map_city_x", city_x, 8)
+    lines += db_lines("map_city_y", city_y, 8)
     lines += db_lines("map_rd_nt0", S.read_rd_nt0(), 16)
     lines += db_lines("map_tx_tmpl", tx_tmpl, 24)
     lines += db_lines("map_dig", bytes(dig), 10)

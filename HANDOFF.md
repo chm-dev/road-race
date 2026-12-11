@@ -2,54 +2,61 @@
 
 Short, current, rewritten every session. Rules are in `AGENTS.md`; history is `PROGRESS.md` (append-only; grep it).
 
-**Last updated:** 2026-12-11 (end of session 13) · **Branch:** `main` · **Phase:** 1 (NES).
-**Uncommitted:** Stage 7 sound steps a-d and the S7 docs (the user commits).
+**Last updated:** 2026-12-11 (end of session 14) · **Branch:** `main` · **Phase:** 1 (NES).
+**Uncommitted:** session 14 work and possibly earlier S7 files (the user commits; check `git status`).
 
 ## LOW-TOKEN MODE (user, 2026-12-11; overrides older habits)
 
-The weekly limit is nearly used up. Goal: **playable as soon as possible, with as few tokens as possible.**
-- **All tests are off**: no host checks, no Mesen suites or traces, no CPU measurements. Build (`.\build.ps1`), check its
-  output (it fails on overflow), hand a short checklist to the user, stop. The user's playtest is the confirmation.
-- **No advisor.** The main agent orchestrates (user, 2026-12-11): delegate to as few subagents as possible, with narrow
-  briefs; only the orchestrator builds. Do **not** resume the old S7 agents.
-- Read only the sections named below; do not read whole RE, design or build docs. Short reports.
+- **All tests are off**: no host checks, no Mesen suites or traces. Build (`.\build.ps1`), check its output, hand a short
+  checklist to the user, stop. The user's playtest is the confirmation.
+- No advisor. No subagents unless clearly cheaper. Read only what the task needs. Short reports.
 
-## Do next, in this order
+## Do next
 
-1. `[~]` **Driving messages**: built 2026-12-11 (`snd.s` `msg_select`, colour fix in `_ds_msgcol`), awaiting playtest.
-   "SELECT" FIELD (line 15) waits for S8.
-2. **Starting time before the first race** (S6-2c). **It does not exist yet**: `g_79` is a fixed placeholder hour (15).
-   Needs START = Atari OPTION on the map, the hour pick, `tod` tick and `hour_update` (`road_live.s:611`), hour colours.
-   Spec: `docs/STAGE5_TOD_RE.md`. START is also the driving debug jump; map-only vs driving-only keeps them apart.
-3. **Map garbled after a real arrival** (`BUGS&FEATS.md`; the user asked for it after sound).
+1. User playtest of the last two colour fixes (`[~]` in `BUGS&FEATS.md`): oil slick on a normal leg by day (roadside
+   type 0, now `$2D`); barriers on STEERING TEST / CONSTRUCTION legs (now `$10`). If the user wants the slick to look
+   like the WET leg patches, that is a change from the Atari (they said "I might"; not decided).
+2. Then what the user asks. Open: attract mode and what follows "press any key" (S8, includes "SELECT" FIELD).
 
 ## Where we are
 
-- `roms/road_race.nes` = `.\build.ps1` (build checks pass), mapper 30, 131,088 B.
-  S6-2b + all of Stage 7 sound except the message selection.
-- User confirmed 2026-12-11: both-octave engine (triangle + pulse), passing-car sound, WELCOME arrival tune.
-  Not reported: SORRY (timeout) tune and the other sounds, so S7 a-c and S6-2b stay `[~]`.
-- Older ROMs: `road_race_s62b.nes` (before sound), `_s7a`, `_s7b`. `_eng_old` / `_eng_mix` are superseded (road-sound bug).
-- **Budgets:** fixed `_CODE` 181 B, `_FIXHI` 18, bank 0 1,036, bank 3 6,802, bank 5 3,692, bank 6 1,909, RAM 133, ZP 21.
-- CPU: worst idle 595 cycles (measured at step c, before the engine triangle, about 30 more); messages about 130.
-- `snd.s` must link after the generated files (skylines in banks 1-3 must not move; `build.ps1` checks it).
-- **`snd.s` trap:** `sf_road` falls through into `snd_road_rule`. Never insert code between them.
+- `roms/road_race.nes` = `.\build.ps1` (build checks pass), mapper 30, 131,088 B. NES game is playable end to end.
+- Confirmed in play (session 14): driving messages, starting time with the animated map dial, black sea at night, pause,
+  map after a real arrival, still cars during the tune, visited-city and start-city flashing crosses.
+- Not reported: SORRY (timeout) tune and some other sounds, so S7 a-c and S6-2b stay `[~]`.
+- **Budgets:** fixed bank **65 B** free, `_FIXHI` 18, bank 0 1,024, bank 3 6,649, bank 4 1,276, bank 5 3,526,
+  bank 6 1,697, RAM 127, ZP 21. Put new code in banks 5 / 3, not the fixed bank.
+
+## Controls (NES)
+
+- Map: stick picks a city, A starts the leg; **SELECT** = starting time (first leg of a game only); **START** = route
+  screen (START/Down next route, Up take it, B back).
+- Driving: **START** = pause. Test helpers: **SELECT+START** jump near the city, **SELECT+A** end the leg.
+
+## Traps
+
+- `race.s`: `race_new_game` **falls through** into `race_mark`. Never insert code between them (it cost the start-city
+  mark and the Tour count).
+- `snd.s`: `sf_road` falls through into `snd_road_rule`. `mapscreen.s`: `map_flash` falls through into `map_dial`.
+- `snd.s` must link after the generated files (`build.ps1` checks the skylines did not move).
+- `gen/map_screen_data.s` comes from `python tools/nes_map_screen_2x1.py` (the build does not run it).
+- Map OAM: 0 split sprite, 33-57 visited crosses, 58-59 dial, 60-63 arrow and ring. `$1000` pairs 92-113 = dial, cross.
+- Day colours: NES `$00` is the road's own grey; a dark object mapped to it disappears.
 
 ## Known open items (none blocks play)
 
 - Tune frames skip police handling, skid decay and collisions; the Atari runs them.
 - The `timer_out` frame already plays SORRY step 1 (the Atari writes nothing on it).
-- `host_sound` / `tests/nes_sound.mjs` will not match: the render model has no engine triangle (`ENG_PULSE`).
-- Older test failures, not from sound: `host_oam_build`, `nes_pump_trace`; smoke (`tests/nes_smoke.mjs`) is out of date.
-- Spec and labels not yet updated with `STAGE6_RACE_END_BUILD.md` section 8+.
-- Visited-city crosses and the map dial not ported (S6-4); attract and what follows "press any key" are S8.
+- Tests are stale after session 14 and earlier: `host_sound` / `tests/nes_sound.mjs`, `host_oam_build`, `nes_pump_trace`,
+  smoke; `host_traffic` runs `_rd_road_step`, which now skips on tune frames.
+- Spec and labels not updated with `STAGE6_RACE_END_BUILD.md` section 8+.
 
 ## Decisions (do not reopen)
 
-- Sound mapping: `docs/STAGE7_SOUND_DESIGN.md`, changed by `_BUILD.md` section 18 (user's choices). Channel 2 is
-  computed at frame end; message texts are pre-expanded in bank 3.
+- Sound mapping: `docs/STAGE7_SOUND_DESIGN.md`, changed by `_BUILD.md` section 18.
 - Race end screens: `docs/STAGE6_RACE_END_DESIGN.md`. Map picture 2x horizontal, 1x vertical; map text 1:1, centred.
-- START = Atari OPTION on the map, SELECT = menu, Y/N = D-pad Up/Down; disk prompts dropped.
+- Map buttons as above (user, 2026-12-11). Y/N = D-pad Up/Down; disk prompts dropped. Pause is a NES addition.
+- Night map = black sea. Dial keeps the Atari's 1.5 h per step (user told; not asked to change).
 - Police car as the spec says. Pump input faithful. No fuel burn at speed 0 (user's rule).
 - `PORTING_PLAN.md` section 1 (D1-D47). Black only for night. No mapper change without approval, never `-ChrBank 0`,
   no git writes. Mapper 30: switch banks through `.identity,x`.
@@ -58,9 +65,9 @@ The weekly limit is nearly used up. Goal: **playable as soon as possible, with a
 
 | Topic | Where |
 |---|---|
-| Sound | `docs/STAGE7_SOUND_RE.md`, `_DESIGN.md`, `_BUILD.md` (sections 13-18 = current state) |
+| Sound, messages | `docs/STAGE7_SOUND_RE.md`, `_DESIGN.md`, `_BUILD.md` |
 | Atari RE spec, disassembly | `docs/ATARI_RE_SPEC.md`, `docs/STAGE5_*_RE.md`, `docs/atari_disasm_*.txt` |
-| Race end, map, flow | `docs/STAGE6_RACE_END_BUILD.md` (checklist section 15), `STAGE6_MAP_2X1_BUILD.md`, `STAGE6_FLOW_PORT.md` |
+| Race end, map, flow | `docs/STAGE6_RACE_END_BUILD.md`, `STAGE6_MAP_2X1_BUILD.md`, `STAGE6_FLOW_PORT.md` |
 | Plan / bugs / tools | `PORTING_PLAN.md`, `BUGS&FEATS.md`, `tools/README.md`, `info/LESSONS.md` |
 
 ## End of session

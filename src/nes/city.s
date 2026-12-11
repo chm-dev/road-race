@@ -29,7 +29,7 @@
         .globl  _sky_YT, _sky_YC, _sky_dm3, _sky_mesa_c, _sky_col, _sky_leg_terr
         .globl  SKY_SET_SKY0, SKY_DS_M, SKY_DS_S, SKY_C_S, SKY_M_BASE, SKY_M_XMAX, SKY_S_BASE, SKY_S_XMAX
         .globl  g_5C, g_3A, g_39, g_34, g_hzlo, g_hzhi, g_6C, g_5D, g_5F, g_5E, g_33, g_07, g_3D, g_30, g_42, g_A8
-        .globl  g_1B, g_20
+        .globl  g_1B, g_20, g_map_pend
 
 NCITY = 25
 
@@ -206,7 +206,12 @@ _rd_city_col::
 ; =====================================================================================================
 ; per frame, after the jk build / markings: jh, hx, lines 83-88 (kernel of the next band)
 _rd_sky::
-        lda     g_hzhi                  ; the switch: the city's skyline set goes into VRAM (NMI, sky_up.s)
+        lda     g_map_pend              ; map up (a real arrival: the city is still near and $3D is already the next one):
+        beq     0$                      ;   no upload over the map's tiles; the leg start reloads the mesa
+        lda     #0
+        sta     _sky_jobs
+        beq     1$
+0$:     lda     g_hzhi                  ; the switch: the city's skyline set goes into VRAM (NMI, sky_up.s)
         cmp     #0x24
         bcc     1$
         lda     g_3D

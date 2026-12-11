@@ -81,9 +81,12 @@ st_map_input::
         sta     st_lock
 sm_no:  sec
         rts
-sm_sel: lda     _rd_pad_prev            ; SELECT released this frame?  (map_frame does not run while it is held)
-        and     #PAD_SEL
+sm_sel: lda     _rd_pad_prev            ; START released this frame?
+        and     #PAD_START
         beq     sm_up
+        lda     _rd_pad
+        and     #PAD_START
+        bne     sm_go                   ; still held
         lda     st_arm
         beq     sm_go
         bit     g_5C                    ; game over: the final standings are on their way
@@ -154,7 +157,7 @@ sf_view:
         sta     g_route
         jmp     sf_again
 sv_dn:  txa
-        and     #PAD_DOWN               ; no: the next route
+        and     #(PAD_DOWN | PAD_START)  ; no: the next route
         beq     sv_b
         ldx     st_view
         inx

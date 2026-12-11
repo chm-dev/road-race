@@ -47,7 +47,7 @@
         .globl  _rd_var, _rd_a2n, _rd_a2n_sky, _rd_ref_t, _rd_kh, _T1400, _T9273, _T90E1, _T91E1
         .globl  g_5E, g_60, g_6D, g_26, g_28, g_5F, g_2F, g_09, g_0A
         .globl  g_00, g_02, g_07, g_0B, g_27, g_29, g_2B, g_30, g_31, g_32, g_34, g_3F, g_42
-        .globl  g_5A, g_5B, g_5C, g_5D, g_61, g_69, g_6A, g_76, g_77, g_79, g_FC, g_hzlo, g_hzhi, g_17, g_19, g_23
+        .globl  g_5A, g_5B, g_5C, g_5D, g_61, g_69, g_6A, g_76, g_77, g_79, g_75, g_FC, g_hzlo, g_hzhi, g_17, g_19, g_23
 
 ; ground_colour_tab $90FE = _T90E1+0x1D; horizon $91F1 (COLPF0) = _T91E1+0x10, $9201 (COLPF1) = +0x20,
 ; sky_colour_tab $9211 = +0x30, band colour base $9218 = +0x37
@@ -99,6 +99,7 @@ _rd_zvalid::    .ds 1
 _rd_geo_ok::    .ds 1                   ; D33: 1 = $7D-$96 / $A0:$A1 are the odd pass's for ($5E, $60) below
 _rd_geo_5E::    .ds 1
 _rd_geo_60::    .ds 1
+rd_paused:      .ds 1
 _rd_frz::       .ds 1                   ; S6-2b: non-zero = no drive logic this frame (map pending or tune $5D)
 
         .area _CODE
@@ -153,6 +154,30 @@ _rd_frame_begin::
         bne     0$
         inc     _rd_nbegin+1
 0$:     jsr     rd_pad_read
+        lda     _rd_pad                 ; pause (NES addition): a new START while driving, SELECT up
+        and     #PAD_SEL
+        bne     2$
+        lda     _rd_pad_prev
+        eor     #0xFF
+        and     _rd_pad
+        and     #PAD_START
+        beq     2$
+        lda     g_map_pend
+        ora     g_5D
+        bne     2$
+        lda     rd_paused
+        eor     #1
+        sta     rd_paused
+2$:     lda     rd_paused
+        beq     3$
+        lda     #0x30                   ; silent; the next snd_convert restores the volumes
+        sta     0x4000
+        sta     0x4004
+        sta     0x400C
+        lda     #0x80
+        sta     0x4008
+        jmp     _ds_render              ; nothing else moves
+3$:
         inc     g_02                    ; frame_ctr (Atari VBI)
         lda     *g_2F                   ; A566 odd_frame ^= $80
         eor     #0x80
@@ -214,6 +239,11 @@ _rd_pal_end::
         lda     #0
         jsr     _pump_call
 97$:
+        lda     _rd_frz                 ; tune frame (not the map): no accumulate / jk / roadside / markings
+        beq     96$
+        lda     g_map_pend
+        beq     rdf_end
+96$:
         bit     *g_2F
         bmi     rdf_odd
 _rd_geo_begin::
@@ -260,6 +290,12 @@ _rd_road_step::
         bne     26$
         jsr     _rd_curve               ; ACDD-AF83
 26$:
+        lda     g_map_pend
+        bne     27$
+        lda     _rd_frz                 ; tune frame ($ACFA JMP drive_tail): no geometry / projection / car x / band
+        beq     27$                     ;   pointer, so the other cars stand still
+        jmp     rrs_col
+27$:
         bit     *g_2F
         bpl     rrs_even
 _rd_ogeo_begin::
@@ -276,7 +312,9 @@ rrs_even:
         bit     *g_2F                   ; B1D9 BIT odd_frame / BPL / DEC band_tab_ptr
         bpl     2$
         dec     *g_09
-2$:     jsr     rd_colours              ; band ends, colours, palette shadow (before the slow part)
+2$:
+rrs_col:
+        jsr     rd_colours              ; band ends, colours, palette shadow (before the slow part)
         jmp     rd_night_mask           ; D30: night emphasis for the NMI / line-60 PPUMASK writes
 
 ; ---- D33 even frame: the slopes $7D-$96 and $A0:$A1 of the odd pass are exact while $5E/$60 are unchanged (they
@@ -319,7 +357,7 @@ rd_pad_read:
 ; ---- pad -> Atari stick 0 (D17): PORTA (_rd_porta, active low) up = bit 0 from pad Up, down = bit 1 from pad B,
 ;   left = bit 2, right = bit 3; TRIG0 = pad A (read from _rd_pad bit 7 by speed.s / dash.s).  Up and B together
 ;   (impossible on an Atari stick): B wins (up bit left high).  The speed logic is speed.s (Stage 5 step 1).
-;   PLACEHOLDER test helpers (user decision 5, 2026-12-10; the others are removed): START = jump near the city
+;   PLACEHOLDER test helpers (user decision 5, 2026-12-10; the others are removed): SELECT + START = jump near the city
 ;   (driving only: inert on the map and during a tune); SELECT + A = end the leg now (driving or tune).  The stick
 ;   is centred while SELECT is held.
 rd_placeholder:
@@ -328,24 +366,25 @@ rd_placeholder:
         lda     _rd_pad
         and     #PAD_SEL
         beq     5$
+        lda     g_map_pend              ; on the map SELECT is the starting time: a normal map frame
+        bne     5$
         lda     _rd_pad_prev            ; SELECT held: SELECT+A (edge) = map.s mode 1 (leg end shortcut).  On the map it
         eor     #0xFF                   ;   does nothing: the leg starts on a plain A press (map.s map_frame).
         and     _rd_pad
+        tax
+        and     #PAD_START              ; SELECT+START: test jump near the city (driving only, not during a tune)
+        beq     6$
+        lda     g_map_pend
+        ora     g_5D
+        bne     9$
+        jmp     _rd_skip_state
+6$:     txa
         and     #PAD_A
         beq     9$
         lda     #1
         jsr     _map_call               ; X and Y are preserved
 9$:     rts
-5$:     lda     _rd_pad_prev            ;   START: jump to the end of the drift (skyline switch next frame)
-        eor     #0xFF
-        and     _rd_pad
-        and     #PAD_START
-        beq     52$
-        lda     g_map_pend              ; not on the map and not during a tune (it would clear $5D)
-        ora     g_5D
-        bne     52$
-        jsr     _rd_skip_state
-52$:    lda     _rd_pad                 ; Atari stick bits, active low (pad Down is not mapped, D17)
+5$:     lda     _rd_pad                 ; Atari stick bits, active low (pad Down is not mapped, D17)
         and     #(PAD_UP | PAD_LEFT | PAD_RIGHT)
         tax
         lda     rd_stick,x
@@ -752,7 +791,9 @@ rd_night_mask:
         rts
 
 ; =====================================================================================================
-; colours: band_tables $7B25-$7B46 (band ends $F5-$FB from ($09), band colour base), the VBI horizon
+; colours: band_tables $7B25-$7B46
+rd_dusk:        .db     0x34,0x44,0x54,0x64,0x74,0x84,0x84    ; tab_90F2, tod $24-$2A
+; (band ends $F5-$FB from ($09), band colour base), the VBI horizon
 ; colours and the DLI road colour (tools/road_model.py vbi_state / decode), palette shadow, zone colours.
 rd_colours:
         lda     g_map_pend              ; Stage 6 step 4: pending = the map screen; its palette (mapscreen.s upload) stays
@@ -776,6 +817,16 @@ rdc_go:
 3$:     sty     _rd_bandbase
         ; ---- sky = COLBK $00 (VBI; the dusk ramp of beam 73-78 is not ported: one backdrop)
         lda     g_00
+        ldx     g_30                    ; dusk (VBI $BE13): tod $2A-$24 overrides the sky, not in fog
+        cpx     #0x0E
+        beq     31$
+        ldx     g_75
+        cpx     #0x24
+        bcc     31$
+        cpx     #0x2B
+        bcs     31$
+        lda     rd_dusk-0x24,x
+31$:
         jsr     rd_sky_n                ; sky + horizon use the grey ladder (_rd_a2n_sky)
         sta     __crt0_paletteShadow+0
         ; ---- horizon PF0 ($13) / PF1 / PF2: snow at night 4/6/8, else tables by ($42 ? terrain : hour)

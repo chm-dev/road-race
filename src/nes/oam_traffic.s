@@ -164,7 +164,9 @@ _oam_traffic::
         beq     8$                      ; night / snow night: black allowed
         lda     #0x00                   ; by day never black: greys $00-$08 -> $00
         ldx     g_22
-        cpx     #0x10
+        bne     7$
+        lda     #0x2D                   ; $00 = the oil slick (roadside type 0, on the road): $00 grey is the road itself
+7$:     cpx     #0x10
         bcc     8$
         lda     #0x09                   ; day $10, $C0
 8$:     sta     ob_S                    ; first demand = slot 0 = palette 1 (nothing loaded yet: no fallback)
@@ -544,6 +546,10 @@ ob_resolve:
         lsr     a
         tax
         lda     _spr_a2n_dk,x
+        bne     4$                      ; $00 is the road's grey: a hazard object in it would be invisible
+        ldx     g_32                    ;   (steering test / construction: Atari $0A) -> light grey
+        beq     4$
+        lda     #0x10
 4$:     ldx     #0
         stx     sob_one
         jmp     ob_alloc                ; -> ob_pa

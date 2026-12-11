@@ -33,6 +33,7 @@
         .globl  map_b2n, map_n2b                ; BCD helpers (binary + fix-up), also used by flow.s
         .globl  flow_leg_end, flow_timer_check  ; flow.s (bank 5)
         .globl  map_leg_end                     ; also race.s (tune over)
+        .globl  clk_input, clk_start
         .globl  race_new_game, race_end, race_map_frame, g_msg, g_screen, g_newgame  ; race.s (bank 5)
         .globl  _map_req, _tx_dirty, _b6_call                 ; mapscreen.s (bank 6 entries go through _b6_call)
         .globl  _pump_beep                      ; Atari $03 (pump.s RAM)
@@ -176,6 +177,7 @@ mf_map:
 mf_in:
         jsr     st_map_input            ; C = 1: buttons not released yet, or SELECT opened the route view
         bcs     mf_tx
+        jsr     clk_input               ; race.s: START on the pre-race map
         bit     g_5C                    ; $B9B1: no leg start when the game is over
         bpl     mf_tx
         lda     _rd_pad
@@ -187,7 +189,8 @@ mf_in:
         lda     g_map_pick
         beq     mf_tx                   ; no destination: nothing
         lda     #0
-        sta     g_map_pend              ; the leg starts (road_leg_start, main.c, display off)
+        sta     g_map_pend              ; (clk_start, race.s: first leg of a game sets the clock)
+        jsr     clk_start               ; the leg starts (road_leg_start, main.c, display off)
         lda     #11                     ; Atari $BA32-$BA3B: the leg start writes the 11TH PLACE template back; it stays
         sta     g_place                 ;   if the leg end computes no rank (timeout)
         lda     #1
