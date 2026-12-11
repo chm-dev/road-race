@@ -464,3 +464,6 @@ Revert = session 15f (white / black writes in map.s pz_draw and the old planes i
 ### 2026-12-11 - road clamp corrected; MiSTer fuel marker
 - The clamp-to-0 drew a false left bend. Cause: a0 wraps at 256, the nametables at 341 Atari px. TX/TC/TN entries 192-255 now hold scroll_x(a0-256) (jh < 192); clamp only past road_x 205. Awaiting playtest.
 - Fuel marker OAM slots 1/2 swapped (`dash.s`): MiSTer now shows the left ~70% (was right ~30%); user accepts it as is.
+
+### 2026-12-11 - final standings exit
+- User: everything else listed as open is done or accepted. Final standings prompt is now flashing PRESS START TO EXIT; START soft-resets to attract (`stctl.s`, `standings.s`, `nes_standings_gen.py`). ROM rebuilt, awaiting playtest.

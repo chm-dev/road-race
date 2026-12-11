@@ -7,7 +7,7 @@
 ; Final standings, row g_AE < 10: name_entry $BC05 with a letter picker (user decision 3): 17 name cells, then 4 date
 ; digits.  Up / Down spin the cell, A next, B delete ($BD09: back one cell, that character is erased), START finishes
 ; the field (name -> date, date -> done).  After the last digit, or at once when you are not in the table:
-; "PRESS ANY KEY TO RACE AGAIN!", release, then press ($BCD9-$BCEE), then a new game on the same route (decision 7).
+; "PRESS START TO EXIT", release, then START: soft reset to attract (user, 2026-12-11; replaces $BCD9-$BCEE).
 ; Route view (decision 4; $A49C-$A4CD): Up = new game on the shown route, Down = next route, B = back to the map.
 ;
 ; Buttons act on a new press only, and after every change of screen nothing acts until all buttons are released
@@ -137,11 +137,10 @@ sf_run: lda     _rd_pad_prev            ; X = new presses
         inc     st_phase
         rts
 sf_press:
-        txa                             ; any key; SELECT shows only as its release here
-        bne     sf_again
-        lda     _rd_pad_prev
-        and     #PAD_SEL
+        txa                             ; START: soft reset (attract demo), as the pause menu's EXIT
+        and     #PAD_START
         beq     sf_rts
+        jmp     [0xFFFC]
 sf_again:
         lda     #1                      ; route_accept -> warm_start without the attract demo (decision 7)
         sta     g_newgame

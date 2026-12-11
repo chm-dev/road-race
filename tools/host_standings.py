@@ -183,7 +183,7 @@ def expected(case):
         s.centre(22, M.PROMPT_ENTRY[0])
         s.centre(23, M.PROMPT_ENTRY[1])
     elif final:
-        s.centre(22, "PRESS ANY KEY TO RACE AGAIN!")
+        s.centre(22, "PRESS START TO EXIT")
     else:
         s.centre(22, M.PROMPT_ROUTE[0])
         s.centre(23, M.PROMPT_ROUTE[1])

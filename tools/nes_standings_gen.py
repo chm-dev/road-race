@@ -38,7 +38,7 @@ TEXTS = {
     "date": "DATE",
     "con1": "CONGRATULATIONS!!",
     "con2": "TYPE IN NAME AND DATE.",
-    "any": "PRESS ANY KEY TO RACE AGAIN!",
+    "any": "PRESS START TO EXIT",
     "race1": "DO YOU WANT TO RACE THIS ROUTE?",
     "race2": "UP = YES     DOWN = NO",
     "hint1": "UP/DOWN LETTER   A NEXT",

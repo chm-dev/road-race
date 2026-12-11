@@ -86,7 +86,7 @@ L_CON1 = . - st_list
 L_CON2 = . - st_list
         STR     23, 5, C_PROMPT, SS_CON2
 L_ANY = . - st_list
-        STR     22, 2, C_PROMPT, SS_ANY
+        STR     22, 6, C_PROMPT, SS_ANY
 L_RACE1 = . - st_list
         STR     22, 0, C_PROMPT, SS_RACE1
 L_RACE2 = . - st_list
@@ -780,7 +780,7 @@ sw_cd:  ldy     st_datecol-17,x
 sw_q31: lda     #31
         bne     sw_send
 
-sw_any: jsr     sw_lock                 ; rows 22-23: "PRESS ANY KEY TO RACE AGAIN!"
+sw_any: jsr     sw_lock                 ; rows 22-23: "PRESS START TO EXIT"
         lda     #0xC0
         ldx     #0xE0
         jsr     sw_2rows
@@ -794,7 +794,7 @@ sw_a1:  jsr     st_char
         cmp     #0xFF
         beq     sw_a2
         jsr     st_tile
-        sta     0x0106,y                ; column 2
+        sta     0x010A,y                ; column 6
         inx
         iny
         bne     sw_a1

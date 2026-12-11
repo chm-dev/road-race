@@ -2,7 +2,7 @@
 
 Short, current, rewritten every session. Rules are in `AGENTS.md`; history is `PROGRESS.md` (append-only; grep it).
 
-**Last updated:** 2026-12-11 (end of session 15) · **Branch:** `main` · **Phase:** 1 (NES).
+**Last updated:** 2026-12-11 (end of session 16) · **Branch:** `main` · **Phase:** 1 (NES).
 **Uncommitted:** session 14 work and possibly earlier S7 files (the user commits; check `git status`).
 
 ## LOW-TOKEN MODE (user, 2026-12-11; overrides older habits)
@@ -25,7 +25,7 @@ Short, current, rewritten every session. Rules are in `AGENTS.md`; history is `P
 - Confirmed in play (session 14): driving messages, starting time with the animated map dial, black sea at night, pause,
   map after a real arrival, still cars during the tune, visited-city and start-city flashing crosses.
 - Not reported: SORRY (timeout) tune and some other sounds, so S7 a-c and S6-2b stay `[~]`.
-- **Budgets:** fixed bank **91 B** free, `_FIXHI` 18, bank 0 1,024, bank 3 6,225, bank 4 1,276, bank 5 3,144,
+- **Budgets:** fixed bank **425 B** free, `_FIXHI` 18, bank 0 1,024, bank 3 6,225, bank 4 1,276, bank 5 3,144,
   bank 6 1,697, RAM 122, ZP 21. Put new code in banks 5 / 3, not the fixed bank.
 
 ## Controls (NES)

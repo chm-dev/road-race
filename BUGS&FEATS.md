@@ -5,8 +5,9 @@ Each entry: who reported it and when, what happens, the cause once known, and wh
 
 # BUGS
 
-- [ ] **No sound when a leg is finished** (user, 2026-12-11, playtest). Not built yet (sound step d: WELCOME / SORRY
-  tunes). Top priority.
+- [x] **Road vanishing on right curves with the car on the left** (user, 2026-12-11). Scroll table entries 192-255 (`road_data.s`, `spike_a_gen.py`).
+- [-] **Fuel marker partly hidden on MiSTer only** (user, 2026-12-11): the left ~70 % now shows (OAM slots 1/2 swapped, `dash.s`); accepted as is.
+- [x] **No sound when a leg is finished** (user, 2026-12-11): tunes built, see the S7 leg-finish entry below.
 - [x] **Passing-car, snow and last-hour sound missing** (user, 2026-12-11). Cause: `snd_tune` had been inserted into the fall-through from `snd_frame` to `snd_road_rule` (`snd.s`). Moved; rebuilt.
 - [x] **WELCOME ending sounded an octave off** (user, 2026-12-11): voice 2 (C4) was dropped. Now pulse 1 plays it at 25 % duty when it is an octave under voice 4.
 - [x] **FEATURE: S7 leg-finish tunes** (2026-12-11): WELCOME on arrival, SORRY on timeout (`snd.s` `snd_tune`). Confirmed by the user.
@@ -230,3 +231,4 @@ Each entry: who reported it and when, what happens, the cause once known, and wh
 - [~] Oil slicks invisible: day colour of hazard objects was the road's own grey ($32 = 3 / 4).
 - [x] Start city did not flash: the starting-time code (session 14) sat in race_new_game's fall-through into race_mark.
 - [~] Oil slick on normal legs (roadside type 0) invisible by day: its black was mapped to the road grey; now $2D.
+- [~] Final standings: flashing PRESS START TO EXIT, START returns to attract (user, 2026-12-11).
