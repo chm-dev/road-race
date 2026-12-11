@@ -21,6 +21,7 @@
         .globl  snd_road_rule, snd_f2n, snd_c2n
         .globl  _map_req, _pump_beep, g_02, g_17, g_BDB6, g_5D, g_38, g_32, g_5F, g_1B, g_62, g_63, g_77
         .globl  __current_bank, .identity
+        .globl  g_15, g_1A, g_20, g_23, g_3A, g_76
         .globl  g_map_pend, g_screen, g_5C, _rd_frz, _rd_leg_req
         .globl  ds_qw, ds_mrow, ds_t0, ds_t1, ds_t3, _ds_q
         .globl  _ds_msg_want, _ds_msg_cur, _ds_msg_next, _ds_msg_lines
@@ -209,7 +210,8 @@ sf_quiet:
         sta     _snd_pk+1
 sf_off: lda     #0                      ; no road sound held over to a following driving frame
         sta     snd_c2n
-        jsr     snd_vbi                 ; step e: msg_select $BEEA belongs here too
+        jsr     snd_vbi
+        jsr     msg_select
         jmp     snd_convert
 sf_road:
         lda     snd_f2n
@@ -219,6 +221,7 @@ sf_road:
         lda     #0
         sta     _snd_pk+5
         jsr     snd_vbi
+        jsr     msg_select
         jsr     snd_convert
         ; fall through: channel 2 of the next frame
 
@@ -275,6 +278,77 @@ rs_none:
 rs_set: sta     snd_c2n
         stx     snd_f2n
         rts
+
+; ---- msg_select $BEEA: the driving message line, first match wins (RE doc section 9) -> _ds_msg_want (dash_msg.py
+;      order).  Attract always shows 14 "START" ENGINE (15 "SELECT" FIELD follows "press any key": S8).
+msg_select:
+        bit     g_5C
+        bmi     1$
+        ldx     #9                      ; SORRY
+        lda     g_5D
+        bne     ms_set
+        ldx     #14
+        bne     ms_set
+1$:     ldx     #1                      ; WELCOME
+        lda     g_5D
+        bne     ms_set
+        bit     g_17                    ; caught and standing
+        bpl     2$
+        bvc     2$
+        lda     *g_5F
+        ora     g_76
+        bne     2$
+        ldx     #10                     ; OK, WISE GUY!!
+        bit     g_15
+        bvs     ms_set
+        ldx     #7                      ; WHERE'S THE FIRE
+        bne     ms_set
+2$:     ldx     #11                     ; FILL'ER UP?
+        bit     g_20
+        bvs     ms_set
+        lda     g_3A                    ; gas sign
+        beq     ms_gas_no
+        ldy     g_1A
+        cpy     #2
+        bcs     3$
+        cmp     #0x10
+        bcc     ms_gas_no
+        and     #0x0F
+        cmp     #2
+        bcs     ms_gas_no
+3$:     ldx     #8                      ; GAS ON LEFT
+        lda     g_20
+        lsr     a
+        bcs     ms_set
+        ldx     #12                     ; GAS ON RIGHT
+ms_set: stx     _ds_msg_want            ; (in the middle: in branch range of both halves)
+        rts
+ms_gas_no:
+        bit     g_1B
+        bvc     5$
+        ldx     #5                      ; OUT OF GAS
+        lda     g_23
+        beq     ms_set
+        ldx     #4                      ; ENGINE BLOWN!
+        bne     ms_set
+5$:     ldx     #6                      ; PUSH TO PUMP
+        bit     g_1B
+        bmi     ms_set
+        ldx     #3                      ; RADAR WARNING
+        bit     g_17
+        bmi     ms_set
+        ldx     #13                     ; CITY LIMITS
+        lda     g_3A
+        cmp     #0x13
+        beq     ms_set
+        cmp     #0x12
+        beq     ms_set
+        ldx     #2                      ; LOW FUEL
+        lda     g_23
+        cmp     #9
+        bcc     ms_set
+        ldx     #0
+        beq     ms_set
 
 ; ---- tune_play $A60A, the register writes (the step counter $5D is race.s race_tune, earlier in the frame).
 ;      WELCOME ($5C = $FF): four voices; SORRY ($5C = 0): channel 1 only.  Deviation: the timer_out frame already

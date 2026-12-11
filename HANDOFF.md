@@ -16,10 +16,8 @@ The weekly limit is nearly used up. Goal: **playable as soon as possible, with a
 
 ## Do next, in this order
 
-1. **Driving messages** (GAS ON LEFT/RIGHT etc.). The line, its writer and all 16 pre-drawn texts are already in
-   (`gen/snd_msg.s`); only the selection is missing. Rules: `docs/STAGE7_SOUND_RE.md` section 9 (line 362); hook
-   `snd.s` `sf_vbi` (label as in the design; the call site is `sf_off` / `sf_road` next to `jsr snd_vbi`), colour in
-   `dash.s` `_ds_msgcol` (black entries of the cycle become a dark step of the same hue: black is only for night).
+1. `[~]` **Driving messages**: built 2026-12-11 (`snd.s` `msg_select`, colour fix in `_ds_msgcol`), awaiting playtest.
+   "SELECT" FIELD (line 15) waits for S8.
 2. **Starting time before the first race** (S6-2c). **It does not exist yet**: `g_79` is a fixed placeholder hour (15).
    Needs START = Atari OPTION on the map, the hour pick, `tod` tick and `hour_update` (`road_live.s:611`), hour colours.
    Spec: `docs/STAGE5_TOD_RE.md`. START is also the driving debug jump; map-only vs driving-only keeps them apart.

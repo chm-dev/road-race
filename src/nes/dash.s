@@ -390,7 +390,10 @@ _ds_msgcol::
         lsr     a
         tax
         lda     _rd_a2n,x
-        sta     __crt0_paletteShadow+9
+        cmp     #0x0F                   ; black only at night: a mid-dark step of the same hue instead
+        bne     2$
+        lda     _rd_a2n+3,x
+2$:     sta     __crt0_paletteShadow+9
         rts
 1$:     lda     __crt0_paletteShadow+0
         sta     __crt0_paletteShadow+9
@@ -671,7 +674,7 @@ _ds_boot::
         dex
         bpl     1$
         sta     _ds_msg_cur
-        lda     #14                     ; PLACEHOLDER: the attract line "START" ENGINE
+        lda     #14                     ; "START" ENGINE until the first msg_select (snd.s)
         sta     _ds_msg_want
         lda     #MSG_STRIPES
         sta     _ds_msg_next
