@@ -513,3 +513,25 @@ Revert = session 15f (white / black writes in map.s pz_draw and the old planes i
 - Final full run: **HOST 13/13 PASS, MESEN 16/16 PASS** (rc=0). ROM not rebuilt (verified current: only src
   files newer than it are byte-identical gen regenerations). No game-code behaviour changes; no commits
   (branch `qwen4_regression`, working tree left for the user).
+
+### 2026-12-20 - GB/GBC gameplay visual mockups (planning only)
+
+- User direction: focus on gameplay first; other screens only after gameplay is accepted.
+- Added `tools/gb_mockups.py` -> `shots/gb_mockups/`: 160x144 day/night driving mockups for GBC and DMG, from
+  `shots/atari/survey/drive_cruise_600.png` and `shots/spike_a_flicker/atari_night/night_00000.png` (Atari mode-E
+  columns x=8+2p, 1:1). Layout 10 horizon rows (top 3 of 13 cropped) + 102 road + 32 dashboard = 144. Dashboard is
+  the Atari hi-res dashboard squeezed 2:1 horizontally (nearest columns), labels/dials kept.
+- GBC: 8 BG palettes x 4 RGB555 colours, per-tile palette choice + nearest snap (day 61 px / night 128 px snapped;
+  day/night palette lists and counts in `mockup_report.json`). DMG: classic 4 greens, explicit day/night colour->
+  shade maps. Message overlay example (real Atari `GAS ON RIGHT` row) on top 8 rows while shown.
+- Outputs: raw 160x144 + 4x PNGs for `gbc`/`dmg` x day/night, `gb_driving_sheet.png`, day message variants.
+- Docs: `docs/GB_GAMEPLAY_MOCKUPS.md` (layout, palettes, open points), `tools/README.md` row, `HANDOFF.md` rewritten
+  (mockups awaiting user review; GB_PORT_PLAN next after look accepted). No src/build changes, no tests run, no commits.
+
+### 2026-12-20 - GB/GBC gameplay look accepted; port docs queued for next session
+
+- User accepted the GB/GBC gameplay mockups as-is (no changes): native 160-wide 1:1 layout, 10-row horizon crop,
+  2:1-squeezed Atari dashboard, temporary top-8-row message overlay. Recorded as accepted decisions in
+  `docs/GB_GAMEPLAY_MOCKUPS.md` and `HANDOFF.md`.
+- Next session: prepare the GB/GBC port docs (`GB_PORT_PLAN.md`), docs only, gameplay first. No src/build changes,
+  no tests, no commits.

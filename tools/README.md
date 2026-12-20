@@ -21,6 +21,7 @@ Add each new tool to the table below with a one-line purpose.
 |---|---|
 | `tools/atari_profile.py` | Stage 0: starts its own AltirraBridgeServer, replays an input timeline (attract / map / drive, optional weave) and records per frame the logic start/end and DLI beam lines, a callgraph profile and the DMA-free logic cycles from CPU history (`ucycle`). JSON to `tests/data/` |
 | `tools/atari_screen_writes.py` | Stage 0: bytes changed per frame in each Atari display region (road bitmap, horizon, PMG, DL, dashboard, message) while driving |
+| `tools/gb_mockups.py` | Phase 2 planning (gameplay only): 160x144 driving mockups for GBC and DMG (day/night) from the extracted Atari screenshots, plus an overlaid message variant. Layout 10 horizon + 102 road + 2:1-squeezed 32-px dashboard; GBC 8-palette/RGB555 tile quantisation and DMG shade maps. `shots/gb_mockups/`, `docs/GB_GAMEPLAY_MOCKUPS.md`. `python -I` |
 | `tools/dump_xex.py` | Stage 1: XEX segments, load events (INITs, relocation, entry `$A010`), overlaps, file-order image and runtime-at-entry image (+ coverage masks) in `assets/atari/extracted/`; checks the XEX SHA-256. `python -I` |
 | `tools/check_load.py` | Stage 1: boots in Altirra, breaks at `$2450` and `$A010`, diffs live RAM against both images (`tests/data/atari_load_check.json`) |
 | `tools/disasm6502.py` | Linear 6502 disassembler with Atari register/OS labels over the extracted image: `python -I tools/disasm6502.py 2450 2477` |
