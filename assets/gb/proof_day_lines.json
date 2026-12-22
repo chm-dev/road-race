@@ -1,0 +1,1014 @@
+{
+ "state": "day",
+ "source": "day snapshot RAM (drive_cruise_600) / night road_trace frame shot night_00000",
+ "lines": [
+  {
+   "display_row": 0,
+   "kind": "horizon",
+   "atari_line": 73,
+   "map_row": 240,
+   "scx": 27
+  },
+  {
+   "display_row": 1,
+   "kind": "horizon",
+   "atari_line": 74,
+   "map_row": 241,
+   "scx": 27
+  },
+  {
+   "display_row": 2,
+   "kind": "horizon",
+   "atari_line": 75,
+   "map_row": 242,
+   "scx": 27
+  },
+  {
+   "display_row": 3,
+   "kind": "horizon",
+   "atari_line": 76,
+   "map_row": 243,
+   "scx": 27
+  },
+  {
+   "display_row": 4,
+   "kind": "horizon",
+   "atari_line": 77,
+   "map_row": 244,
+   "scx": 27
+  },
+  {
+   "display_row": 5,
+   "kind": "horizon",
+   "atari_line": 78,
+   "map_row": 245,
+   "scx": 27
+  },
+  {
+   "display_row": 6,
+   "kind": "horizon",
+   "atari_line": 79,
+   "map_row": 246,
+   "scx": 27
+  },
+  {
+   "display_row": 7,
+   "kind": "horizon",
+   "atari_line": 80,
+   "map_row": 247,
+   "scx": 27
+  },
+  {
+   "display_row": 8,
+   "kind": "horizon",
+   "atari_line": 81,
+   "map_row": 248,
+   "scx": 27
+  },
+  {
+   "display_row": 9,
+   "kind": "horizon",
+   "atari_line": 82,
+   "map_row": 249,
+   "scx": 27
+  },
+  {
+   "display_row": 10,
+   "kind": "road",
+   "atari_line": 83,
+   "map_row": 208,
+   "scx": 32
+  },
+  {
+   "display_row": 11,
+   "kind": "road",
+   "atari_line": 84,
+   "map_row": 210,
+   "scx": 32
+  },
+  {
+   "display_row": 12,
+   "kind": "road",
+   "atari_line": 85,
+   "map_row": 212,
+   "scx": 30
+  },
+  {
+   "display_row": 13,
+   "kind": "road",
+   "atari_line": 86,
+   "map_row": 214,
+   "scx": 30
+  },
+  {
+   "display_row": 14,
+   "kind": "road",
+   "atari_line": 87,
+   "map_row": 216,
+   "scx": 28
+  },
+  {
+   "display_row": 15,
+   "kind": "road",
+   "atari_line": 88,
+   "map_row": 218,
+   "scx": 28
+  },
+  {
+   "display_row": 16,
+   "kind": "road",
+   "atari_line": 89,
+   "map_row": 220,
+   "scx": 25
+  },
+  {
+   "display_row": 17,
+   "kind": "road",
+   "atari_line": 90,
+   "map_row": 222,
+   "scx": 25
+  },
+  {
+   "display_row": 18,
+   "kind": "road",
+   "atari_line": 91,
+   "map_row": 224,
+   "scx": 23
+  },
+  {
+   "display_row": 19,
+   "kind": "road",
+   "atari_line": 92,
+   "map_row": 226,
+   "scx": 23
+  },
+  {
+   "display_row": 20,
+   "kind": "road",
+   "atari_line": 93,
+   "map_row": 228,
+   "scx": 21
+  },
+  {
+   "display_row": 21,
+   "kind": "road",
+   "atari_line": 94,
+   "map_row": 230,
+   "scx": 21
+  },
+  {
+   "display_row": 22,
+   "kind": "road",
+   "atari_line": 95,
+   "map_row": 232,
+   "scx": 19
+  },
+  {
+   "display_row": 23,
+   "kind": "road",
+   "atari_line": 96,
+   "map_row": 234,
+   "scx": 19
+  },
+  {
+   "display_row": 24,
+   "kind": "road",
+   "atari_line": 97,
+   "map_row": 120,
+   "scx": 18
+  },
+  {
+   "display_row": 25,
+   "kind": "road",
+   "atari_line": 98,
+   "map_row": 33,
+   "scx": 18
+  },
+  {
+   "display_row": 26,
+   "kind": "road",
+   "atari_line": 99,
+   "map_row": 122,
+   "scx": 21
+  },
+  {
+   "display_row": 27,
+   "kind": "road",
+   "atari_line": 100,
+   "map_row": 123,
+   "scx": 21
+  },
+  {
+   "display_row": 28,
+   "kind": "road",
+   "atari_line": 101,
+   "map_row": 36,
+   "scx": 22
+  },
+  {
+   "display_row": 29,
+   "kind": "road",
+   "atari_line": 102,
+   "map_row": 37,
+   "scx": 22
+  },
+  {
+   "display_row": 30,
+   "kind": "road",
+   "atari_line": 103,
+   "map_row": 126,
+   "scx": 23
+  },
+  {
+   "display_row": 31,
+   "kind": "road",
+   "atari_line": 104,
+   "map_row": 127,
+   "scx": 23
+  },
+  {
+   "display_row": 32,
+   "kind": "road",
+   "atari_line": 105,
+   "map_row": 40,
+   "scx": 24
+  },
+  {
+   "display_row": 33,
+   "kind": "road",
+   "atari_line": 106,
+   "map_row": 41,
+   "scx": 24
+  },
+  {
+   "display_row": 34,
+   "kind": "road",
+   "atari_line": 107,
+   "map_row": 42,
+   "scx": 25
+  },
+  {
+   "display_row": 35,
+   "kind": "road",
+   "atari_line": 108,
+   "map_row": 43,
+   "scx": 25
+  },
+  {
+   "display_row": 36,
+   "kind": "road",
+   "atari_line": 109,
+   "map_row": 44,
+   "scx": 26
+  },
+  {
+   "display_row": 37,
+   "kind": "road",
+   "atari_line": 110,
+   "map_row": 45,
+   "scx": 26
+  },
+  {
+   "display_row": 38,
+   "kind": "road",
+   "atari_line": 111,
+   "map_row": 134,
+   "scx": 27
+  },
+  {
+   "display_row": 39,
+   "kind": "road",
+   "atari_line": 112,
+   "map_row": 135,
+   "scx": 27
+  },
+  {
+   "display_row": 40,
+   "kind": "road",
+   "atari_line": 113,
+   "map_row": 136,
+   "scx": 28
+  },
+  {
+   "display_row": 41,
+   "kind": "road",
+   "atari_line": 114,
+   "map_row": 137,
+   "scx": 28
+  },
+  {
+   "display_row": 42,
+   "kind": "road",
+   "atari_line": 115,
+   "map_row": 50,
+   "scx": 29
+  },
+  {
+   "display_row": 43,
+   "kind": "road",
+   "atari_line": 116,
+   "map_row": 51,
+   "scx": 29
+  },
+  {
+   "display_row": 44,
+   "kind": "road",
+   "atari_line": 117,
+   "map_row": 52,
+   "scx": 30
+  },
+  {
+   "display_row": 45,
+   "kind": "road",
+   "atari_line": 118,
+   "map_row": 53,
+   "scx": 30
+  },
+  {
+   "display_row": 46,
+   "kind": "road",
+   "atari_line": 119,
+   "map_row": 54,
+   "scx": 31
+  },
+  {
+   "display_row": 47,
+   "kind": "road",
+   "atari_line": 120,
+   "map_row": 55,
+   "scx": 31
+  },
+  {
+   "display_row": 48,
+   "kind": "road",
+   "atari_line": 121,
+   "map_row": 56,
+   "scx": 32
+  },
+  {
+   "display_row": 49,
+   "kind": "road",
+   "atari_line": 122,
+   "map_row": 57,
+   "scx": 32
+  },
+  {
+   "display_row": 50,
+   "kind": "road",
+   "atari_line": 123,
+   "map_row": 146,
+   "scx": 33
+  },
+  {
+   "display_row": 51,
+   "kind": "road",
+   "atari_line": 124,
+   "map_row": 147,
+   "scx": 33
+  },
+  {
+   "display_row": 52,
+   "kind": "road",
+   "atari_line": 125,
+   "map_row": 148,
+   "scx": 34
+  },
+  {
+   "display_row": 53,
+   "kind": "road",
+   "atari_line": 126,
+   "map_row": 149,
+   "scx": 34
+  },
+  {
+   "display_row": 54,
+   "kind": "road",
+   "atari_line": 127,
+   "map_row": 150,
+   "scx": 35
+  },
+  {
+   "display_row": 55,
+   "kind": "road",
+   "atari_line": 128,
+   "map_row": 151,
+   "scx": 35
+  },
+  {
+   "display_row": 56,
+   "kind": "road",
+   "atari_line": 129,
+   "map_row": 64,
+   "scx": 36
+  },
+  {
+   "display_row": 57,
+   "kind": "road",
+   "atari_line": 130,
+   "map_row": 65,
+   "scx": 36
+  },
+  {
+   "display_row": 58,
+   "kind": "road",
+   "atari_line": 131,
+   "map_row": 66,
+   "scx": 37
+  },
+  {
+   "display_row": 59,
+   "kind": "road",
+   "atari_line": 132,
+   "map_row": 67,
+   "scx": 37
+  },
+  {
+   "display_row": 60,
+   "kind": "road",
+   "atari_line": 133,
+   "map_row": 68,
+   "scx": 38
+  },
+  {
+   "display_row": 61,
+   "kind": "road",
+   "atari_line": 134,
+   "map_row": 69,
+   "scx": 38
+  },
+  {
+   "display_row": 62,
+   "kind": "road",
+   "atari_line": 135,
+   "map_row": 158,
+   "scx": 39
+  },
+  {
+   "display_row": 63,
+   "kind": "road",
+   "atari_line": 136,
+   "map_row": 159,
+   "scx": 39
+  },
+  {
+   "display_row": 64,
+   "kind": "road",
+   "atari_line": 137,
+   "map_row": 160,
+   "scx": 40
+  },
+  {
+   "display_row": 65,
+   "kind": "road",
+   "atari_line": 138,
+   "map_row": 161,
+   "scx": 40
+  },
+  {
+   "display_row": 66,
+   "kind": "road",
+   "atari_line": 139,
+   "map_row": 162,
+   "scx": 41
+  },
+  {
+   "display_row": 67,
+   "kind": "road",
+   "atari_line": 140,
+   "map_row": 163,
+   "scx": 41
+  },
+  {
+   "display_row": 68,
+   "kind": "road",
+   "atari_line": 141,
+   "map_row": 164,
+   "scx": 42
+  },
+  {
+   "display_row": 69,
+   "kind": "road",
+   "atari_line": 142,
+   "map_row": 165,
+   "scx": 42
+  },
+  {
+   "display_row": 70,
+   "kind": "road",
+   "atari_line": 143,
+   "map_row": 78,
+   "scx": 43
+  },
+  {
+   "display_row": 71,
+   "kind": "road",
+   "atari_line": 144,
+   "map_row": 79,
+   "scx": 43
+  },
+  {
+   "display_row": 72,
+   "kind": "road",
+   "atari_line": 145,
+   "map_row": 80,
+   "scx": 44
+  },
+  {
+   "display_row": 73,
+   "kind": "road",
+   "atari_line": 146,
+   "map_row": 81,
+   "scx": 44
+  },
+  {
+   "display_row": 74,
+   "kind": "road",
+   "atari_line": 147,
+   "map_row": 82,
+   "scx": 45
+  },
+  {
+   "display_row": 75,
+   "kind": "road",
+   "atari_line": 148,
+   "map_row": 83,
+   "scx": 45
+  },
+  {
+   "display_row": 76,
+   "kind": "road",
+   "atari_line": 149,
+   "map_row": 84,
+   "scx": 46
+  },
+  {
+   "display_row": 77,
+   "kind": "road",
+   "atari_line": 150,
+   "map_row": 85,
+   "scx": 46
+  },
+  {
+   "display_row": 78,
+   "kind": "road",
+   "atari_line": 151,
+   "map_row": 86,
+   "scx": 47
+  },
+  {
+   "display_row": 79,
+   "kind": "road",
+   "atari_line": 152,
+   "map_row": 87,
+   "scx": 47
+  },
+  {
+   "display_row": 80,
+   "kind": "road",
+   "atari_line": 153,
+   "map_row": 88,
+   "scx": 48
+  },
+  {
+   "display_row": 81,
+   "kind": "road",
+   "atari_line": 154,
+   "map_row": 89,
+   "scx": 48
+  },
+  {
+   "display_row": 82,
+   "kind": "road",
+   "atari_line": 155,
+   "map_row": 178,
+   "scx": 49
+  },
+  {
+   "display_row": 83,
+   "kind": "road",
+   "atari_line": 156,
+   "map_row": 179,
+   "scx": 49
+  },
+  {
+   "display_row": 84,
+   "kind": "road",
+   "atari_line": 157,
+   "map_row": 180,
+   "scx": 50
+  },
+  {
+   "display_row": 85,
+   "kind": "road",
+   "atari_line": 158,
+   "map_row": 181,
+   "scx": 50
+  },
+  {
+   "display_row": 86,
+   "kind": "road",
+   "atari_line": 159,
+   "map_row": 182,
+   "scx": 51
+  },
+  {
+   "display_row": 87,
+   "kind": "road",
+   "atari_line": 160,
+   "map_row": 183,
+   "scx": 51
+  },
+  {
+   "display_row": 88,
+   "kind": "road",
+   "atari_line": 161,
+   "map_row": 184,
+   "scx": 44
+  },
+  {
+   "display_row": 89,
+   "kind": "road",
+   "atari_line": 162,
+   "map_row": 185,
+   "scx": 44
+  },
+  {
+   "display_row": 90,
+   "kind": "road",
+   "atari_line": 163,
+   "map_row": 186,
+   "scx": 45
+  },
+  {
+   "display_row": 91,
+   "kind": "road",
+   "atari_line": 164,
+   "map_row": 187,
+   "scx": 45
+  },
+  {
+   "display_row": 92,
+   "kind": "road",
+   "atari_line": 165,
+   "map_row": 188,
+   "scx": 46
+  },
+  {
+   "display_row": 93,
+   "kind": "road",
+   "atari_line": 166,
+   "map_row": 189,
+   "scx": 46
+  },
+  {
+   "display_row": 94,
+   "kind": "road",
+   "atari_line": 167,
+   "map_row": 102,
+   "scx": 47
+  },
+  {
+   "display_row": 95,
+   "kind": "road",
+   "atari_line": 168,
+   "map_row": 103,
+   "scx": 47
+  },
+  {
+   "display_row": 96,
+   "kind": "road",
+   "atari_line": 169,
+   "map_row": 104,
+   "scx": 48
+  },
+  {
+   "display_row": 97,
+   "kind": "road",
+   "atari_line": 170,
+   "map_row": 105,
+   "scx": 48
+  },
+  {
+   "display_row": 98,
+   "kind": "road",
+   "atari_line": 171,
+   "map_row": 106,
+   "scx": 49
+  },
+  {
+   "display_row": 99,
+   "kind": "road",
+   "atari_line": 172,
+   "map_row": 107,
+   "scx": 49
+  },
+  {
+   "display_row": 100,
+   "kind": "road",
+   "atari_line": 173,
+   "map_row": 108,
+   "scx": 50
+  },
+  {
+   "display_row": 101,
+   "kind": "road",
+   "atari_line": 174,
+   "map_row": 109,
+   "scx": 50
+  },
+  {
+   "display_row": 102,
+   "kind": "road",
+   "atari_line": 175,
+   "map_row": 110,
+   "scx": 51
+  },
+  {
+   "display_row": 103,
+   "kind": "road",
+   "atari_line": 176,
+   "map_row": 111,
+   "scx": 51
+  },
+  {
+   "display_row": 104,
+   "kind": "road",
+   "atari_line": 177,
+   "map_row": 200,
+   "scx": 52
+  },
+  {
+   "display_row": 105,
+   "kind": "road",
+   "atari_line": 178,
+   "map_row": 201,
+   "scx": 52
+  },
+  {
+   "display_row": 106,
+   "kind": "road",
+   "atari_line": 179,
+   "map_row": 202,
+   "scx": 53
+  },
+  {
+   "display_row": 107,
+   "kind": "road",
+   "atari_line": 180,
+   "map_row": 203,
+   "scx": 53
+  },
+  {
+   "display_row": 108,
+   "kind": "road",
+   "atari_line": 181,
+   "map_row": 204,
+   "scx": 46
+  },
+  {
+   "display_row": 109,
+   "kind": "road",
+   "atari_line": 182,
+   "map_row": 205,
+   "scx": 46
+  },
+  {
+   "display_row": 110,
+   "kind": "road",
+   "atari_line": 183,
+   "map_row": 206,
+   "scx": 47
+  },
+  {
+   "display_row": 111,
+   "kind": "road",
+   "atari_line": 184,
+   "map_row": 207,
+   "scx": 47
+  },
+  {
+   "display_row": 112,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 0,
+   "scx": 0
+  },
+  {
+   "display_row": 113,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 1,
+   "scx": 0
+  },
+  {
+   "display_row": 114,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 2,
+   "scx": 0
+  },
+  {
+   "display_row": 115,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 3,
+   "scx": 0
+  },
+  {
+   "display_row": 116,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 4,
+   "scx": 0
+  },
+  {
+   "display_row": 117,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 5,
+   "scx": 0
+  },
+  {
+   "display_row": 118,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 6,
+   "scx": 0
+  },
+  {
+   "display_row": 119,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 7,
+   "scx": 0
+  },
+  {
+   "display_row": 120,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 8,
+   "scx": 0
+  },
+  {
+   "display_row": 121,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 9,
+   "scx": 0
+  },
+  {
+   "display_row": 122,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 10,
+   "scx": 0
+  },
+  {
+   "display_row": 123,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 11,
+   "scx": 0
+  },
+  {
+   "display_row": 124,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 12,
+   "scx": 0
+  },
+  {
+   "display_row": 125,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 13,
+   "scx": 0
+  },
+  {
+   "display_row": 126,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 14,
+   "scx": 0
+  },
+  {
+   "display_row": 127,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 15,
+   "scx": 0
+  },
+  {
+   "display_row": 128,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 16,
+   "scx": 0
+  },
+  {
+   "display_row": 129,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 17,
+   "scx": 0
+  },
+  {
+   "display_row": 130,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 18,
+   "scx": 0
+  },
+  {
+   "display_row": 131,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 19,
+   "scx": 0
+  },
+  {
+   "display_row": 132,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 20,
+   "scx": 0
+  },
+  {
+   "display_row": 133,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 21,
+   "scx": 0
+  },
+  {
+   "display_row": 134,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 22,
+   "scx": 0
+  },
+  {
+   "display_row": 135,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 23,
+   "scx": 0
+  },
+  {
+   "display_row": 136,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 24,
+   "scx": 0
+  },
+  {
+   "display_row": 137,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 25,
+   "scx": 0
+  },
+  {
+   "display_row": 138,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 26,
+   "scx": 0
+  },
+  {
+   "display_row": 139,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 27,
+   "scx": 0
+  },
+  {
+   "display_row": 140,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 28,
+   "scx": 0
+  },
+  {
+   "display_row": 141,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 29,
+   "scx": 0
+  },
+  {
+   "display_row": 142,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 30,
+   "scx": 0
+  },
+  {
+   "display_row": 143,
+   "kind": "dash",
+   "atari_line": null,
+   "map_row": 31,
+   "scx": 0
+  }
+ ]
+}

@@ -1,0 +1,393 @@
+{
+ "generated_by": "tools/gb_assets.py",
+ "row_allocation": {
+  "dashboard": [
+   0,
+   32
+  ],
+  "road_base_lines_97_184": [
+   32,
+   88
+  ],
+  "road_marking_on_lines_97_184": [
+   120,
+   88
+  ],
+  "road_second_window_lines_83_96": [
+   208,
+   28
+  ],
+  "horizon_pool": [
+   236,
+   20
+  ],
+  "total": 256
+ },
+ "source_map_rows": 256,
+ "horizon_row_counts": {
+  "mesa_per_terrain": {
+   "9": 15,
+   "10": 11,
+   "11": 12,
+   "12": 10,
+   "13": 15,
+   "14": 10
+  },
+  "skyline_per_city": {
+   "0": 16,
+   "1": 9,
+   "2": 18,
+   "3": 18,
+   "4": 17,
+   "5": 18,
+   "6": 16,
+   "7": 15,
+   "8": 17,
+   "9": 15,
+   "10": 18,
+   "11": 18,
+   "12": 16,
+   "13": 9,
+   "14": 9,
+   "15": 16,
+   "16": 14,
+   "17": 18,
+   "18": 13,
+   "19": 9,
+   "20": 17,
+   "21": 12,
+   "22": 16,
+   "23": 9,
+   "24": 17
+  },
+  "mesa_worst": 15,
+  "skyline_worst": 18
+ },
+ "horizon_tile_counts_raw": {
+  "mesa_raw_8x8_tiles_rows232_255": {
+   "9": 25,
+   "10": 25,
+   "11": 17,
+   "12": 22,
+   "13": 25,
+   "14": 18
+  },
+  "skyline_raw_8x8_tiles_rows232_255": {
+   "0": 28,
+   "1": 22,
+   "2": 31,
+   "3": 28,
+   "4": 35,
+   "5": 33,
+   "6": 34,
+   "7": 32,
+   "8": 31,
+   "9": 32,
+   "10": 25,
+   "11": 35,
+   "12": 35,
+   "13": 21,
+   "14": 22,
+   "15": 32,
+   "16": 34,
+   "17": 25,
+   "18": 35,
+   "19": 22,
+   "20": 32,
+   "21": 37,
+   "22": 37,
+   "23": 22,
+   "24": 31
+  },
+  "mesa_worst": 25,
+  "skyline_worst": 37,
+  "note": "raw 2-bit bitmap-value patterns (pre palette/shade conversion) of the 3 horizon tile rows (tile rows 29-31) including the 4 fixed split-road rows in tile row 29; palette-encoded tile counts per set are not measured for every palette/terrain yet."
+ },
+ "road_two_row_lines": [
+  83,
+  84,
+  85,
+  86,
+  87,
+  88,
+  89,
+  90,
+  91,
+  92,
+  93,
+  94,
+  95,
+  96
+ ],
+ "road_lines_summary": {
+  "base_rows": 102,
+  "variant_rows": 88,
+  "extra_split_rows": 14,
+  "total_road_source_rows": 204
+ },
+ "dashboard": {
+  "raw_patterns": 564,
+  "tile_counts": {
+   "gbc_day": 564,
+   "dmg_day": 564,
+   "gbc_night": 564,
+   "dmg_night": 564
+  },
+  "cells": 80,
+  "multi_variable_cells": [
+   {
+    "cell": 24,
+    "vars": [
+     "blink",
+     "rpm0",
+     "rpm1"
+    ],
+    "product": 200
+   },
+   {
+    "cell": 29,
+    "vars": [
+     "timer0",
+     "timer1"
+    ],
+    "product": 100
+   },
+   {
+    "cell": 35,
+    "vars": [
+     "mph1",
+     "mph2"
+    ],
+    "product": 100
+   },
+   {
+    "cell": 70,
+    "vars": [
+     "odo1",
+     "odo2"
+    ],
+    "product": 6400
+   }
+  ]
+ },
+ "messages": {
+  "glyph_tiles": 27,
+  "chars_used": 27,
+  "mask_vs_screenshot_diff": 0,
+  "day_colours": {
+   "bg_rgb": [
+    76,
+    98,
+    218
+   ],
+   "fg_rgb": [
+    0,
+    91,
+    60
+   ],
+   "bg_atari_byte": 134,
+   "fg_atari_byte": 180,
+   "text_example": "  GAS ON RIGHT  "
+  },
+  "lines": 16
+ },
+ "frames": {
+  "gbc_day": {
+   "unique_tiles": 138,
+   "regions": {
+    "unique_by_region": {
+     "dashboard": 69,
+     "road_base": 25,
+     "road_variant": 23,
+     "road_split": 8,
+     "mixed_row29": 3,
+     "horizon": 10
+    },
+    "map_cells_by_region": {
+     "dashboard": 128,
+     "road_base": 352,
+     "road_variant": 352,
+     "road_split": 96,
+     "mixed_row29": 32,
+     "horizon": 64
+    },
+    "unique": 138
+   },
+   "tiles_file": "gbc_day_tiles.bin",
+   "map_file": "gbc_day_map.bin",
+   "attr_file": "gbc_day_attr.bin",
+   "limit": 512,
+   "fits": true,
+   "dashboard_frame": {
+    "cells": 80,
+    "unique_in_frame": 68,
+    "missing": {}
+   }
+  },
+  "dmg_day": {
+   "unique_tiles": 167,
+   "regions": {
+    "unique_by_region": {
+     "dashboard": 69,
+     "road_base": 42,
+     "road_variant": 25,
+     "road_split": 15,
+     "mixed_row29": 6,
+     "horizon": 10
+    },
+    "map_cells_by_region": {
+     "dashboard": 128,
+     "road_base": 352,
+     "road_variant": 352,
+     "road_split": 96,
+     "mixed_row29": 32,
+     "horizon": 64
+    },
+    "unique": 167
+   },
+   "tiles_file": "dmg_day_tiles.bin",
+   "map_file": "dmg_day_map.bin",
+   "attr_file": null,
+   "limit": 256,
+   "fits": true,
+   "dashboard_frame": {
+    "cells": 80,
+    "unique_in_frame": 68,
+    "missing": {}
+   }
+  },
+  "gbc_night": {
+   "unique_tiles": 187,
+   "regions": {
+    "unique_by_region": {
+     "dashboard": 68,
+     "road_base": 62,
+     "road_variant": 40,
+     "road_split": 4,
+     "mixed_row29": 3,
+     "horizon": 10
+    },
+    "map_cells_by_region": {
+     "dashboard": 128,
+     "road_base": 352,
+     "road_variant": 352,
+     "road_split": 96,
+     "mixed_row29": 32,
+     "horizon": 64
+    },
+    "unique": 187
+   },
+   "tiles_file": "gbc_night_tiles.bin",
+   "map_file": "gbc_night_map.bin",
+   "attr_file": "gbc_night_attr.bin",
+   "limit": 512,
+   "fits": true,
+   "dashboard_frame": {
+    "cells": 80,
+    "unique_in_frame": 67,
+    "missing": {}
+   }
+  },
+  "dmg_night": {
+   "unique_tiles": 187,
+   "regions": {
+    "unique_by_region": {
+     "dashboard": 68,
+     "road_base": 62,
+     "road_variant": 40,
+     "road_split": 4,
+     "mixed_row29": 3,
+     "horizon": 10
+    },
+    "map_cells_by_region": {
+     "dashboard": 128,
+     "road_base": 352,
+     "road_variant": 352,
+     "road_split": 96,
+     "mixed_row29": 32,
+     "horizon": 64
+    },
+    "unique": 187
+   },
+   "tiles_file": "dmg_night_tiles.bin",
+   "map_file": "dmg_night_map.bin",
+   "attr_file": null,
+   "limit": 256,
+   "fits": true,
+   "dashboard_frame": {
+    "cells": 80,
+    "unique_in_frame": 67,
+    "missing": {}
+   }
+  }
+ },
+ "sprites": {
+  "generated_by": "tools/gb_assets.py (inventory: extracted shape pages / measured slices)",
+  "shape_pages": 16,
+  "shape_page_bytes": 4096,
+  "measured_traffic_slices": 55,
+  "traffic": {
+   "day P2 pages $97/$99/$9B": {
+    "slices": 21,
+    "distinct_shapes": 21,
+    "gb_8x16_tiles": 23,
+    "sprites_per_object": "1 (1x) or 2 (2x wide)"
+   },
+   "night/fog P2 pages $91/$93/$95": {
+    "slices": 21,
+    "distinct_shapes": 21,
+    "gb_8x16_tiles": 23,
+    "sprites_per_object": "1 (1x) or 2 (2x wide)"
+   },
+   "construction/steering $9D": {
+    "slices": 7,
+    "distinct_shapes": 7,
+    "gb_8x16_tiles": 9,
+    "sprites_per_object": "1 (1x) or 2 (2x wide)"
+   },
+   "rain/condemned $9F": {
+    "slices": 6,
+    "distinct_shapes": 6,
+    "gb_8x16_tiles": 8,
+    "sprites_per_object": "1 (1x) or 2 (2x wide)"
+   }
+  },
+  "player_car": {
+   "rows": 13,
+   "width_cc": 16,
+   "gb_sprites_per_object": 2,
+   "gb_8x16_tiles": 6,
+   "wheels_source": "wheels.bin + tab_9626 (3 phases)"
+  },
+  "cloud": {
+   "rows_visible": 7,
+   "width_cc": "16 double / 8 normal (fog)",
+   "gb_sprites_per_cloud": "2 / 1",
+   "gb_8x16_tiles": 3
+  },
+  "roadside": {
+   "types": 9,
+   "approaches": 6,
+   "shapes": 54,
+   "gb_8x16_tiles_all": 57,
+   "sprites_per_object": "1 normal, 2 for double-size types 0..1 approaches 0..1",
+   "heights_rows": [
+    17
+   ]
+  },
+  "gb_sprite_format": "8x16 GB OAM sprites (8 px wide, 16 rows, 2bpp: 0 transparent, 1 first Atari colour, 2 second); double-width Atari shapes need 2 OAM sprites; palette is per OAM object (GBC 8 sprite palettes, DMG 2 sprite palettes x 4 shades).",
+  "note": "Binary GB sprite tile data and per-state OAM build are deferred (sprites second priority); the accepted mockup frames' sprite pixels are the remaining mismatch in check_report.json."
+ },
+ "dmg_shade_missing": {
+  "dmg_day": {},
+  "dmg_night": {}
+ },
+ "source_and_dash": {
+  "day": {
+   "dashboard_rgb_vs_atari_screenshot_diff_px": 0
+  },
+  "night": {
+   "dashboard_rgb_vs_atari_screenshot_diff_px": 0
+  }
+ }
+}

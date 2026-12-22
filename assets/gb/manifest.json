@@ -1,0 +1,1503 @@
+{
+ "generated_by": "tools/gb_assets.py gen",
+ "git_branch": "gb-port",
+ "sources": {
+  "road_bitmap": "assets/atari/extracted/road_bitmap_2000_3fff.bin",
+  "day_snapshot": "shots/atari/survey/drive_cruise_600.png/_ram.bin",
+  "night_snapshot": "shots/spike_a_flicker/atari_night/night_00000.png/_ram.bin",
+  "mockup_palettes": "shots/gb_mockups/mockup_report.json",
+  "traces": [
+   "day",
+   "night",
+   "snow",
+   "fog",
+   "city",
+   "city_skyline",
+   "steering"
+  ],
+  "trace_frames": {
+   "day": 1990,
+   "night": 600,
+   "snow": 600,
+   "fog": 300,
+   "city": 388,
+   "city_skyline": 760,
+   "steering": 300
+  },
+  "palette": "tests/data/palette_map.json atari_palette.rgb",
+  "skyline_colours": "tests/data/city_skylines_per_city.json"
+ },
+ "hashes": {
+  "dash_dmg_day_tiles.bin": "9d27c50b21883fa62962ed6459c20fe42ac7e71c",
+  "dash_dmg_night_tiles.bin": "9d27c50b21883fa62962ed6459c20fe42ac7e71c",
+  "dash_frame_day_dmg_tiles.bin": "5743a034c55f06e3abf6e91fa21329f1efaefb98",
+  "dash_frame_day_gbc_palid.bin": "6e7daef69fd3884fec8fdfc06aa8e066ff5fee60",
+  "dash_frame_day_gbc_tiles.bin": "ba6a45c02e107c38e8b1e9788b84a228ef0b1c61",
+  "dash_frame_night_dmg_tiles.bin": "148beb728a4da882ff5dc08cdea6e30e5c3c8fa8",
+  "dash_frame_night_gbc_palid.bin": "2b5fc5ed3089c92b567014847c6dc731e8c7d50f",
+  "dash_frame_night_gbc_tiles.bin": "b8f5437a5ac7b836bb1f1ca24b73586852915840",
+  "dash_gbc_day_palid.bin": "506d428b3748b81f0b95645a34f3d0a9e0faf1d9",
+  "dash_gbc_day_tiles.bin": "d84b4d73f0544c82ac8409d5e25bd1ab6a33bd23",
+  "dash_gbc_night_palid.bin": "fcf4dd27afca6be11e5650f4c214337a77ac7b06",
+  "dash_gbc_night_tiles.bin": "f6f7d4a5a9330bcb8c4535caf34155b7113e8b4a",
+  "dashboard_patterns.bin": "d2ab31799bf15afc296fa7b15ed9a94a337a6017",
+  "dmg_day_map.bin": "db8122dbed99fdd72db2ad32337b6772b47a8b9e",
+  "dmg_day_tiles.bin": "2b775abc419e1ebe8a40ad3c6a5b1d9b42e8938c",
+  "dmg_night_map.bin": "d75fa1bafd761b40af2482e9ca477900b3b52c49",
+  "dmg_night_tiles.bin": "6f838b4e27d4b83cf8641fdb184e6d12a843fe91",
+  "gbc_day_attr.bin": "130b886f419d9ca54fc4b530e2dcf90b745d2270",
+  "gbc_day_map.bin": "9eb650985aa6808bca6d86daadf37555532f68b5",
+  "gbc_day_tiles.bin": "6d3066de10aeafbf68eec5827893d37d31c4d694",
+  "gbc_night_attr.bin": "6436cecfca2c764172ed81c079ca890f8296b460",
+  "gbc_night_map.bin": "d75fa1bafd761b40af2482e9ca477900b3b52c49",
+  "gbc_night_tiles.bin": "b965f50bbc3aeee15064c45173398c3a8a0b87e4",
+  "horizon_mesa.bin": "f3a3de5c62154e91f53ddfd939e83fe75e910352",
+  "horizon_skyline.bin": "d69451889cb83577a5b0934e2e60c8936b91aeee",
+  "message_glyphs.bin": "794d26e6be2bccac88f9d6476a7ace35740a1645",
+  "road_rows.bin": "b8ee8028a5cb4284230a5f2895303a3f337bce14"
+ },
+ "layout": {
+  "screen": [
+   160,
+   144
+  ],
+  "atari_window_p": [
+   16,
+   175
+  ],
+  "source_map": [
+   256,
+   256
+  ],
+  "row_allocation": {
+   "dashboard": [
+    0,
+    32
+   ],
+   "road_base_lines_97_184": [
+    32,
+    88
+   ],
+   "road_marking_on_lines_97_184": [
+    120,
+    88
+   ],
+   "road_second_window_lines_83_96": [
+    208,
+    28
+   ],
+   "horizon_pool": [
+    236,
+    20
+   ],
+   "total": 256
+  },
+  "horizon": {
+   "S0_MESA": 2451,
+   "S0_SKY": 5304,
+   "stride": 192,
+   "window": 160,
+   "max_window_offset": 96,
+   "mesa_slot0": 4,
+   "sky_slot0": 0,
+   "mesa_blank_slot": 0,
+   "sky_blank_slot": 19
+  },
+  "display": {
+   "horizon_rows": [
+    0,
+    9
+   ],
+   "horizon_atari_lines": [
+    73,
+    82
+   ],
+   "road_rows": [
+    10,
+    111
+   ],
+   "road_atari_lines": [
+    83,
+    184
+   ],
+   "dashboard_rows": [
+    112,
+    143
+   ],
+   "top_3_horizon_lines_cropped": [
+    70,
+    72
+   ]
+  }
+ },
+ "road": {
+  "two_row_lines": [
+   83,
+   84,
+   85,
+   86,
+   87,
+   88,
+   89,
+   90,
+   91,
+   92,
+   93,
+   94,
+   95,
+   96
+  ],
+  "rows": {
+   "83": [
+    {
+     "map_row": 208,
+     "base": 12765,
+     "use": "s <= 12861",
+     "s_min": 12765,
+     "s_max": 12861
+    },
+    {
+     "map_row": 209,
+     "base": 12800,
+     "use": "s > 12861",
+     "s_min": 12862,
+     "s_max": 12889
+    }
+   ],
+   "84": [
+    {
+     "map_row": 210,
+     "base": 12957,
+     "use": "s <= 13053",
+     "s_min": 12957,
+     "s_max": 13053
+    },
+    {
+     "map_row": 211,
+     "base": 12992,
+     "use": "s > 13053",
+     "s_min": 13054,
+     "s_max": 13081
+    }
+   ],
+   "85": [
+    {
+     "map_row": 212,
+     "base": 13152,
+     "use": "s <= 13248",
+     "s_min": 13152,
+     "s_max": 13248
+    },
+    {
+     "map_row": 213,
+     "base": 13176,
+     "use": "s > 13248",
+     "s_min": 13249,
+     "s_max": 13271
+    }
+   ],
+   "86": [
+    {
+     "map_row": 214,
+     "base": 13344,
+     "use": "s <= 13440",
+     "s_min": 13344,
+     "s_max": 13440
+    },
+    {
+     "map_row": 215,
+     "base": 13368,
+     "use": "s > 13440",
+     "s_min": 13441,
+     "s_max": 13463
+    }
+   ],
+   "87": [
+    {
+     "map_row": 216,
+     "base": 13539,
+     "use": "s <= 13635",
+     "s_min": 13539,
+     "s_max": 13635
+    },
+    {
+     "map_row": 217,
+     "base": 13560,
+     "use": "s > 13635",
+     "s_min": 13636,
+     "s_max": 13654
+    }
+   ],
+   "88": [
+    {
+     "map_row": 218,
+     "base": 13731,
+     "use": "s <= 13827",
+     "s_min": 13731,
+     "s_max": 13827
+    },
+    {
+     "map_row": 219,
+     "base": 13752,
+     "use": "s > 13827",
+     "s_min": 13828,
+     "s_max": 13846
+    }
+   ],
+   "89": [
+    {
+     "map_row": 220,
+     "base": 13927,
+     "use": "s <= 14023",
+     "s_min": 13927,
+     "s_max": 14023
+    },
+    {
+     "map_row": 221,
+     "base": 13944,
+     "use": "s > 14023",
+     "s_min": 14024,
+     "s_max": 14036
+    }
+   ],
+   "90": [
+    {
+     "map_row": 222,
+     "base": 14119,
+     "use": "s <= 14215",
+     "s_min": 14119,
+     "s_max": 14215
+    },
+    {
+     "map_row": 223,
+     "base": 14136,
+     "use": "s > 14215",
+     "s_min": 14216,
+     "s_max": 14228
+    }
+   ],
+   "91": [
+    {
+     "map_row": 224,
+     "base": 14314,
+     "use": "s <= 14410",
+     "s_min": 14314,
+     "s_max": 14410
+    },
+    {
+     "map_row": 225,
+     "base": 14328,
+     "use": "s > 14410",
+     "s_min": 14411,
+     "s_max": 14419
+    }
+   ],
+   "92": [
+    {
+     "map_row": 226,
+     "base": 14506,
+     "use": "s <= 14602",
+     "s_min": 14506,
+     "s_max": 14602
+    },
+    {
+     "map_row": 227,
+     "base": 14520,
+     "use": "s > 14602",
+     "s_min": 14603,
+     "s_max": 14611
+    }
+   ],
+   "93": [
+    {
+     "map_row": 228,
+     "base": 14701,
+     "use": "s <= 14797",
+     "s_min": 14701,
+     "s_max": 14797
+    },
+    {
+     "map_row": 229,
+     "base": 14712,
+     "use": "s > 14797",
+     "s_min": 14798,
+     "s_max": 14802
+    }
+   ],
+   "94": [
+    {
+     "map_row": 230,
+     "base": 14893,
+     "use": "s <= 14989",
+     "s_min": 14893,
+     "s_max": 14989
+    },
+    {
+     "map_row": 231,
+     "base": 14904,
+     "use": "s > 14989",
+     "s_min": 14990,
+     "s_max": 14994
+    }
+   ],
+   "95": [
+    {
+     "map_row": 232,
+     "base": 15088,
+     "use": "s <= 15184",
+     "s_min": 15088,
+     "s_max": 15183
+    },
+    {
+     "map_row": 233,
+     "base": 15096,
+     "use": "s > 15184",
+     "s_min": 15185,
+     "s_max": 15186
+    }
+   ],
+   "96": [
+    {
+     "map_row": 234,
+     "base": 15280,
+     "use": "s <= 15376",
+     "s_min": 15280,
+     "s_max": 15375
+    },
+    {
+     "map_row": 235,
+     "base": 15288,
+     "use": "s > 15376",
+     "s_min": 15377,
+     "s_max": 15378
+    }
+   ],
+   "97": [
+    {
+     "map_row": 32,
+     "base": 15474,
+     "use": "always",
+     "s_min": 15474,
+     "s_max": 15569
+    }
+   ],
+   "98": [
+    {
+     "map_row": 33,
+     "base": 15666,
+     "use": "always",
+     "s_min": 15666,
+     "s_max": 15761
+    }
+   ],
+   "99": [
+    {
+     "map_row": 34,
+     "base": 15856,
+     "use": "always",
+     "s_min": 15861,
+     "s_max": 15952
+    }
+   ],
+   "100": [
+    {
+     "map_row": 35,
+     "base": 16048,
+     "use": "always",
+     "s_min": 16053,
+     "s_max": 16144
+    }
+   ],
+   "101": [
+    {
+     "map_row": 36,
+     "base": 16240,
+     "use": "always",
+     "s_min": 16248,
+     "s_max": 16335
+    }
+   ],
+   "102": [
+    {
+     "map_row": 37,
+     "base": 16432,
+     "use": "always",
+     "s_min": 16440,
+     "s_max": 16527
+    }
+   ],
+   "103": [
+    {
+     "map_row": 38,
+     "base": 16624,
+     "use": "always",
+     "s_min": 16635,
+     "s_max": 16719
+    }
+   ],
+   "104": [
+    {
+     "map_row": 39,
+     "base": 16816,
+     "use": "always",
+     "s_min": 16827,
+     "s_max": 16911
+    }
+   ],
+   "105": [
+    {
+     "map_row": 40,
+     "base": 17008,
+     "use": "always",
+     "s_min": 17021,
+     "s_max": 17102
+    }
+   ],
+   "106": [
+    {
+     "map_row": 41,
+     "base": 17200,
+     "use": "always",
+     "s_min": 17213,
+     "s_max": 17294
+    }
+   ],
+   "107": [
+    {
+     "map_row": 42,
+     "base": 17392,
+     "use": "always",
+     "s_min": 17408,
+     "s_max": 17485
+    }
+   ],
+   "108": [
+    {
+     "map_row": 43,
+     "base": 17584,
+     "use": "always",
+     "s_min": 17600,
+     "s_max": 17677
+    }
+   ],
+   "109": [
+    {
+     "map_row": 44,
+     "base": 17776,
+     "use": "always",
+     "s_min": 17794,
+     "s_max": 17869
+    }
+   ],
+   "110": [
+    {
+     "map_row": 45,
+     "base": 17968,
+     "use": "always",
+     "s_min": 17986,
+     "s_max": 18061
+    }
+   ],
+   "111": [
+    {
+     "map_row": 46,
+     "base": 18160,
+     "use": "always",
+     "s_min": 18181,
+     "s_max": 18253
+    }
+   ],
+   "112": [
+    {
+     "map_row": 47,
+     "base": 18352,
+     "use": "always",
+     "s_min": 18373,
+     "s_max": 18445
+    }
+   ],
+   "113": [
+    {
+     "map_row": 48,
+     "base": 18544,
+     "use": "always",
+     "s_min": 18567,
+     "s_max": 18636
+    }
+   ],
+   "114": [
+    {
+     "map_row": 49,
+     "base": 18736,
+     "use": "always",
+     "s_min": 18759,
+     "s_max": 18828
+    }
+   ],
+   "115": [
+    {
+     "map_row": 50,
+     "base": 18928,
+     "use": "always",
+     "s_min": 18953,
+     "s_max": 19020
+    }
+   ],
+   "116": [
+    {
+     "map_row": 51,
+     "base": 19120,
+     "use": "always",
+     "s_min": 19145,
+     "s_max": 19212
+    }
+   ],
+   "117": [
+    {
+     "map_row": 52,
+     "base": 19312,
+     "use": "always",
+     "s_min": 19339,
+     "s_max": 19404
+    }
+   ],
+   "118": [
+    {
+     "map_row": 53,
+     "base": 19504,
+     "use": "always",
+     "s_min": 19531,
+     "s_max": 19596
+    }
+   ],
+   "119": [
+    {
+     "map_row": 54,
+     "base": 19696,
+     "use": "always",
+     "s_min": 19726,
+     "s_max": 19787
+    }
+   ],
+   "120": [
+    {
+     "map_row": 55,
+     "base": 19888,
+     "use": "always",
+     "s_min": 19918,
+     "s_max": 19979
+    }
+   ],
+   "121": [
+    {
+     "map_row": 56,
+     "base": 20080,
+     "use": "always",
+     "s_min": 20112,
+     "s_max": 20171
+    }
+   ],
+   "122": [
+    {
+     "map_row": 57,
+     "base": 20272,
+     "use": "always",
+     "s_min": 20304,
+     "s_max": 20363
+    }
+   ],
+   "123": [
+    {
+     "map_row": 58,
+     "base": 20464,
+     "use": "always",
+     "s_min": 20498,
+     "s_max": 20555
+    }
+   ],
+   "124": [
+    {
+     "map_row": 59,
+     "base": 20656,
+     "use": "always",
+     "s_min": 20690,
+     "s_max": 20747
+    }
+   ],
+   "125": [
+    {
+     "map_row": 60,
+     "base": 20848,
+     "use": "always",
+     "s_min": 20884,
+     "s_max": 20939
+    }
+   ],
+   "126": [
+    {
+     "map_row": 61,
+     "base": 21040,
+     "use": "always",
+     "s_min": 21076,
+     "s_max": 21131
+    }
+   ],
+   "127": [
+    {
+     "map_row": 62,
+     "base": 21232,
+     "use": "always",
+     "s_min": 21270,
+     "s_max": 21323
+    }
+   ],
+   "128": [
+    {
+     "map_row": 63,
+     "base": 21424,
+     "use": "always",
+     "s_min": 21462,
+     "s_max": 21515
+    }
+   ],
+   "129": [
+    {
+     "map_row": 64,
+     "base": 21616,
+     "use": "always",
+     "s_min": 21656,
+     "s_max": 21707
+    }
+   ],
+   "130": [
+    {
+     "map_row": 65,
+     "base": 21808,
+     "use": "always",
+     "s_min": 21848,
+     "s_max": 21899
+    }
+   ],
+   "131": [
+    {
+     "map_row": 66,
+     "base": 22000,
+     "use": "always",
+     "s_min": 22041,
+     "s_max": 22091
+    }
+   ],
+   "132": [
+    {
+     "map_row": 67,
+     "base": 22192,
+     "use": "always",
+     "s_min": 22233,
+     "s_max": 22283
+    }
+   ],
+   "133": [
+    {
+     "map_row": 68,
+     "base": 22384,
+     "use": "always",
+     "s_min": 22426,
+     "s_max": 22475
+    }
+   ],
+   "134": [
+    {
+     "map_row": 69,
+     "base": 22576,
+     "use": "always",
+     "s_min": 22618,
+     "s_max": 22667
+    }
+   ],
+   "135": [
+    {
+     "map_row": 70,
+     "base": 22768,
+     "use": "always",
+     "s_min": 22811,
+     "s_max": 22859
+    }
+   ],
+   "136": [
+    {
+     "map_row": 71,
+     "base": 22960,
+     "use": "always",
+     "s_min": 23003,
+     "s_max": 23051
+    }
+   ],
+   "137": [
+    {
+     "map_row": 72,
+     "base": 23152,
+     "use": "always",
+     "s_min": 23196,
+     "s_max": 23243
+    }
+   ],
+   "138": [
+    {
+     "map_row": 73,
+     "base": 23344,
+     "use": "always",
+     "s_min": 23388,
+     "s_max": 23435
+    }
+   ],
+   "139": [
+    {
+     "map_row": 74,
+     "base": 23536,
+     "use": "always",
+     "s_min": 23581,
+     "s_max": 23628
+    }
+   ],
+   "140": [
+    {
+     "map_row": 75,
+     "base": 23728,
+     "use": "always",
+     "s_min": 23773,
+     "s_max": 23820
+    }
+   ],
+   "141": [
+    {
+     "map_row": 76,
+     "base": 23920,
+     "use": "always",
+     "s_min": 23966,
+     "s_max": 24012
+    }
+   ],
+   "142": [
+    {
+     "map_row": 77,
+     "base": 24112,
+     "use": "always",
+     "s_min": 24158,
+     "s_max": 24204
+    }
+   ],
+   "143": [
+    {
+     "map_row": 78,
+     "base": 24304,
+     "use": "always",
+     "s_min": 24350,
+     "s_max": 24396
+    }
+   ],
+   "144": [
+    {
+     "map_row": 79,
+     "base": 24496,
+     "use": "always",
+     "s_min": 24542,
+     "s_max": 24588
+    }
+   ],
+   "145": [
+    {
+     "map_row": 80,
+     "base": 24688,
+     "use": "always",
+     "s_min": 24735,
+     "s_max": 24781
+    }
+   ],
+   "146": [
+    {
+     "map_row": 81,
+     "base": 24880,
+     "use": "always",
+     "s_min": 24927,
+     "s_max": 24973
+    }
+   ],
+   "147": [
+    {
+     "map_row": 82,
+     "base": 25072,
+     "use": "always",
+     "s_min": 25119,
+     "s_max": 25165
+    }
+   ],
+   "148": [
+    {
+     "map_row": 83,
+     "base": 25264,
+     "use": "always",
+     "s_min": 25311,
+     "s_max": 25357
+    }
+   ],
+   "149": [
+    {
+     "map_row": 84,
+     "base": 25456,
+     "use": "always",
+     "s_min": 25503,
+     "s_max": 25549
+    }
+   ],
+   "150": [
+    {
+     "map_row": 85,
+     "base": 25648,
+     "use": "always",
+     "s_min": 25695,
+     "s_max": 25741
+    }
+   ],
+   "151": [
+    {
+     "map_row": 86,
+     "base": 25840,
+     "use": "always",
+     "s_min": 25888,
+     "s_max": 25934
+    }
+   ],
+   "152": [
+    {
+     "map_row": 87,
+     "base": 26032,
+     "use": "always",
+     "s_min": 26080,
+     "s_max": 26126
+    }
+   ],
+   "153": [
+    {
+     "map_row": 88,
+     "base": 26224,
+     "use": "always",
+     "s_min": 26272,
+     "s_max": 26318
+    }
+   ],
+   "154": [
+    {
+     "map_row": 89,
+     "base": 26416,
+     "use": "always",
+     "s_min": 26464,
+     "s_max": 26510
+    }
+   ],
+   "155": [
+    {
+     "map_row": 90,
+     "base": 26608,
+     "use": "always",
+     "s_min": 26657,
+     "s_max": 26703
+    }
+   ],
+   "156": [
+    {
+     "map_row": 91,
+     "base": 26800,
+     "use": "always",
+     "s_min": 26849,
+     "s_max": 26895
+    }
+   ],
+   "157": [
+    {
+     "map_row": 92,
+     "base": 26992,
+     "use": "always",
+     "s_min": 27042,
+     "s_max": 27088
+    }
+   ],
+   "158": [
+    {
+     "map_row": 93,
+     "base": 27184,
+     "use": "always",
+     "s_min": 27234,
+     "s_max": 27280
+    }
+   ],
+   "159": [
+    {
+     "map_row": 94,
+     "base": 27376,
+     "use": "always",
+     "s_min": 27426,
+     "s_max": 27472
+    }
+   ],
+   "160": [
+    {
+     "map_row": 95,
+     "base": 27568,
+     "use": "always",
+     "s_min": 27618,
+     "s_max": 27664
+    }
+   ],
+   "161": [
+    {
+     "map_row": 96,
+     "base": 27768,
+     "use": "always",
+     "s_min": 27811,
+     "s_max": 27857
+    }
+   ],
+   "162": [
+    {
+     "map_row": 97,
+     "base": 27960,
+     "use": "always",
+     "s_min": 28003,
+     "s_max": 28049
+    }
+   ],
+   "163": [
+    {
+     "map_row": 98,
+     "base": 28152,
+     "use": "always",
+     "s_min": 28196,
+     "s_max": 28242
+    }
+   ],
+   "164": [
+    {
+     "map_row": 99,
+     "base": 28344,
+     "use": "always",
+     "s_min": 28388,
+     "s_max": 28434
+    }
+   ],
+   "165": [
+    {
+     "map_row": 100,
+     "base": 28536,
+     "use": "always",
+     "s_min": 28580,
+     "s_max": 28626
+    }
+   ],
+   "166": [
+    {
+     "map_row": 101,
+     "base": 28728,
+     "use": "always",
+     "s_min": 28772,
+     "s_max": 28818
+    }
+   ],
+   "167": [
+    {
+     "map_row": 102,
+     "base": 28920,
+     "use": "always",
+     "s_min": 28965,
+     "s_max": 29011
+    }
+   ],
+   "168": [
+    {
+     "map_row": 103,
+     "base": 29112,
+     "use": "always",
+     "s_min": 29157,
+     "s_max": 29203
+    }
+   ],
+   "169": [
+    {
+     "map_row": 104,
+     "base": 29304,
+     "use": "always",
+     "s_min": 29350,
+     "s_max": 29396
+    }
+   ],
+   "170": [
+    {
+     "map_row": 105,
+     "base": 29496,
+     "use": "always",
+     "s_min": 29542,
+     "s_max": 29588
+    }
+   ],
+   "171": [
+    {
+     "map_row": 106,
+     "base": 29688,
+     "use": "always",
+     "s_min": 29735,
+     "s_max": 29781
+    }
+   ],
+   "172": [
+    {
+     "map_row": 107,
+     "base": 29880,
+     "use": "always",
+     "s_min": 29927,
+     "s_max": 29973
+    }
+   ],
+   "173": [
+    {
+     "map_row": 108,
+     "base": 30072,
+     "use": "always",
+     "s_min": 30120,
+     "s_max": 30166
+    }
+   ],
+   "174": [
+    {
+     "map_row": 109,
+     "base": 30264,
+     "use": "always",
+     "s_min": 30312,
+     "s_max": 30358
+    }
+   ],
+   "175": [
+    {
+     "map_row": 110,
+     "base": 30456,
+     "use": "always",
+     "s_min": 30505,
+     "s_max": 30551
+    }
+   ],
+   "176": [
+    {
+     "map_row": 111,
+     "base": 30648,
+     "use": "always",
+     "s_min": 30697,
+     "s_max": 30743
+    }
+   ],
+   "177": [
+    {
+     "map_row": 112,
+     "base": 30840,
+     "use": "always",
+     "s_min": 30889,
+     "s_max": 30935
+    }
+   ],
+   "178": [
+    {
+     "map_row": 113,
+     "base": 31032,
+     "use": "always",
+     "s_min": 31081,
+     "s_max": 31127
+    }
+   ],
+   "179": [
+    {
+     "map_row": 114,
+     "base": 31224,
+     "use": "always",
+     "s_min": 31274,
+     "s_max": 31320
+    }
+   ],
+   "180": [
+    {
+     "map_row": 115,
+     "base": 31416,
+     "use": "always",
+     "s_min": 31466,
+     "s_max": 31512
+    }
+   ],
+   "181": [
+    {
+     "map_row": 116,
+     "base": 31616,
+     "use": "always",
+     "s_min": 31659,
+     "s_max": 31705
+    }
+   ],
+   "182": [
+    {
+     "map_row": 117,
+     "base": 31808,
+     "use": "always",
+     "s_min": 31851,
+     "s_max": 31897
+    }
+   ],
+   "183": [
+    {
+     "map_row": 118,
+     "base": 32000,
+     "use": "always",
+     "s_min": 32044,
+     "s_max": 32090
+    }
+   ],
+   "184": [
+    {
+     "map_row": 119,
+     "base": 32192,
+     "use": "always",
+     "s_min": 32236,
+     "s_max": 32282
+    }
+   ]
+  }
+ },
+ "horizon": {
+  "mesa_per_terrain": {
+   "9": 15,
+   "10": 11,
+   "11": 12,
+   "12": 10,
+   "13": 15,
+   "14": 10
+  },
+  "skyline_per_city": {
+   "0": 16,
+   "1": 9,
+   "2": 18,
+   "3": 18,
+   "4": 17,
+   "5": 18,
+   "6": 16,
+   "7": 15,
+   "8": 17,
+   "9": 15,
+   "10": 18,
+   "11": 18,
+   "12": 16,
+   "13": 9,
+   "14": 9,
+   "15": 16,
+   "16": 14,
+   "17": 18,
+   "18": 13,
+   "19": 9,
+   "20": 17,
+   "21": 12,
+   "22": 16,
+   "23": 9,
+   "24": 17
+  },
+  "mesa_worst": 15,
+  "skyline_worst": 18
+ },
+ "horizon_trace_validation": {
+  "day": {
+   "checked": 19900
+  },
+  "night": {
+   "checked": 6000
+  },
+  "snow": {
+   "checked": 6000
+  },
+  "fog": {
+   "checked": 2700
+  },
+  "city": {
+   "checked": 3802,
+   "diff_px": 9737,
+   "gap_lines": 385,
+   "gap_px": 9737
+  },
+  "city_skyline": {
+   "checked": 4407
+  },
+  "steering": {
+   "checked": 3000
+  }
+ },
+ "core": {
+  "palettes": {
+   "gbc_sets": {
+    "day": 8,
+    "night": 8
+   },
+   "dmg_shades": 4
+  },
+  "dashboard": {
+   "patterns": 564,
+   "tile_counts": {
+    "gbc_day": 564,
+    "dmg_day": 564,
+    "gbc_night": 564,
+    "dmg_night": 564
+   },
+   "multi_variable_cells": [
+    {
+     "cell": 24,
+     "vars": [
+      "blink",
+      "rpm0",
+      "rpm1"
+     ],
+     "product": 200
+    },
+    {
+     "cell": 29,
+     "vars": [
+      "timer0",
+      "timer1"
+     ],
+     "product": 100
+    },
+    {
+     "cell": 35,
+     "vars": [
+      "mph1",
+      "mph2"
+     ],
+     "product": 100
+    },
+    {
+     "cell": 70,
+     "vars": [
+      "odo1",
+      "odo2"
+     ],
+     "product": 6400
+    }
+   ]
+  },
+  "messages": {
+   "glyph_tiles": 27,
+   "chars_used": 27,
+   "mask_vs_screenshot_diff": 0,
+   "day_colours": {
+    "bg_rgb": [
+     76,
+     98,
+     218
+    ],
+    "fg_rgb": [
+     0,
+     91,
+     60
+    ],
+    "bg_atari_byte": 134,
+    "fg_atari_byte": 180,
+    "text_example": "  GAS ON RIGHT  "
+   },
+   "lines": 16
+  },
+  "frames": {
+   "gbc_day": {
+    "unique_tiles": 138,
+    "regions": {
+     "unique_by_region": {
+      "dashboard": 69,
+      "road_base": 25,
+      "road_variant": 23,
+      "road_split": 8,
+      "mixed_row29": 3,
+      "horizon": 10
+     },
+     "map_cells_by_region": {
+      "dashboard": 128,
+      "road_base": 352,
+      "road_variant": 352,
+      "road_split": 96,
+      "mixed_row29": 32,
+      "horizon": 64
+     },
+     "unique": 138
+    },
+    "tiles_file": "gbc_day_tiles.bin",
+    "map_file": "gbc_day_map.bin",
+    "attr_file": "gbc_day_attr.bin",
+    "limit": 512,
+    "fits": true,
+    "dashboard_frame": {
+     "cells": 80,
+     "unique_in_frame": 68,
+     "missing": {}
+    }
+   },
+   "dmg_day": {
+    "unique_tiles": 167,
+    "regions": {
+     "unique_by_region": {
+      "dashboard": 69,
+      "road_base": 42,
+      "road_variant": 25,
+      "road_split": 15,
+      "mixed_row29": 6,
+      "horizon": 10
+     },
+     "map_cells_by_region": {
+      "dashboard": 128,
+      "road_base": 352,
+      "road_variant": 352,
+      "road_split": 96,
+      "mixed_row29": 32,
+      "horizon": 64
+     },
+     "unique": 167
+    },
+    "tiles_file": "dmg_day_tiles.bin",
+    "map_file": "dmg_day_map.bin",
+    "attr_file": null,
+    "limit": 256,
+    "fits": true,
+    "dashboard_frame": {
+     "cells": 80,
+     "unique_in_frame": 68,
+     "missing": {}
+    }
+   },
+   "gbc_night": {
+    "unique_tiles": 187,
+    "regions": {
+     "unique_by_region": {
+      "dashboard": 68,
+      "road_base": 62,
+      "road_variant": 40,
+      "road_split": 4,
+      "mixed_row29": 3,
+      "horizon": 10
+     },
+     "map_cells_by_region": {
+      "dashboard": 128,
+      "road_base": 352,
+      "road_variant": 352,
+      "road_split": 96,
+      "mixed_row29": 32,
+      "horizon": 64
+     },
+     "unique": 187
+    },
+    "tiles_file": "gbc_night_tiles.bin",
+    "map_file": "gbc_night_map.bin",
+    "attr_file": "gbc_night_attr.bin",
+    "limit": 512,
+    "fits": true,
+    "dashboard_frame": {
+     "cells": 80,
+     "unique_in_frame": 67,
+     "missing": {}
+    }
+   },
+   "dmg_night": {
+    "unique_tiles": 187,
+    "regions": {
+     "unique_by_region": {
+      "dashboard": 68,
+      "road_base": 62,
+      "road_variant": 40,
+      "road_split": 4,
+      "mixed_row29": 3,
+      "horizon": 10
+     },
+     "map_cells_by_region": {
+      "dashboard": 128,
+      "road_base": 352,
+      "road_variant": 352,
+      "road_split": 96,
+      "mixed_row29": 32,
+      "horizon": 64
+     },
+     "unique": 187
+    },
+    "tiles_file": "dmg_night_tiles.bin",
+    "map_file": "dmg_night_map.bin",
+    "attr_file": null,
+    "limit": 256,
+    "fits": true,
+    "dashboard_frame": {
+     "cells": 80,
+     "unique_in_frame": 67,
+     "missing": {}
+    }
+   }
+  },
+  "dashboard_rgb_vs_screenshot": {
+   "day": 0,
+   "night": 0
+  },
+  "sprites": {
+   "generated_by": "tools/gb_assets.py (inventory: extracted shape pages / measured slices)",
+   "shape_pages": 16,
+   "shape_page_bytes": 4096,
+   "measured_traffic_slices": 55,
+   "traffic": {
+    "day P2 pages $97/$99/$9B": {
+     "slices": 21,
+     "distinct_shapes": 21,
+     "gb_8x16_tiles": 23,
+     "sprites_per_object": "1 (1x) or 2 (2x wide)"
+    },
+    "night/fog P2 pages $91/$93/$95": {
+     "slices": 21,
+     "distinct_shapes": 21,
+     "gb_8x16_tiles": 23,
+     "sprites_per_object": "1 (1x) or 2 (2x wide)"
+    },
+    "construction/steering $9D": {
+     "slices": 7,
+     "distinct_shapes": 7,
+     "gb_8x16_tiles": 9,
+     "sprites_per_object": "1 (1x) or 2 (2x wide)"
+    },
+    "rain/condemned $9F": {
+     "slices": 6,
+     "distinct_shapes": 6,
+     "gb_8x16_tiles": 8,
+     "sprites_per_object": "1 (1x) or 2 (2x wide)"
+    }
+   },
+   "player_car": {
+    "rows": 13,
+    "width_cc": 16,
+    "gb_sprites_per_object": 2,
+    "gb_8x16_tiles": 6,
+    "wheels_source": "wheels.bin + tab_9626 (3 phases)"
+   },
+   "cloud": {
+    "rows_visible": 7,
+    "width_cc": "16 double / 8 normal (fog)",
+    "gb_sprites_per_cloud": "2 / 1",
+    "gb_8x16_tiles": 3
+   },
+   "roadside": {
+    "types": 9,
+    "approaches": 6,
+    "shapes": 54,
+    "gb_8x16_tiles_all": 57,
+    "sprites_per_object": "1 normal, 2 for double-size types 0..1 approaches 0..1",
+    "heights_rows": [
+     17
+    ]
+   },
+   "gb_sprite_format": "8x16 GB OAM sprites (8 px wide, 16 rows, 2bpp: 0 transparent, 1 first Atari colour, 2 second); double-width Atari shapes need 2 OAM sprites; palette is per OAM object (GBC 8 sprite palettes, DMG 2 sprite palettes x 4 shades).",
+   "note": "Binary GB sprite tile data and per-state OAM build are deferred (sprites second priority); the accepted mockup frames' sprite pixels are the remaining mismatch in check_report.json."
+  },
+  "horizon_raw_tiles": {
+   "mesa_worst": 25,
+   "skyline_worst": 37
+  }
+ }
+}

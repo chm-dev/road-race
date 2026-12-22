@@ -1,0 +1,40 @@
+{
+ "mesa_raw_8x8_tiles_rows232_255": {
+  "9": 25,
+  "10": 25,
+  "11": 17,
+  "12": 22,
+  "13": 25,
+  "14": 18
+ },
+ "skyline_raw_8x8_tiles_rows232_255": {
+  "0": 28,
+  "1": 22,
+  "2": 31,
+  "3": 28,
+  "4": 35,
+  "5": 33,
+  "6": 34,
+  "7": 32,
+  "8": 31,
+  "9": 32,
+  "10": 25,
+  "11": 35,
+  "12": 35,
+  "13": 21,
+  "14": 22,
+  "15": 32,
+  "16": 34,
+  "17": 25,
+  "18": 35,
+  "19": 22,
+  "20": 32,
+  "21": 37,
+  "22": 37,
+  "23": 22,
+  "24": 31
+ },
+ "mesa_worst": 25,
+ "skyline_worst": 37,
+ "note": "raw 2-bit bitmap-value patterns (pre palette/shade conversion) of the 3 horizon tile rows (tile rows 29-31) including the 4 fixed split-road rows in tile row 29; palette-encoded tile counts per set are not measured for every palette/terrain yet."
+}

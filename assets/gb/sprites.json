@@ -1,0 +1,114 @@
+{
+ "generated_by": "tools/gb_assets.py (inventory: extracted shape pages / measured slices)",
+ "shape_pages": 16,
+ "shape_page_bytes": 4096,
+ "measured_traffic_slices": 55,
+ "traffic": {
+  "day P2 pages $97/$99/$9B": {
+   "slices": 21,
+   "distinct_shapes": 21,
+   "gb_8x16_tiles": 23,
+   "sprites_per_object": "1 (1x) or 2 (2x wide)"
+  },
+  "night/fog P2 pages $91/$93/$95": {
+   "slices": 21,
+   "distinct_shapes": 21,
+   "gb_8x16_tiles": 23,
+   "sprites_per_object": "1 (1x) or 2 (2x wide)"
+  },
+  "construction/steering $9D": {
+   "slices": 7,
+   "distinct_shapes": 7,
+   "gb_8x16_tiles": 9,
+   "sprites_per_object": "1 (1x) or 2 (2x wide)"
+  },
+  "rain/condemned $9F": {
+   "slices": 6,
+   "distinct_shapes": 6,
+   "gb_8x16_tiles": 8,
+   "sprites_per_object": "1 (1x) or 2 (2x wide)"
+  }
+ },
+ "player_car": {
+  "rows": 13,
+  "width_cc": 16,
+  "gb_sprites_per_object": 2,
+  "gb_8x16_tiles": 6,
+  "wheels_source": "wheels.bin + tab_9626 (3 phases)"
+ },
+ "cloud": {
+  "rows_visible": 7,
+  "width_cc": "16 double / 8 normal (fog)",
+  "gb_sprites_per_cloud": "2 / 1",
+  "gb_8x16_tiles": 3
+ },
+ "roadside": {
+  "types": 9,
+  "approaches": 6,
+  "shapes": 54,
+  "gb_8x16_tiles_all": 57,
+  "sprites_per_object": "1 normal, 2 for double-size types 0..1 approaches 0..1",
+  "heights_rows": [
+   17
+  ]
+ },
+ "gb_sprite_format": "8x16 GB OAM sprites (8 px wide, 16 rows, 2bpp: 0 transparent, 1 first Atari colour, 2 second); double-width Atari shapes need 2 OAM sprites; palette is per OAM object (GBC 8 sprite palettes, DMG 2 sprite palettes x 4 shades).",
+ "note": "Binary GB sprite tile data and per-state OAM build are deferred (sprites second priority); the accepted mockup frames' sprite pixels are the remaining mismatch in check_report.json.",
+ "traffic_slice_names": [
+  "traffic_p91_band0",
+  "traffic_p91_band1",
+  "traffic_p91_band2",
+  "traffic_p91_band3",
+  "traffic_p91_band4",
+  "traffic_p91_band5",
+  "traffic_p91_band6",
+  "traffic_p93_band0",
+  "traffic_p93_band1",
+  "traffic_p93_band2",
+  "traffic_p93_band3",
+  "traffic_p93_band4",
+  "traffic_p93_band5",
+  "traffic_p93_band6",
+  "traffic_p95_band0",
+  "traffic_p95_band1",
+  "traffic_p95_band2",
+  "traffic_p95_band3",
+  "traffic_p95_band4",
+  "traffic_p95_band5",
+  "traffic_p95_band6",
+  "traffic_p97_band0",
+  "traffic_p97_band1",
+  "traffic_p97_band2",
+  "traffic_p97_band3",
+  "traffic_p97_band4",
+  "traffic_p97_band5",
+  "traffic_p97_band6",
+  "traffic_p99_band0",
+  "traffic_p99_band1",
+  "traffic_p99_band2",
+  "traffic_p99_band3",
+  "traffic_p99_band4",
+  "traffic_p99_band5",
+  "traffic_p99_band6",
+  "traffic_p9B_band0",
+  "traffic_p9B_band1",
+  "traffic_p9B_band2",
+  "traffic_p9B_band3",
+  "traffic_p9B_band4",
+  "traffic_p9B_band5",
+  "traffic_p9B_band6",
+  "traffic_p9D_band0",
+  "traffic_p9D_band1",
+  "traffic_p9D_band2",
+  "traffic_p9D_band3",
+  "traffic_p9D_band4",
+  "traffic_p9D_band5",
+  "traffic_p9D_band6",
+  "traffic_p9F_band0",
+  "traffic_p9F_band1",
+  "traffic_p9F_band2",
+  "traffic_p9F_band3",
+  "traffic_p9F_band4",
+  "traffic_p9F_band5"
+ ]
+}

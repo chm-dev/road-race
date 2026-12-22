@@ -1,0 +1,74 @@
+{
+ "screen": [
+  160,
+  144
+ ],
+ "atari_window_p": [
+  16,
+  175
+ ],
+ "source_map": [
+  256,
+  256
+ ],
+ "row_allocation": {
+  "dashboard": [
+   0,
+   32
+  ],
+  "road_base_lines_97_184": [
+   32,
+   88
+  ],
+  "road_marking_on_lines_97_184": [
+   120,
+   88
+  ],
+  "road_second_window_lines_83_96": [
+   208,
+   28
+  ],
+  "horizon_pool": [
+   236,
+   20
+  ],
+  "total": 256
+ },
+ "horizon": {
+  "S0_MESA": 2451,
+  "S0_SKY": 5304,
+  "stride": 192,
+  "window": 160,
+  "max_window_offset": 96,
+  "mesa_slot0": 4,
+  "sky_slot0": 0,
+  "mesa_blank_slot": 0,
+  "sky_blank_slot": 19
+ },
+ "display": {
+  "horizon_rows": [
+   0,
+   9
+  ],
+  "horizon_atari_lines": [
+   73,
+   82
+  ],
+  "road_rows": [
+   10,
+   111
+  ],
+  "road_atari_lines": [
+   83,
+   184
+  ],
+  "dashboard_rows": [
+   112,
+   143
+  ],
+  "top_3_horizon_lines_cropped": [
+   70,
+   72
+  ]
+ }
+}

@@ -1,0 +1,1949 @@
+{
+ "source": "assets/atari/extracted/road_bitmap_2000_3fff.bin + static copies of sub_80FC (tools/atari_skyline.py AS.build); 1:1 linear circle rows [S0+192k, +256), fill 0 outside bitmap",
+ "row_format": "horizon_mesa.bin: 6 terrains x 20 slots x 64 bytes; horizon_skyline.bin: 25 cities x 20 slots x 64 bytes (slot = map row 236+slot); value 0..3 = sky/COLPF0/COLPF1/COLPF2.",
+ "mesa": {
+  "9": {
+   "kmin": -1,
+   "kmax": 13,
+   "s0": 2451,
+   "slot0": 4,
+   "blank_slot": 0,
+   "nonblank_rows": 15,
+   "krange_rows": 15,
+   "extent": [
+    2471,
+    5019
+   ],
+   "slots": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "nonblank_ks": [
+    -1,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ]
+  },
+  "10": {
+   "kmin": 3,
+   "kmax": 13,
+   "s0": 2451,
+   "slot0": 4,
+   "blank_slot": 0,
+   "nonblank_rows": 11,
+   "krange_rows": 11,
+   "extent": [
+    3227,
+    5019
+   ],
+   "slots": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "nonblank_ks": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ]
+  },
+  "11": {
+   "kmin": 1,
+   "kmax": 12,
+   "s0": 2451,
+   "slot0": 4,
+   "blank_slot": 0,
+   "nonblank_rows": 12,
+   "krange_rows": 12,
+   "extent": [
+    2850,
+    4941
+   ],
+   "slots": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "nonblank_ks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+   ]
+  },
+  "12": {
+   "kmin": 4,
+   "kmax": 13,
+   "s0": 2451,
+   "slot0": 4,
+   "blank_slot": 0,
+   "nonblank_rows": 10,
+   "krange_rows": 10,
+   "extent": [
+    3423,
+    5019
+   ],
+   "slots": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "nonblank_ks": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ]
+  },
+  "13": {
+   "kmin": -1,
+   "kmax": 13,
+   "s0": 2451,
+   "slot0": 4,
+   "blank_slot": 0,
+   "nonblank_rows": 15,
+   "krange_rows": 15,
+   "extent": [
+    2471,
+    5019
+   ],
+   "slots": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "nonblank_ks": [
+    -1,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ]
+  },
+  "14": {
+   "kmin": 4,
+   "kmax": 13,
+   "s0": 2451,
+   "slot0": 4,
+   "blank_slot": 0,
+   "nonblank_rows": 10,
+   "krange_rows": 10,
+   "extent": [
+    3423,
+    4951
+   ],
+   "slots": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "nonblank_ks": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ]
+  }
+ },
+ "skyline": {
+  "0": {
+   "kmin": 14,
+   "kmax": 30,
+   "s0": 5304,
+   "slot0": 0,
+   "blank_slot": 19,
+   "nonblank_rows": 16,
+   "krange_rows": 17,
+   "extent": [
+    8282,
+    11251
+   ],
+   "slots": [
+    null,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "nonblank_ks": [
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ]
+  },
+  "1": {
+   "kmin": 21,
+   "kmax": 30,
+   "s0": 5304,
+   "slot0": 0,
+   "blank_slot": 19,
+   "nonblank_rows": 9,
+   "krange_rows": 10,
+   "extent": [
+    9642,
+    11254
+   ],
+   "slots": [
+    null,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "nonblank_ks": [
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ]
+  },
+  "2": {
+   "kmin": 12,
+   "kmax": 30,
+   "s0": 5304,
+   "slot0": 0,
+   "blank_slot": 19,
+   "nonblank_rows": 18,
+   "krange_rows": 19,
+   "extent": [
+    7934,
+    11255
+   ],
+   "slots": [
+    null,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "nonblank_ks": [
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ]
+  },
+  "3": {
+   "kmin": 12,
+   "kmax": 30,
+   "s0": 5304,
+   "slot0": 0,
+   "blank_slot": 19,
+   "nonblank_rows": 18,
+   "krange_rows": 19,
+   "extent": [
+    7924,
+    11255
+   ],
+   "slots": [
+    null,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "nonblank_ks": [
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ]
+  },
+  "4": {
+   "kmin": 13,
+   "kmax": 30,
+   "s0": 5304,
+   "slot0": 0,
+   "blank_slot": 19,
+   "nonblank_rows": 17,
+   "krange_rows": 18,
+   "extent": [
+    8138,
+    11255
+   ],
+   "slots": [
+    null,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "nonblank_ks": [
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ]
+  },
+  "5": {
+   "kmin": 12,
+   "kmax": 30,
+   "s0": 5304,
+   "slot0": 0,
+   "blank_slot": 19,
+   "nonblank_rows": 18,
+   "krange_rows": 19,
+   "extent": [
+    7942,
+    11248
+   ],
+   "slots": [
+    null,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "nonblank_ks": [
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ]
+  },
+  "6": {
+   "kmin": 14,
+   "kmax": 30,
+   "s0": 5304,
+   "slot0": 0,
+   "blank_slot": 19,
+   "nonblank_rows": 16,
+   "krange_rows": 17,
+   "extent": [
+    8276,
+    11255
+   ],
+   "slots": [
+    null,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "nonblank_ks": [
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ]
+  },
+  "7": {
+   "kmin": 15,
+   "kmax": 30,
+   "s0": 5304,
+   "slot0": 0,
+   "blank_slot": 19,
+   "nonblank_rows": 15,
+   "krange_rows": 16,
+   "extent": [
+    8483,
+    11254
+   ],
+   "slots": [
+    null,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "nonblank_ks": [
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ]
+  },
+  "8": {
+   "kmin": 13,
+   "kmax": 30,
+   "s0": 5304,
+   "slot0": 0,
+   "blank_slot": 19,
+   "nonblank_rows": 17,
+   "krange_rows": 18,
+   "extent": [
+    8115,
+    11255
+   ],
+   "slots": [
+    null,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "nonblank_ks": [
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ]
+  },
+  "9": {
+   "kmin": 15,
+   "kmax": 30,
+   "s0": 5304,
+   "slot0": 0,
+   "blank_slot": 19,
+   "nonblank_rows": 15,
+   "krange_rows": 16,
+   "extent": [
+    8506,
+    11255
+   ],
+   "slots": [
+    null,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "nonblank_ks": [
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ]
+  },
+  "10": {
+   "kmin": 12,
+   "kmax": 30,
+   "s0": 5304,
+   "slot0": 0,
+   "blank_slot": 19,
+   "nonblank_rows": 18,
+   "krange_rows": 19,
+   "extent": [
+    7901,
+    11254
+   ],
+   "slots": [
+    null,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "nonblank_ks": [
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ]
+  },
+  "11": {
+   "kmin": 12,
+   "kmax": 30,
+   "s0": 5304,
+   "slot0": 0,
+   "blank_slot": 19,
+   "nonblank_rows": 18,
+   "krange_rows": 19,
+   "extent": [
+    7897,
+    11255
+   ],
+   "slots": [
+    null,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "nonblank_ks": [
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ]
+  },
+  "12": {
+   "kmin": 15,
+   "kmax": 30,
+   "s0": 5304,
+   "slot0": 0,
+   "blank_slot": 19,
+   "nonblank_rows": 16,
+   "krange_rows": 16,
+   "extent": [
+    8356,
+    11255
+   ],
+   "slots": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "nonblank_ks": [
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ]
+  },
+  "13": {
+   "kmin": 21,
+   "kmax": 30,
+   "s0": 5304,
+   "slot0": 0,
+   "blank_slot": 19,
+   "nonblank_rows": 9,
+   "krange_rows": 10,
+   "extent": [
+    9640,
+    11255
+   ],
+   "slots": [
+    null,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "nonblank_ks": [
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ]
+  },
+  "14": {
+   "kmin": 21,
+   "kmax": 30,
+   "s0": 5304,
+   "slot0": 0,
+   "blank_slot": 19,
+   "nonblank_rows": 9,
+   "krange_rows": 10,
+   "extent": [
+    9642,
+    11254
+   ],
+   "slots": [
+    null,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "nonblank_ks": [
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ]
+  },
+  "15": {
+   "kmin": 14,
+   "kmax": 30,
+   "s0": 5304,
+   "slot0": 0,
+   "blank_slot": 19,
+   "nonblank_rows": 16,
+   "krange_rows": 17,
+   "extent": [
+    8288,
+    11255
+   ],
+   "slots": [
+    null,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "nonblank_ks": [
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ]
+  },
+  "16": {
+   "kmin": 16,
+   "kmax": 30,
+   "s0": 5304,
+   "slot0": 0,
+   "blank_slot": 19,
+   "nonblank_rows": 14,
+   "krange_rows": 15,
+   "extent": [
+    8648,
+    11255
+   ],
+   "slots": [
+    null,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "nonblank_ks": [
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ]
+  },
+  "17": {
+   "kmin": 12,
+   "kmax": 30,
+   "s0": 5304,
+   "slot0": 0,
+   "blank_slot": 19,
+   "nonblank_rows": 18,
+   "krange_rows": 19,
+   "extent": [
+    7884,
+    11255
+   ],
+   "slots": [
+    null,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "nonblank_ks": [
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ]
+  },
+  "18": {
+   "kmin": 17,
+   "kmax": 30,
+   "s0": 5304,
+   "slot0": 0,
+   "blank_slot": 19,
+   "nonblank_rows": 13,
+   "krange_rows": 14,
+   "extent": [
+    8849,
+    11255
+   ],
+   "slots": [
+    null,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "nonblank_ks": [
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ]
+  },
+  "19": {
+   "kmin": 21,
+   "kmax": 30,
+   "s0": 5304,
+   "slot0": 0,
+   "blank_slot": 19,
+   "nonblank_rows": 9,
+   "krange_rows": 10,
+   "extent": [
+    9642,
+    11254
+   ],
+   "slots": [
+    null,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "nonblank_ks": [
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ]
+  },
+  "20": {
+   "kmin": 13,
+   "kmax": 30,
+   "s0": 5304,
+   "slot0": 0,
+   "blank_slot": 19,
+   "nonblank_rows": 17,
+   "krange_rows": 18,
+   "extent": [
+    8123,
+    11255
+   ],
+   "slots": [
+    null,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "nonblank_ks": [
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ]
+  },
+  "21": {
+   "kmin": 18,
+   "kmax": 30,
+   "s0": 5304,
+   "slot0": 0,
+   "blank_slot": 19,
+   "nonblank_rows": 12,
+   "krange_rows": 13,
+   "extent": [
+    9076,
+    11254
+   ],
+   "slots": [
+    null,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "nonblank_ks": [
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ]
+  },
+  "22": {
+   "kmin": 14,
+   "kmax": 30,
+   "s0": 5304,
+   "slot0": 0,
+   "blank_slot": 19,
+   "nonblank_rows": 16,
+   "krange_rows": 17,
+   "extent": [
+    8272,
+    11255
+   ],
+   "slots": [
+    null,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "nonblank_ks": [
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ]
+  },
+  "23": {
+   "kmin": 21,
+   "kmax": 30,
+   "s0": 5304,
+   "slot0": 0,
+   "blank_slot": 19,
+   "nonblank_rows": 9,
+   "krange_rows": 10,
+   "extent": [
+    9642,
+    11254
+   ],
+   "slots": [
+    null,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "nonblank_ks": [
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ]
+  },
+  "24": {
+   "kmin": 13,
+   "kmax": 30,
+   "s0": 5304,
+   "slot0": 0,
+   "blank_slot": 19,
+   "nonblank_rows": 17,
+   "krange_rows": 18,
+   "extent": [
+    8089,
+    11255
+   ],
+   "slots": [
+    null,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "nonblank_ks": [
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ]
+  }
+ },
+ "terrain_names": {
+  "9": "$09",
+  "10": "$0A",
+  "11": "$0B",
+  "12": "$0C",
+  "13": "$0D",
+  "14": "$0E"
+ },
+ "city_names": {
+  "0": "SEATTLE",
+  "1": "BILLINGS",
+  "2": "MINNEAPOLIS",
+  "3": "CHICAGO",
+  "4": "DETROIT",
+  "5": "PORTLAND",
+  "6": "SAN FRANCISCO",
+  "7": "SALT LAKE",
+  "8": "DENVER",
+  "9": "ST. LOUIS",
+  "10": "CINCINNATI",
+  "11": "NEW YORK",
+  "12": "LOS ANGELES",
+  "13": "LAS VEGAS",
+  "14": "ALBUQUERQUE",
+  "15": "DALLAS",
+  "16": "NASHVILLE",
+  "17": "WASHINGTON",
+  "18": "PHOENIX",
+  "19": "EL PASO",
+  "20": "HOUSTON",
+  "21": "NEW ORLEANS",
+  "22": "ATLANTA",
+  "23": "CHARLOTTE",
+  "24": "MIAMI"
+ },
+ "city_colours": {
+  "0": {
+   "name": "SEATTLE",
+   "day": [
+    "$20",
+    "$52",
+    "$1A"
+   ],
+   "night": [
+    "$0C",
+    "$00",
+    "$0C"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  "1": {
+   "name": "BILLINGS",
+   "day": [
+    "$14",
+    "$02",
+    "$12"
+   ],
+   "night": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  "2": {
+   "name": "MINNEAPOLIS",
+   "day": [
+    "$00",
+    "$04",
+    "$08"
+   ],
+   "night": [
+    "$04",
+    "$00",
+    "$0C"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  "3": {
+   "name": "CHICAGO",
+   "day": [
+    "$00",
+    "$F2",
+    "$7C"
+   ],
+   "night": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  "4": {
+   "name": "DETROIT",
+   "day": [
+    "$00",
+    "$F2",
+    "$08"
+   ],
+   "night": [
+    "$04",
+    "$00",
+    "$0C"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  "5": {
+   "name": "PORTLAND",
+   "day": [
+    "$20",
+    "$42",
+    "$1A"
+   ],
+   "night": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  "6": {
+   "name": "SAN FRANCISCO",
+   "day": [
+    "$60",
+    "$62",
+    "$7A"
+   ],
+   "night": [
+    "$04",
+    "$00",
+    "$0C"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  "7": {
+   "name": "SALT LAKE",
+   "day": [
+    "$02",
+    "$E4",
+    "$EA"
+   ],
+   "night": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  "8": {
+   "name": "DENVER",
+   "day": [
+    "$02",
+    "$80",
+    "$88"
+   ],
+   "night": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  "9": {
+   "name": "ST. LOUIS",
+   "day": [
+    "$00",
+    "$72",
+    "$7C"
+   ],
+   "night": [
+    "$0C",
+    "$00",
+    "$0C"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  "10": {
+   "name": "CINCINNATI",
+   "day": [
+    "$00",
+    "$92",
+    "$7C"
+   ],
+   "night": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  "11": {
+   "name": "NEW YORK",
+   "day": [
+    "$72",
+    "$02",
+    "$7A"
+   ],
+   "night": [
+    "$0C",
+    "$00",
+    "$0C"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  "12": {
+   "name": "LOS ANGELES",
+   "day": [
+    "$60",
+    "$F2",
+    "$1C"
+   ],
+   "night": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  "13": {
+   "name": "LAS VEGAS",
+   "day": [
+    "$10",
+    "$42",
+    "$7C"
+   ],
+   "night": [
+    "$04",
+    "$00",
+    "$0C"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  "14": {
+   "name": "ALBUQUERQUE",
+   "day": [
+    "$32",
+    "$E4",
+    "$EA"
+   ],
+   "night": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  "15": {
+   "name": "DALLAS",
+   "day": [
+    "$00",
+    "$42",
+    "$7A"
+   ],
+   "night": [
+    "$04",
+    "$00",
+    "$0C"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  "16": {
+   "name": "NASHVILLE",
+   "day": [
+    "$10",
+    "$42",
+    "$08"
+   ],
+   "night": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  "17": {
+   "name": "WASHINGTON",
+   "day": [
+    "$00",
+    "$04",
+    "$7A"
+   ],
+   "night": [
+    "$04",
+    "$00",
+    "$0C"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  "18": {
+   "name": "PHOENIX",
+   "day": [
+    "$32",
+    "$E4",
+    "$EA"
+   ],
+   "night": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  "19": {
+   "name": "EL PASO",
+   "day": [
+    "$32",
+    "$12",
+    "$E4"
+   ],
+   "night": [
+    "$04",
+    "$00",
+    "$0C"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  "20": {
+   "name": "HOUSTON",
+   "day": [
+    "$00",
+    "$42",
+    "$28"
+   ],
+   "night": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  "21": {
+   "name": "NEW ORLEANS",
+   "day": [
+    "$00",
+    "$42",
+    "$28"
+   ],
+   "night": [
+    "$04",
+    "$00",
+    "$0C"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  "22": {
+   "name": "ATLANTA",
+   "day": [
+    "$30",
+    "$F2",
+    "$1C"
+   ],
+   "night": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  "23": {
+   "name": "CHARLOTTE",
+   "day": [
+    "$32",
+    "$10",
+    "$20"
+   ],
+   "night": [
+    "$04",
+    "$00",
+    "$0C"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  },
+  "24": {
+   "name": "MIAMI",
+   "day": [
+    "$04",
+    "$70",
+    "$88"
+   ],
+   "night": [
+    "$04",
+    "$00",
+    "$08"
+   ],
+   "fog": "$04 all ($BE78-$BE81, terrain $0E)"
+  }
+ },
+ "trace_validation": {
+  "day": {
+   "checked": 19900
+  },
+  "night": {
+   "checked": 6000
+  },
+  "snow": {
+   "checked": 6000
+  },
+  "fog": {
+   "checked": 2700
+  },
+  "city": {
+   "checked": 3802,
+   "diff_px": 9737,
+   "gap_lines": 385,
+   "gap_px": 9737
+  },
+  "city_skyline": {
+   "checked": 4407
+  },
+  "steering": {
+   "checked": 3000
+  }
+ },
+ "trace_stats": {
+  "day": {
+   "line_frames": 19900,
+   "content_frames": 17916,
+   "gap_frames": 0,
+   "gap_pixels": 0,
+   "uncovered": 0
+  },
+  "night": {
+   "line_frames": 6000,
+   "content_frames": 5403,
+   "gap_frames": 0,
+   "gap_pixels": 0,
+   "uncovered": 0
+  },
+  "snow": {
+   "line_frames": 6000,
+   "content_frames": 6000,
+   "gap_frames": 0,
+   "gap_pixels": 0,
+   "uncovered": 0
+  },
+  "fog": {
+   "line_frames": 3000,
+   "content_frames": 2400,
+   "gap_frames": 0,
+   "gap_pixels": 0,
+   "uncovered": 0
+  },
+  "city": {
+   "line_frames": 3880,
+   "content_frames": 3490,
+   "gap_frames": 385,
+   "gap_pixels": 9737,
+   "uncovered": 0
+  },
+  "city_skyline": {
+   "line_frames": 10900,
+   "content_frames": 4347,
+   "gap_frames": 0,
+   "gap_pixels": 0,
+   "uncovered": 0
+  },
+  "steering": {
+   "line_frames": 3000,
+   "content_frames": 3000,
+   "gap_frames": 0,
+   "gap_pixels": 0,
+   "uncovered": 0
+  }
+ },
+ "selection_rule": "phase mesa if ($34 bit7=0 or LMS<$2400) else sky ($33!=8 gives 6 extension lines 83-88); k0 = floor((w0-S0)/192), d = w0-S0-192*k0; line L uses k=k0+(L-70); if kmin<=k<=kmax slot=slots[k-kmin] else blank_slot; SCX=d (single set: d>96 is the gap, right edge wraps).",
+ "row_counts": {
+  "mesa_per_terrain": {
+   "9": 15,
+   "10": 11,
+   "11": 12,
+   "12": 10,
+   "13": 15,
+   "14": 10
+  },
+  "skyline_per_city": {
+   "0": 16,
+   "1": 9,
+   "2": 18,
+   "3": 18,
+   "4": 17,
+   "5": 18,
+   "6": 16,
+   "7": 15,
+   "8": 17,
+   "9": 15,
+   "10": 18,
+   "11": 18,
+   "12": 16,
+   "13": 9,
+   "14": 9,
+   "15": 16,
+   "16": 14,
+   "17": 18,
+   "18": 13,
+   "19": 9,
+   "20": 17,
+   "21": 12,
+   "22": 16,
+   "23": 9,
+   "24": 17
+  },
+  "mesa_worst": 15,
+  "skyline_worst": 18
+ }
+}
